@@ -137,7 +137,7 @@ function _sgLeave() {
 
 function _sgOnAuthReady(user) {
   _sgRenderBoardNote();
-  _sgRenderAdmin();
+  _sgLoadBoard();   // opening #game directly loads it before Firebase is ready
   _sgSyncFromServer(user);
 }
 
@@ -213,16 +213,13 @@ function sgTogglePlay() {
 
 // Today's clip start: a random moment of the song, the same for everyone
 // (seeded by the day). Leaves room for the longest clip before the end.
-// clipSalt only exists after the admin reset button: a new moment for tests.
 function _sgClipStart() {
   if (_sgStart !== null) return _sgStart;
   const d = (_sgPlayer && _sgPlayer.getDuration) ? _sgPlayer.getDuration() : 0;
   if (!d) return null;
   const lo = Math.min(5, d / 4);
   const hi = Math.max(lo, d - SG_MAX - 5);
-  const cs   = _sgLoadStore().clipSalt;
-  const salt = (cs && cs.day === _sgDay) ? cs.v : 0;
-  _sgStart = Math.floor(lo + _sgRand(_sgDay * 2654435761 + salt)() * (hi - lo));
+  _sgStart = Math.floor(lo + _sgRand(_sgDay * 2654435761)() * (hi - lo));
   return _sgStart;
 }
 
@@ -594,7 +591,6 @@ function _sgRender() {
   _sgRenderResult();
   _sgRenderStats();
   _sgRenderBoardNote();
-  _sgRenderAdmin();
 }
 
 function _sgRenderGuesses() {
@@ -732,37 +728,6 @@ function _sgShowMsg(text, kind) {
   if (!el) return;
   el.textContent = text;
   el.className = 'sg-msg' + (kind ? ' sg-msg-' + kind : '');
-}
-
-// ── Admin: reset today's game (testing only) ─────────────────
-// Deletes the admin's own result for today and leaderboard totals, clears
-// local progress and starts today's game again. Firestore rules allow the
-// delete only for the admin email (same as admin.js).
-function _sgRenderAdmin() {
-  const btn = document.getElementById('sgResetBtn');
-  if (btn) btn.hidden = !(typeof isAdmin === 'function' && isAdmin(typeof currentUser !== 'undefined' ? currentUser : null));
-}
-
-async function sgAdminReset() {
-  const user = typeof currentUser !== 'undefined' ? currentUser : null;
-  if (!(typeof isAdmin === 'function' && isAdmin(user))) return;
-  if (!confirm("Reset today's game for your account? This deletes your result for today and your leaderboard totals.")) return;
-  try {
-    const db = firebase.firestore();
-    await db.collection('songGameScores').doc(_sgDay + '_' + user.uid).delete();
-    await db.collection('songGamePlayers').doc(user.uid).delete();
-  } catch(e) {
-    console.warn('[song-game] reset failed', e);
-    _sgShowMsg('Reset failed (' + (e.code || e.message) + '). Check the Firestore rules.', 'err');
-    return;
-  }
-  try { localStorage.removeItem(SG_STORE_KEY); } catch(e) {}
-  _sgSaveStore({ clipSalt: { day: _sgDay, v: 1 + Math.floor(Math.random() * 1e9) } }); // new moment, today only
-  _sgMediaClear();
-  _sgDestroyPlayer();
-  _sgDay = null;
-  _sgEnter();
-  _sgShowMsg("Today's game was reset.", 'ok');
 }
 
 async function sgShare(btn) {

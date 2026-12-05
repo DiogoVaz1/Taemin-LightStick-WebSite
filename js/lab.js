@@ -318,8 +318,8 @@ function labCopyNotes() {
   } else { done(false); }
 }
 
-function labClearNotes() {
-  if (!confirm('Delete all notes saved in this browser?')) return;
+async function labClearNotes() {
+  if (!(await siteConfirm('Delete all notes saved in this browser?', { okText: 'Delete', danger: true }))) return;
   try { localStorage.removeItem(LAB_NOTES_KEY); } catch (e) {}
   _labRenderNotes();
   const msg = document.getElementById('labNotesMsg');

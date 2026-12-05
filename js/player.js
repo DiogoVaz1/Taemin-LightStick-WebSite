@@ -32,7 +32,7 @@ function onYouTubeIframeAPIReady() {
 function loadVideo() {
   const url = document.getElementById('ytUrl').value.trim();
   const vid = extractVideoId(url);
-  if (!vid) { alert(typeof t === 'function' ? t('player_invalid_url') : 'Invalid YouTube URL'); return; }
+  if (!vid) { siteAlert(typeof t === 'function' ? t('player_invalid_url') : 'Invalid YouTube URL'); return; }
 
   document.getElementById('ytPlaceholder').style.display = 'none';
 
@@ -862,7 +862,7 @@ function importKf() {
       renderTimeRuler();
       log(`Importado: ${playerKeyframes.length} keyframes${videoUrl ? ' + vídeo' : ''}`, 'info');
     } catch(e) {
-      alert((typeof t === 'function' ? t('player_import_error') : 'Import error: ') + e.message);
+      siteAlert((typeof t === 'function' ? t('player_import_error') : 'Import error: ') + e.message);
     }
   };
   input.click();

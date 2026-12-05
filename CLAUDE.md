@@ -32,6 +32,7 @@
 ## Utility Functions — Global (app-router.js, loaded first)
 - `extractVideoId(url)` — YouTube URL → video ID. Single canonical copy in `app-router.js`. Do NOT re-implement.
 - `escapeHtml(s)` — XSS-safe HTML escaping. Single canonical copy in `app-router.js`. Do NOT re-implement as `_esc`, `_escHtml`, etc.
+- `siteAlert(msg)`, `siteConfirm(msg, { okText, danger })`, `sitePrompt(msg, value)` — themed in-site dialogs (Promises). **Never use the browser's `alert`/`confirm`/`prompt`** (they show the site URL and can't be styled or translated). Use `if (!(await siteConfirm(...))) return;` inside an `async` function.
 - `formatTime(s, decimal=false)` — "M:SS" format. In `player.js`. Pass `decimal=true` for "M:SS.S" (studio time display only).
 
 ## Security (other users' data)

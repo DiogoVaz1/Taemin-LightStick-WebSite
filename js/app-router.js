@@ -331,6 +331,76 @@ function escapeHtml(s) {
     .replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 }
 
+// ── Site dialogs (instead of the browser's alert / confirm / prompt) ──
+// The browser popups show the site address (e.g. the Vercel preview URL)
+// and cannot be styled. These follow the theme and the language.
+//   siteAlert(msg)                          → Promise<void>
+//   siteConfirm(msg, { okText, danger })    → Promise<boolean>
+//   sitePrompt(msg, value)                  → Promise<string|null> (null = cancelled)
+// Usage: if (!(await siteConfirm(t('...')))) return;
+function siteAlert(msg) {
+  return _siteDialog({ msg: msg });
+}
+function siteConfirm(msg, opts) {
+  opts = opts || {};
+  return _siteDialog({ msg: msg, cancel: true, okText: opts.okText, danger: !!opts.danger });
+}
+function sitePrompt(msg, value) {
+  return _siteDialog({ msg: msg, cancel: true, input: value == null ? '' : String(value) });
+}
+
+function _siteDialog(o) {
+  var tr = function(k, fb) { return typeof t === 'function' ? t(k) : fb; };
+  return new Promise(function(resolve) {
+    var prevFocus = document.activeElement;
+    var ov = document.createElement('div');
+    ov.className = 'site-dialog-overlay';
+    ov.innerHTML =
+      '<div class="site-dialog" role="alertdialog" aria-modal="true" aria-describedby="siteDialogMsg">' +
+        '<p class="site-dialog-msg" id="siteDialogMsg"></p>' +
+        (o.input !== undefined ? '<input class="site-dialog-input" type="text" maxlength="120">' : '') +
+        '<div class="site-dialog-actions">' +
+          (o.cancel ? '<button type="button" class="btn btn-ghost site-dialog-cancel"></button>' : '') +
+          '<button type="button" class="btn ' + (o.danger ? 'btn-danger' : 'btn-primary') + ' site-dialog-ok"></button>' +
+        '</div>' +
+      '</div>';
+    ov.querySelector('.site-dialog-msg').textContent = String(o.msg == null ? '' : o.msg);
+    var okBtn     = ov.querySelector('.site-dialog-ok');
+    var cancelBtn = ov.querySelector('.site-dialog-cancel');
+    var input     = ov.querySelector('.site-dialog-input');
+    okBtn.textContent = o.okText || tr('dlg_ok', 'OK');
+    if (cancelBtn) cancelBtn.textContent = tr('dlg_cancel', 'Cancel');
+    if (input) input.value = o.input;
+
+    function close(ok) {
+      document.removeEventListener('keydown', onKey, true);
+      ov.remove();
+      if (prevFocus && prevFocus.focus) { try { prevFocus.focus(); } catch(e) {} }
+      if (input)       resolve(ok ? input.value.trim() || null : null);
+      else if (o.cancel) resolve(!!ok);
+      else             resolve();
+    }
+    function onKey(e) {
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(false); }
+      else if (e.key === 'Enter' && (document.activeElement === input || document.activeElement === okBtn || !ov.contains(document.activeElement))) {
+        e.preventDefault(); e.stopPropagation(); close(true);
+      } else if (e.key === 'Tab') {
+        // Keep the focus inside the dialog
+        var f = [input, cancelBtn, okBtn].filter(Boolean);
+        var i = f.indexOf(document.activeElement);
+        e.preventDefault();
+        f[(i + (e.shiftKey ? f.length - 1 : 1)) % f.length].focus();
+      }
+    }
+    okBtn.addEventListener('click', function() { close(true); });
+    if (cancelBtn) cancelBtn.addEventListener('click', function() { close(false); });
+    ov.addEventListener('click', function(e) { if (e.target === ov) close(false); });
+    document.addEventListener('keydown', onKey, true);
+    document.body.appendChild(ov);
+    if (input) { input.focus(); input.select(); } else okBtn.focus();
+  });
+}
+
 // Formata uma data como "2 min ago", "3h ago", etc.
 function formatTimeAgo(date) {
   var diff = Math.floor((Date.now() - date.getTime()) / 1000);

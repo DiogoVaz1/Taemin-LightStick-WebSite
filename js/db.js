@@ -26,7 +26,7 @@
 // Retorna o ID do documento guardado.
 // ============================================================
 async function saveCurrentTimeline(title) {
-  if (!currentUser) { alert(typeof t === 'function' ? t('db_login_required') : 'Please sign in first.'); return null; }
+  if (!currentUser) { siteAlert(typeof t === 'function' ? t('db_login_required') : 'Please sign in first.'); return null; }
 
   const dur = parseFloat(document.getElementById('playerDuration')?.value) || 60;
   const data = {
@@ -129,7 +129,7 @@ function applyTimeline(tl) {
 // Apaga um lightshow do Firestore
 async function deleteTimelineById(id) {
   if (!currentUser) return;
-  if (!confirm('Apagar este lightshow?')) return;
+  if (!(await siteConfirm(t('confirm_delete'), { okText: t('dlg_delete'), danger: true }))) return;
   await getTimelinesRef(currentUser.uid).doc(id).delete();
   // Se era o lightshow activo, limpa o estado
   if (window._activeTimelineId === id) window._activeTimelineId = null;
@@ -216,7 +216,7 @@ async function studioToggleVisibility() {
   try {
     await setShowVisibility(tlId, !isPublic);
     _studioSetVisibilityBtn(!isPublic);
-  } catch(e) { alert(e.message); }
+  } catch(e) { siteAlert(t('err_prefix') + e.message); }
   btn.disabled = false;
 }
 
@@ -238,7 +238,7 @@ async function onSaveClick() {
     const suggested = videoUrl
       ? 'LightShow - ' + (videoUrl.length > 40 ? videoUrl.slice(0, 40) + '…' : videoUrl)
       : (typeof t === 'function' ? t('db_new_show_name') : 'New LightShow');
-    title = prompt('Nome do lightshow:', suggested);
+    title = await sitePrompt(t('db_name_prompt'), suggested);
     if (!title) return; // utilizador cancelou
   } else if (!title) {
     title = 'LightShow';
@@ -254,7 +254,7 @@ async function onSaveClick() {
     if (btn) { btn.textContent = '✓ Guardado'; btn.disabled = false; }
     setTimeout(updateSaveBtnLabel, 2000);
   } catch(e) {
-    alert((typeof t === 'function' ? t('db_save_error') : 'Error saving: ') + e.message);
+    siteAlert((typeof t === 'function' ? t('db_save_error') : 'Error saving: ') + e.message);
     if (btn) { btn.disabled = false; updateSaveBtnLabel(); }
   }
 }

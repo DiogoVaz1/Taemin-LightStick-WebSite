@@ -695,7 +695,7 @@ async function viewerToggleVisibility() {
   try {
     await setShowVisibility(tlId, !isPublic); // definida em db.js
     _viewerSetVisibilityBtn(!isPublic);
-  } catch(e) { alert(e.message); }
+  } catch(e) { siteAlert(t('err_prefix') + e.message); }
   btn.disabled = false;
 }
 
@@ -871,7 +871,10 @@ async function viewerToggleLike() {
 
   let _cu = null;
   try { _cu = firebase.auth().currentUser; } catch(e) {}
-  if (!_cu) { alert(t('comm_like_signin')); return; }
+  if (!_cu) {
+    if (await siteConfirm(t('comm_like_signin'), { okText: t('sign_in').replace('🔐 ', '') })) openSignInModal();
+    return;
+  }
 
   const postId = btn.dataset.postId;
   const liked  = btn.dataset.liked === '1';
@@ -901,7 +904,7 @@ async function viewerToggleLike() {
   } catch(e) {
     // Reverte em caso de erro
     _viewerSetLikeBtn(btn, liked, count);
-    alert('Error: ' + e.message);
+    siteAlert(t('err_prefix') + e.message);
   }
 
   btn.disabled = false;

@@ -164,7 +164,7 @@ async function ticketDelete(id) {
   if (!currentUser) return;
   const tk = _ticketsData.find(x => x.id === id);
   if (!tk || tk.userUid !== currentUser.uid) return;
-  if (!confirm(t('tk_delete_confirm'))) return;
+  if (!(await siteConfirm(t('tk_delete_confirm'), { okText: t('dlg_delete'), danger: true }))) return;
   try {
     const ref  = firebase.firestore().collection('feedback').doc(id);
     const msgs = await ref.collection('messages').get();
@@ -173,7 +173,7 @@ async function ticketDelete(id) {
     await ref.delete();
   } catch (e) {
     console.error('[Ticket delete]', e);
-    alert(t('tk_delete_err'));
+    siteAlert(t('tk_delete_err'));
   }
 }
 
@@ -261,7 +261,7 @@ async function ticketsSendReply(id) {
     }).catch(e => console.warn('[Ticket reply] ticket update failed', e));
   } catch (e) {
     console.error('[Ticket reply]', e);
-    alert(t('tk_send_err'));
+    siteAlert(t('tk_send_err'));
   }
   input.disabled = false;
   input.focus();
