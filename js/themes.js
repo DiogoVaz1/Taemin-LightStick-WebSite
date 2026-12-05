@@ -48,7 +48,7 @@ const THEMES = {
       '--bg': '#000814', '--card': '#001229', '--border': 'rgba(255,255,255,0.07)',
       '--accent': '#01ffff', '--accent2': '#ffd60a', '--accent-hi': '#80ffff',
       '--accent-fg': '#000814',
-      '--text': '#e2f0ff', '--muted': '#4a7a99',
+      '--text': '#e2f0ff', '--muted': '#658ea8',
       '--tint-a': 'rgba(0,53,102,0.55)', '--tint-b': 'rgba(1,255,255,0.04)',
     }
   },
@@ -60,7 +60,7 @@ const THEMES = {
       '--bg': '#000814', '--card': '#0d1000', '--border': 'rgba(255,255,255,0.07)',
       '--accent': '#ffd60a', '--accent2': '#01ffff', '--accent-hi': '#ffd60a',
       '--accent-fg': '#000814',
-      '--text': '#f5f0df', '--muted': '#6b6040',
+      '--text': '#f5f0df', '--muted': '#898066',
       '--tint-a': 'rgba(90,70,0,0.4)', '--tint-b': 'rgba(255,214,10,0.04)',
     }
   },

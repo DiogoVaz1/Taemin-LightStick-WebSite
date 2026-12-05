@@ -22,7 +22,7 @@
 
   /* ── Text — AA-compliant on dark backgrounds ────────────── */
   --text:  #e2f0ff;
-  --muted: #4a7a99;
+  --muted: #658ea8;
 
   /* ── Semantic ───────────────────────────────────────────── */
   --success: #10b981;
@@ -491,8 +491,6 @@ header {
 
 .modal-box {
   background: var(--card-solid);
-  backdrop-filter: blur(28px);
-  -webkit-backdrop-filter: blur(28px);
   border: 1px solid var(--border-hi);
   border-radius: 20px;
   padding: 1.6rem;
@@ -511,12 +509,17 @@ header {
 }
 
 .modal-close {
-  background: none; border: none; color: var(--muted);
+  background: none; border: none; color: var(--text); opacity: 0.7;
   font-size: 1.1rem; cursor: pointer; line-height: 1;
-  padding: 0.2rem 0.4rem; border-radius: 4px;
-  transition: color 0.15s;
+  min-width: 44px; min-height: 44px; margin: -0.65rem -0.65rem -0.65rem 0;
+  display: inline-flex; align-items: center; justify-content: center;
+  border-radius: var(--r-sm, 8px);
+  transition: opacity 0.15s, background 0.15s;
 }
-.modal-close:hover { color: var(--text); }
+.modal-close:hover { opacity: 1; background: rgba(var(--ink), 0.06); }
+
+/* Disconnect button of each lightstick in the Manager */
+.connected-device-btn { font-size: 0.75rem; padding: 0.3rem 0.7rem; }
 
 .how-to-connect-box {
   background: rgba(var(--ink), 0.04); border: 1px solid var(--border);
@@ -1862,7 +1865,7 @@ header {
   border-radius: 12px;
   color: var(--text);
   padding: 0.7rem 1rem;
-  font-size: 0.9rem;
+  font-size: 1rem;              /* 16px: smaller makes iOS zoom in */
   font-family: inherit;
   outline: none;
   transition: border-color 0.2s, background 0.2s, box-shadow 0.2s;
@@ -3857,7 +3860,7 @@ body.sb-collapsed #mainWrapper { margin-left: 56px; }
     padding: 0.45rem 0.6rem;
     border-top: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
     background: color-mix(in srgb, var(--accent) 6%, transparent);
-    flex-wrap: wrap;
+    flex-wrap: nowrap;           /* one line: the delete button never jumps */
   }
   .mobile-bar-label {
     font-size: 0.75rem;
@@ -3865,6 +3868,16 @@ body.sb-collapsed #mainWrapper { margin-left: 56px; }
     flex-shrink: 0;
     margin-right: 0.15rem;
   }
+  /* In the segment bar the label gives way first (long words in KO) */
+  .mobile-kf-bar .mobile-bar-label {
+    flex-shrink: 1; min-width: 0;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .mobile-kf-bar .btn,
+  .mobile-add-bar .btn { min-height: 44px; flex-shrink: 0; white-space: nowrap; }
+  .mobile-kf-bar .btn-danger { margin-left: auto; }
+  /* Every button inside a modal is a comfortable touch target */
+  .modal-box .btn { min-height: 44px; }
   /* Touch targets on track */
   .player-track { height: 65px; }
   .player-band-handle { width: 14px; }
