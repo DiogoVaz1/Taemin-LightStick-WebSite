@@ -92,9 +92,9 @@ async function bdToggle() {
 
   } catch(e) {
     const msg = e.name === 'NotAllowedError'
-      ? 'Microphone access denied. Allow microphone access in your browser.'
-      : 'Could not access microphone: ' + e.message;
-    alert(msg);
+      ? t('beat_mic_denied')
+      : t('beat_mic_err') + e.message;
+    siteAlert(msg);
   }
 }
 

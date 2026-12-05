@@ -32,7 +32,7 @@ function onYouTubeIframeAPIReady() {
 function loadVideo() {
   const url = document.getElementById('ytUrl').value.trim();
   const vid = extractVideoId(url);
-  if (!vid) { alert(typeof t === 'function' ? t('player_invalid_url') : 'Invalid YouTube URL'); return; }
+  if (!vid) { siteAlert(typeof t === 'function' ? t('player_invalid_url') : 'Invalid YouTube URL'); return; }
 
   document.getElementById('ytPlaceholder').style.display = 'none';
 
@@ -250,20 +250,25 @@ function _setBrightnessBar(level) {
   if (val) val.textContent = level;
 }
 
+// Animation label (Solid / Flicker / Wave / Fade Out / Fade In) in the current language
+function _animLabel(a) {
+  return t(a === 'flicker' ? 'anim_flicker' : a === 'wave' ? 'anim_wave' : a === 'fade-out' ? 'anim_fade_out' : a === 'fade-in' ? 'anim_fade_in' : 'anim_solid');
+}
+
 function updateSelectionHint() {
   const hint = document.getElementById('playerColorName');
   if (!hint) return;
   if (selectedKfIdx === -1) {
     const ef = EFFECTS[currentEffect];
-    hint.textContent = `Mode ${currentEffect} · ${ef?.name || ''}`;
+    hint.textContent = `${t('ctrl_mode_lbl')} ${currentEffect} · ${effectName(currentEffect)}`;
     hint.style.color = '';
   } else {
     const kf    = playerKeyframes[selectedKfIdx];
     const ef    = EFFECTS[kf?.effectId ?? 0];
     const dur   = (kf?.duration ?? 2).toFixed(1);
     const bText = kf?.brightness !== undefined ? ` · 💡${kf.brightness}` : '';
-    const aIcon = kf?.animation === 'flicker' ? ' · ⚡Flicker' : kf?.animation === 'wave' ? ' · 🌊Wave' : kf?.animation === 'fade-out' ? ' · 🌅Fade Out' : kf?.animation === 'fade-in' ? ' · 🌄Fade In' : '';
-    hint.textContent = `✏️ Seg #${selectedKfIdx + 1} · ${ef?.name || ''} · ${dur}s${bText}${aIcon} - clica cor para mudar · ▶ duração`;
+    const aIcon = kf?.animation ? ' · ' + _animLabel(kf.animation) : '';
+    hint.textContent = `✏️ Seg #${selectedKfIdx + 1} · ${effectName(kf?.effectId ?? 0)} · ${dur}s${bText}${aIcon}${t('studio_hint_edit')}`;
     hint.style.color = 'var(--accent)';
   }
   // Mobile kf bar
@@ -273,7 +278,7 @@ function updateSelectionHint() {
       mobileKfBar.style.display = '';  // let CSS media query decide (flex on mobile)
       const kf = playerKeyframes[selectedKfIdx];
       const animBtn = document.getElementById('mobileKfAnimBtn');
-      if (animBtn) animBtn.textContent = kf?.animation === 'flicker' ? '⚡ Flicker' : kf?.animation === 'wave' ? '🌊 Wave' : kf?.animation === 'fade-out' ? '🌅 Fade Out' : kf?.animation === 'fade-in' ? '🌄 Fade In' : '🔲 Solid';
+      if (animBtn) animBtn.textContent = _animLabel(kf?.animation);
       const lbl = document.getElementById('mobileKfLabel');
       if (lbl) lbl.textContent = `Seg #${selectedKfIdx + 1}`;
     } else {
@@ -427,7 +432,7 @@ function renderPlayerTimeline() {
     if (kf.t >= viewStart - 0.01) {
       const lh = document.createElement('div');
       lh.className = 'player-band-handle';
-      lh.title = 'Arrastar: mover início';
+      lh.title = t('studio_handle_start');
       lh.addEventListener('mousedown', ev => {
         ev.stopPropagation(); ev.preventDefault();
         const rect    = track.getBoundingClientRect();
@@ -459,7 +464,7 @@ function renderPlayerTimeline() {
     if (endT <= viewEnd + 0.01) {
       const rh = document.createElement('div');
       rh.className = 'player-band-handle player-band-handle-right';
-      rh.title = 'Arrastar: ajustar duração';
+      rh.title = t('studio_handle_end');
       rh.addEventListener('mousedown', ev => {
         ev.stopPropagation(); ev.preventDefault();
         const rect   = track.getBoundingClientRect();
@@ -488,10 +493,10 @@ function renderPlayerTimeline() {
   const list = document.getElementById('playerKfList');
   if (list) {
     if (playerKeyframes.length === 0) {
-      list.textContent = 'Sem keyframes - usa o botão "Mark" para adicionar.';
+      list.textContent = t('studio_no_segments');
     } else {
       list.textContent = playerKeyframes
-        .map((k, i) => '#' + (i + 1) + ' ' + formatTime(k.t) + ' mode ' + k.effectId)
+        .map((k, i) => '#' + (i + 1) + ' ' + formatTime(k.t) + ' · ' + effectName(k.effectId))
         .join('  |  ');
     }
   }
@@ -735,7 +740,7 @@ function buildPlayerColorBar() {
     seg.className = 'player-seg';
     seg.dataset.id = ef.id;
     seg.style.cssText = `flex:1;background:${ef.color};opacity:0.52;`;
-    seg.title = `${ef.id}: ${ef.name}`;
+    seg.title = `${ef.id}: ${effectName(ef.id)}`;
     seg.addEventListener('click', () => selectPlayerEffect(ef.id));
     bar.appendChild(seg);
   });
@@ -756,7 +761,7 @@ function selectPlayerEffect(id) {
   currentEffect = id;
   updateEffectHighlight(id);
   const nameEl = document.getElementById('playerColorName');
-  if (nameEl) nameEl.textContent = `Mode ${id} · ${EFFECTS[id]?.name || ''}`;
+  if (nameEl) nameEl.textContent = `${t('ctrl_mode_lbl')} ${id} · ${effectName(id)}`;
   sendPacket(0x15, [id, 0x01]);
   log(`Color → mode ${id} (${EFFECTS[id]?.name})`, 'send');
 }
@@ -862,7 +867,7 @@ function importKf() {
       renderTimeRuler();
       log(`Importado: ${playerKeyframes.length} keyframes${videoUrl ? ' + vídeo' : ''}`, 'info');
     } catch(e) {
-      alert((typeof t === 'function' ? t('player_import_error') : 'Import error: ') + e.message);
+      siteAlert((typeof t === 'function' ? t('player_import_error') : 'Import error: ') + e.message);
     }
   };
   input.click();
@@ -1167,13 +1172,13 @@ function showColorPicker(editExisting = false) {
   if (!grid) return;
   grid.innerHTML = '';
   const title = document.getElementById('colorPickerTitle');
-  if (title) title.textContent = editExisting ? '🎨 Change color' : '🎨 Choose a color';
+  if (title) title.textContent = t(editExisting ? 'ctx_change_color' : 'cp_choose');
   EFFECTS_BY_HUE.forEach(ef => {
     const i = ef.id;
     const sw = document.createElement('button');
     sw.className        = 'color-swatch';
     sw.style.background = ef.color;
-    sw.title            = ef.name;
+    sw.title            = effectName(ef.id);
     if (editExisting && _ctxKfIdx !== -1 && playerKeyframes[_ctxKfIdx]) {
       sw.onclick = () => {
         playerKeyframes[_ctxKfIdx].effectId = i;

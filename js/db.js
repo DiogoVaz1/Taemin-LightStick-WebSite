@@ -26,7 +26,7 @@
 // Retorna o ID do documento guardado.
 // ============================================================
 async function saveCurrentTimeline(title) {
-  if (!currentUser) { alert(typeof t === 'function' ? t('db_login_required') : 'Please sign in first.'); return null; }
+  if (!currentUser) { siteAlert(typeof t === 'function' ? t('db_login_required') : 'Please sign in first.'); return null; }
 
   const dur = parseFloat(document.getElementById('playerDuration')?.value) || 60;
   const data = {
@@ -129,7 +129,7 @@ function applyTimeline(tl) {
 // Apaga um lightshow do Firestore
 async function deleteTimelineById(id) {
   if (!currentUser) return;
-  if (!confirm('Apagar este lightshow?')) return;
+  if (!(await siteConfirm(t('confirm_delete'), { okText: t('dlg_delete'), danger: true }))) return;
   await getTimelinesRef(currentUser.uid).doc(id).delete();
   // Se era o lightshow activo, limpa o estado
   if (window._activeTimelineId === id) window._activeTimelineId = null;
@@ -216,7 +216,7 @@ async function studioToggleVisibility() {
   try {
     await setShowVisibility(tlId, !isPublic);
     _studioSetVisibilityBtn(!isPublic);
-  } catch(e) { alert(e.message); }
+  } catch(e) { siteAlert(t('err_prefix') + e.message); }
   btn.disabled = false;
 }
 
@@ -238,7 +238,7 @@ async function onSaveClick() {
     const suggested = videoUrl
       ? 'LightShow - ' + (videoUrl.length > 40 ? videoUrl.slice(0, 40) + '…' : videoUrl)
       : (typeof t === 'function' ? t('db_new_show_name') : 'New LightShow');
-    title = prompt('Nome do lightshow:', suggested);
+    title = await sitePrompt(t('db_name_prompt'), suggested);
     if (!title) return; // utilizador cancelou
   } else if (!title) {
     title = 'LightShow';
@@ -247,14 +247,14 @@ async function onSaveClick() {
   window._activeTimelineTitle = title;
 
   const btn = document.getElementById('saveTimelineBtn');
-  if (btn) { btn.disabled = true; btn.textContent = '💾 A guardar…'; }
+  if (btn) { btn.disabled = true; btn.textContent = t('db_saving'); }
 
   try {
     await saveCurrentTimeline(title);
-    if (btn) { btn.textContent = '✓ Guardado'; btn.disabled = false; }
+    if (btn) { btn.textContent = t('db_saved'); btn.disabled = false; }
     setTimeout(updateSaveBtnLabel, 2000);
   } catch(e) {
-    alert((typeof t === 'function' ? t('db_save_error') : 'Error saving: ') + e.message);
+    siteAlert((typeof t === 'function' ? t('db_save_error') : 'Error saving: ') + e.message);
     if (btn) { btn.disabled = false; updateSaveBtnLabel(); }
   }
 }
@@ -262,7 +262,7 @@ async function onSaveClick() {
 // Actualiza o label do botão Save e gere a visibilidade do botão de público/privado
 function updateSaveBtnLabel() {
   const btn = document.getElementById('saveTimelineBtn');
-  if (btn) { btn.textContent = '💾 Guardar'; btn.disabled = false; }
+  if (btn) { btn.textContent = t('btn_save'); btn.disabled = false; }
   // Esconde o botão de visibilidade quando não há lightshow carregado
   const visBtn = document.getElementById('studioVisibilityBtn');
   if (visBtn) visBtn.style.display = window._activeTimelineId ? '' : 'none';
@@ -291,14 +291,14 @@ let _timelinesCache = [];
 async function renderTimelinesModal() {
   const list = document.getElementById('timelinesModalList');
   if (!list) return;
-  list.innerHTML = '<div style="color:var(--muted);font-size:0.85rem;text-align:center;padding:1rem">A carregar…</div>';
+  list.innerHTML = '<div style="color:var(--muted);font-size:0.85rem;text-align:center;padding:1rem">' + t('tk_loading') + '</div>';
 
   try {
     const timelines = await fetchUserTimelines();
     _timelinesCache = timelines;
 
     if (timelines.length === 0) {
-      list.innerHTML = '<div class="tl-empty">Ainda não tens lightshows guardados.</div>';
+      list.innerHTML = '<div class="tl-empty">' + t('db_no_saved') + '</div>';
       return;
     }
 
@@ -314,8 +314,8 @@ async function renderTimelinesModal() {
       const info = document.createElement('div');
       info.className = 'tl-row-info';
       info.innerHTML =
-        `<div class="tl-row-title">${escapeHtml(tl.title)}${isActive ? ' <span class="tl-active-badge">atual</span>' : ''}</div>` +
-        `<div class="tl-row-meta">${tl.keyframes?.length ?? 0} keyframes · ${tl.bpm ? Math.round(tl.bpm) + ' BPM' : 'sem BPM'} · ${timeAgo}</div>` +
+        `<div class="tl-row-title">${escapeHtml(tl.title || t('card_no_title'))}${isActive ? ' <span class="tl-active-badge">' + t('tl_current') + '</span>' : ''}</div>` +
+        `<div class="tl-row-meta">${tl.keyframes?.length ?? 0} ${t('card_segments')} · ${tl.bpm ? Math.round(tl.bpm) + ' BPM' : t('card_no_bpm')} · ${timeAgo}</div>` +
         (tl.videoUrl ? `<div class="tl-row-url">${escapeHtml(tl.videoUrl.slice(0, 60))}${tl.videoUrl.length > 60 ? '…' : ''}</div>` : '');
 
       const actions = document.createElement('div');
@@ -324,7 +324,7 @@ async function renderTimelinesModal() {
       const loadBtn = document.createElement('button');
       loadBtn.className = 'btn btn-primary';
       loadBtn.style.cssText = 'font-size:0.75rem;padding:0.3rem 0.7rem';
-      loadBtn.textContent = 'Carregar';
+      loadBtn.textContent = t('db_load');
       loadBtn.addEventListener('click', () => applyTimeline(_timelinesCache[idx]));
 
       const delBtn = document.createElement('button');
@@ -340,7 +340,7 @@ async function renderTimelinesModal() {
       list.appendChild(row);
     });
   } catch(e) {
-    list.innerHTML = `<div style="color:#ef4444;font-size:0.8rem;padding:0.5rem">Erro: ${e.message}</div>`;
+    list.innerHTML = `<div style="color:#ef4444;font-size:0.8rem;padding:0.5rem">${escapeHtml(t('err_prefix') + e.message)}</div>`;
   }
 }
 

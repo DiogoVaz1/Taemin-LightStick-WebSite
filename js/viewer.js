@@ -168,11 +168,11 @@ async function _renderViewerLightshowsList() {
 
   const _viewerUser = firebase.auth().currentUser;
   if (!_viewerUser) {
-    list.innerHTML = '<div style="color:var(--muted);text-align:center;padding:1.5rem">Sign in to see your lightshows.</div>';
+    list.innerHTML = '<div style="color:var(--muted);text-align:center;padding:1.5rem">' + t('preview_signin_msg') + '</div>';
     return;
   }
 
-  list.innerHTML = '<div style="color:var(--muted);text-align:center;padding:1rem">⏳ Loading…</div>';
+  list.innerHTML = '<div style="color:var(--muted);text-align:center;padding:1rem">⏳ ' + t('tk_loading') + '</div>';
 
   try {
     const snap = await firebase.firestore()
@@ -183,7 +183,7 @@ async function _renderViewerLightshowsList() {
       .get();
 
     if (snap.empty) {
-      list.innerHTML = '<div style="color:var(--muted);text-align:center;padding:1.5rem">No lightshows yet.</div>';
+      list.innerHTML = '<div style="color:var(--muted);text-align:center;padding:1.5rem">' + t('preview_empty_msg') + '</div>';
       return;
     }
 
@@ -194,13 +194,9 @@ async function _renderViewerLightshowsList() {
       const tl       = { id: doc.id, ...doc.data() };
       const isActive = tl.id === currentId; // marca o lightshow actualmente aberto
       const kfCount  = tl.keyframes?.length ?? 0;
-      const bpmText  = tl.bpm ? `${Math.round(tl.bpm)} BPM` : 'no BPM';
+      const bpmText  = tl.bpm ? `${Math.round(tl.bpm)} BPM` : t('card_no_bpm');
       const updatedAt = tl.updatedAt?.toDate?.() ?? new Date();
-      const diff = Math.floor((Date.now() - updatedAt.getTime()) / 1000);
-      const ago = diff < 60 ? 'just now'
-        : diff < 3600 ? `${Math.floor(diff/60)}m ago`
-        : diff < 86400 ? `${Math.floor(diff/3600)}h ago`
-        : `${Math.floor(diff/86400)}d ago`;
+      const ago = formatTimeAgo(updatedAt);
 
       const row = document.createElement('div');
       row.className = 'tl-row' + (isActive ? ' tl-row-active' : '');
@@ -208,14 +204,14 @@ async function _renderViewerLightshowsList() {
       const info = document.createElement('div');
       info.className = 'tl-row-info';
       info.innerHTML =
-        `<div class="tl-row-title">${escapeHtml(tl.title || 'Untitled')}` +
-        (isActive ? ' <span class="tl-active-badge">current</span>' : '') + `</div>` +
-        `<div class="tl-row-meta">${kfCount} keyframes · ${bpmText} · ${ago}</div>`;
+        `<div class="tl-row-title">${escapeHtml(tl.title || t('card_no_title'))}` +
+        (isActive ? ' <span class="tl-active-badge">' + t('tl_current') + '</span>' : '') + `</div>` +
+        `<div class="tl-row-meta">${kfCount} ${t('card_segments')} · ${bpmText} · ${ago}</div>`;
 
       const loadBtn = document.createElement('button');
       loadBtn.className = 'btn btn-primary';
       loadBtn.style.cssText = 'font-size:0.75rem;padding:0.3rem 0.7rem;flex-shrink:0';
-      loadBtn.textContent = isActive ? '✓ Playing' : '▶ Play';
+      loadBtn.textContent = isActive ? t('vl_playing') : t('btn_play');
       loadBtn.disabled = isActive;
       loadBtn.addEventListener('click', () => {
         closeViewerLightshowsModal();
@@ -231,7 +227,7 @@ async function _renderViewerLightshowsList() {
       list.appendChild(row);
     });
   } catch(e) {
-    list.innerHTML = `<div style="color:#ef4444;padding:0.5rem">Error: ${e.message}</div>`;
+    list.innerHTML = `<div style="color:#ef4444;padding:0.5rem">${escapeHtml(t('err_prefix') + e.message)}</div>`;
   }
 }
 
@@ -263,7 +259,7 @@ function renderViewerTrack() {
     const band = document.createElement('div');
     band.className = 'player-band';
     band.style.cssText = `left:${leftPct.toFixed(3)}%;width:${widthPct.toFixed(3)}%;background:${color};cursor:default;`;
-    band.title = formatTime(kf.t) + ' · ' + dur.toFixed(1) + 's · ' + (EFFECTS[kf.effectId]?.name ?? '');
+    band.title = formatTime(kf.t) + ' · ' + dur.toFixed(1) + 's · ' + effectName(kf.effectId);
 
     // Animação visual (flicker / wave)
     if (kf.animation) band.classList.add('player-band-anim-' + kf.animation);
@@ -695,7 +691,7 @@ async function viewerToggleVisibility() {
   try {
     await setShowVisibility(tlId, !isPublic); // definida em db.js
     _viewerSetVisibilityBtn(!isPublic);
-  } catch(e) { alert(e.message); }
+  } catch(e) { siteAlert(t('err_prefix') + e.message); }
   btn.disabled = false;
 }
 
@@ -871,7 +867,10 @@ async function viewerToggleLike() {
 
   let _cu = null;
   try { _cu = firebase.auth().currentUser; } catch(e) {}
-  if (!_cu) { alert(t('comm_like_signin')); return; }
+  if (!_cu) {
+    if (await siteConfirm(t('comm_like_signin'), { okText: t('sign_in').replace('🔐 ', '') })) openSignInModal();
+    return;
+  }
 
   const postId = btn.dataset.postId;
   const liked  = btn.dataset.liked === '1';
@@ -901,7 +900,7 @@ async function viewerToggleLike() {
   } catch(e) {
     // Reverte em caso de erro
     _viewerSetLikeBtn(btn, liked, count);
-    alert('Error: ' + e.message);
+    siteAlert(t('err_prefix') + e.message);
   }
 
   btn.disabled = false;

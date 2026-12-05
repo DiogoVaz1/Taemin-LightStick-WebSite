@@ -75,7 +75,7 @@ async function submitFeedback() {
 
   const btn = document.getElementById('fbSubmitBtn');
   btn.disabled    = true;
-  btn.textContent = 'Sending…';
+  btn.textContent = t('fb_sending');
   document.getElementById('feedbackError').style.display = 'none';
 
   try {
@@ -106,10 +106,10 @@ async function submitFeedback() {
   } catch (err) {
     console.error('[Feedback]', err);
     const errEl = document.getElementById('feedbackError');
-    errEl.textContent = 'Failed to send. Please try again.';
+    errEl.textContent = t('fb_send_err');
     errEl.style.display = '';
     btn.disabled    = false;
-    btn.textContent = 'Send';
+    btn.textContent = t('fb_send');
   }
 }
 

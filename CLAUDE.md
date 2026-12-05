@@ -12,6 +12,9 @@
 - `js/db.js` — Firestore CRUD (save/load lightshows)
 - `js/app-router.js` — SPA router. Contains global `extractVideoId(url)` and `escapeHtml(s)` — do not duplicate these in other files.
 - `js/i18n.js` — translations. Supported languages: **EN, PT, KO**. All UI strings need `data-i18n` attr + key in all 3 langs.
+  - Attributes: `data-i18n` (text), `data-i18n-html`, `data-i18n-ph` (placeholder), `data-i18n-title` (tooltip). Text written by JS uses `t()` and, if it stays on screen, is refreshed in `_refreshDynamicI18n()` (app-router.js), which `applyI18n` calls on a language change.
+  - Colour names: always `effectName(id)` (effects.js, keys `color_0`…`color_27`), never `EFFECTS[id].name` (Portuguese fallback only).
+  - BLE status: `setStatus(state, () => t(...))` — pass a function so the text follows the language. Never put `data-i18n` on `[data-ble-text]`.
 - `js/themes.js` — theme system. Always update BOTH `style.css` `:root` AND `themes.js` when changing colors.
 
 ## SPA Views
@@ -32,6 +35,7 @@
 ## Utility Functions — Global (app-router.js, loaded first)
 - `extractVideoId(url)` — YouTube URL → video ID. Single canonical copy in `app-router.js`. Do NOT re-implement.
 - `escapeHtml(s)` — XSS-safe HTML escaping. Single canonical copy in `app-router.js`. Do NOT re-implement as `_esc`, `_escHtml`, etc.
+- `siteAlert(msg)`, `siteConfirm(msg, { okText, danger })`, `sitePrompt(msg, value)` — themed in-site dialogs (Promises). **Never use the browser's `alert`/`confirm`/`prompt`** (they show the site URL and can't be styled or translated). Use `if (!(await siteConfirm(...))) return;` inside an `async` function.
 - `formatTime(s, decimal=false)` — "M:SS" format. In `player.js`. Pass `decimal=true` for "M:SS.S" (studio time display only).
 
 ## Security (other users' data)

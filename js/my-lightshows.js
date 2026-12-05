@@ -145,7 +145,7 @@ function buildCard(tl, idx) {
 async function deleteShow(id, cardEl, communityPostId) {
   const user = firebase.auth().currentUser;
   if (!user) return;
-  if (!confirm(t('confirm_delete'))) return;
+  if (!(await siteConfirm(t('confirm_delete'), { okText: t('dlg_delete'), danger: true }))) return;
 
   // Feedback visual imediato - desactiva o card
   cardEl.style.opacity = '0.4';
@@ -169,7 +169,7 @@ async function deleteShow(id, cardEl, communityPostId) {
       if (grid && grid.children.length === 0) showState('empty');
     }, 300);
   } catch(e) {
-    alert(t('error_delete') + e.message);
+    siteAlert(t('error_delete') + e.message);
     cardEl.style.opacity = '1';
     cardEl.style.pointerEvents = '';
   }

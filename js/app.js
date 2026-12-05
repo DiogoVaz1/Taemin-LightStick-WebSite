@@ -74,7 +74,7 @@ async function setEffect(id) {
   const hueModeEl = document.getElementById('hueMode');
   const colorNameEl = document.getElementById('selectedColorName');
   if (hueModeEl) hueModeEl.textContent = id;
-  if (colorNameEl) colorNameEl.textContent = e ? e.name : `Mode ${id}`;
+  if (colorNameEl) colorNameEl.textContent = e ? effectName(id) : `${t('ctrl_mode_lbl')} ${id}`;
   updateCtrlOrb(e?.color, true);
 
   await sendPacket(0x15, [id, 0x01]);
@@ -165,7 +165,7 @@ async function startScan() {
   if (!rxChar) { log('Conecta primeiro o lightstick', 'err'); return; }
   scanRunning = true;
   scanIdx = 0;
-  document.getElementById('scanBtn').textContent = '⏹ Parar Scan';
+  document.getElementById('scanBtn').textContent = t('ctrl_scan_stop');
   await runScanStep();
 }
 
@@ -173,7 +173,7 @@ async function runScanStep() {
   if (!scanRunning) return;
   const mode = scanIdx;
   const interval = (parseFloat(document.getElementById('scanInterval').value) || 3) * 1000;
-  document.getElementById('scanStatus').textContent = `→ Mode ${mode} (0x${mode.toString(16).padStart(2,'0').toUpperCase()})`;
+  document.getElementById('scanStatus').textContent = `→ ${t('ctrl_mode_lbl')} ${mode} (0x${mode.toString(16).padStart(2,'0').toUpperCase()})`;
   updateEffectHighlight(mode);
   await sendPacket(0x15, [mode, 0x01]);
   scanIdx++;
@@ -188,7 +188,7 @@ async function runScanStep() {
 function stopScan() {
   scanRunning = false;
   if (scanTimer) clearTimeout(scanTimer);
-  document.getElementById('scanBtn').textContent = '▶ Iniciar Scan';
+  document.getElementById('scanBtn').textContent = t('ctrl_scan_start');
   document.getElementById('scanStatus').textContent = '';
 }
 
@@ -219,7 +219,7 @@ function buildColorSegments() {
     const seg = document.createElement('div');
     seg.id = `seg${e.id}`;
     seg.className = 'color-seg';
-    seg.title = `Mode ${e.id} - ${e.name}`;
+    seg.title = `${t('ctrl_mode_lbl')} ${e.id} - ${effectName(e.id)}`;
     seg.style.cssText = `flex:1;background:${bg};position:relative;`;
     if (i === 0) seg.style.borderRadius = '10px 0 0 10px';
     if (i === EFFECT_COUNT - 1) seg.style.borderRadius = '0 10px 10px 0';

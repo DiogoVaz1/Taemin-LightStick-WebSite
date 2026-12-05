@@ -4471,7 +4471,6 @@ body.sb-collapsed #mainWrapper { margin-left: 56px; }
 .sg-stat b { display: block; font-size: 1.4rem; color: var(--text); font-variant-numeric: tabular-nums; }
 .sg-stat span { font-size: 0.72rem; color: var(--muted); }
 .sg-tip { margin-top: 0.85rem; font-size: 0.78rem; color: var(--muted); line-height: 1.5; }
-.sg-reset { margin-top: 0.75rem; min-height: 44px; }
 
 .sg-board-note { font-size: 0.85rem; color: var(--muted); line-height: 1.5; margin-bottom: 0.75rem; }
 .sg-board-note .btn { margin-left: 0.25rem; min-height: 36px; }
@@ -4495,4 +4494,70 @@ body.sb-collapsed #mainWrapper { margin-left: 56px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .sg-bar-unlocked, .sg-play { transition: none; }
+}
+
+/* ============================================================
+   Site dialogs (siteAlert / siteConfirm / sitePrompt in app-router.js)
+   ============================================================ */
+.site-dialog-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;            /* above every other modal */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: rgba(0,0,0,0.6);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  animation: siteDlgFade var(--dur-base) var(--ease-out);
+}
+.site-dialog {
+  width: 100%;
+  max-width: 400px;
+  background: var(--card-solid);
+  color: var(--text);
+  border: 1px solid var(--border-hi);
+  border-radius: var(--r-xl);
+  box-shadow: var(--shadow-modal);
+  padding: 1.4rem 1.4rem 1.1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  animation: siteDlgIn var(--dur-base) var(--ease-out);
+}
+.site-dialog-msg {
+  margin: 0;
+  font-size: 0.95rem;
+  line-height: 1.5;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.site-dialog-input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0.65rem 0.8rem;
+  min-height: 44px;
+  font: inherit;
+  font-size: 0.95rem;
+  color: var(--text);
+  background: rgba(var(--ink), 0.04);
+  border: 1px solid var(--border-hi);
+  border-radius: var(--r-sm);
+  outline: none;
+}
+.site-dialog-input:focus { border-color: var(--accent); }
+.site-dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+.site-dialog-actions .btn { min-width: 88px; min-height: 40px; justify-content: center; }
+@keyframes siteDlgFade { from { opacity: 0; } }
+@keyframes siteDlgIn   { from { opacity: 0; transform: translateY(6px) scale(0.98); } }
+@media (prefers-reduced-motion: reduce) {
+  .site-dialog-overlay, .site-dialog { animation: none; }
+}
+@media (max-width: 600px) {
+  .site-dialog-actions .btn { flex: 1; min-height: 44px; }
 }

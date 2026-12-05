@@ -269,7 +269,7 @@ async function deleteMyAccount() {
 
     try { localStorage.removeItem('lsw-songgame'); } catch(e) {}
     SPA.navigate('home');
-    alert(t('profile_del_done'));
+    siteAlert(t('profile_del_done'));
   } catch(e) {
     switch (e.code) {
       case 'auth/wrong-password':

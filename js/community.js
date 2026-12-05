@@ -206,7 +206,7 @@ function _commSetLikeAll(postId, liked, count) {
 async function toggleCommLike(postId, btn) {
   const user = firebase.auth().currentUser;
   if (!user) {
-    alert(t('comm_like_signin'));
+    if (await siteConfirm(t('comm_like_signin'), { okText: t('sign_in').replace('🔐 ', '') })) openSignInModal();
     return;
   }
 
@@ -248,7 +248,7 @@ async function toggleCommLike(postId, btn) {
     // Reverte o estado optimista em caso de erro
     _commSetLikeAll(postId, liked, count);
     if (liked) _commLikes.add(postId); else _commLikes.delete(postId);
-    alert('Error: ' + e.message);
+    siteAlert(t('err_prefix') + e.message);
   }
 
   btn.disabled = false;
@@ -258,10 +258,10 @@ async function toggleCommLike(postId, btn) {
 // Chamado a partir do botão "Share" nos cards de My Lightshows.
 // Cria um documento em community/ e actualiza o timeline com communityPostId.
 async function publishToCommunity(tl, shareBtn) {
-  if (!confirm(t('comm_publish_confirm'))) return;
+  if (!(await siteConfirm(t('comm_publish_confirm'), { okText: t('dlg_publish') }))) return;
 
   const user = firebase.auth().currentUser;
-  if (!user) { alert(t('viewer_login_req')); return; }
+  if (!user) { siteAlert(t('viewer_login_req')); return; }
 
   shareBtn.disabled    = true;
   shareBtn.textContent = '⏳';
@@ -296,7 +296,7 @@ async function publishToCommunity(tl, shareBtn) {
     tl.communityPostId = postRef.id; // actualiza o objecto em memória
 
   } catch(e) {
-    alert('Error publishing: ' + e.message);
+    siteAlert(t('err_prefix') + e.message);
     _setShareBtnUnpublished(shareBtn, tl);
   }
 
@@ -306,7 +306,7 @@ async function publishToCommunity(tl, shareBtn) {
 // ── Remover da comunidade ──────────────────────────────────────
 // Apaga o documento community/{postId} e remove communityPostId do timeline.
 async function unpublishFromCommunity(postId, tlId, shareBtn) {
-  if (!confirm(t('comm_unpublish_confirm'))) return;
+  if (!(await siteConfirm(t('comm_unpublish_confirm'), { okText: t('dlg_remove'), danger: true }))) return;
 
   const user = firebase.auth().currentUser;
   if (!user) return;
@@ -329,7 +329,7 @@ async function unpublishFromCommunity(postId, tlId, shareBtn) {
     _setShareBtnUnpublished(shareBtn, tl);
 
   } catch(e) {
-    alert('Error removing: ' + e.message);
+    siteAlert(t('err_prefix') + e.message);
     _setShareBtnPublished(shareBtn, postId, tlId);
   }
 

@@ -211,7 +211,7 @@ async function _adminLoadContact(id) {
 // One-time clean-up: move the email out of old public tickets
 async function adminMoveEmails() {
   const legacy = _adminTickets.filter(t => t.email);
-  if (!legacy.length || !confirm(`Move the email of ${legacy.length} ticket(s) to private storage?`)) return;
+  if (!legacy.length || !(await siteConfirm(`Move the email of ${legacy.length} ticket(s) to private storage?`))) return;
   const db = firebase.firestore();
   try {
     for (const t of legacy) {
@@ -223,10 +223,10 @@ async function adminMoveEmails() {
       batch.update(db.collection('feedback').doc(t.id), { email: firebase.firestore.FieldValue.delete() });
       await batch.commit();
     }
-    alert('Done. The emails are no longer in the public tickets.');
+    siteAlert('Done. The emails are no longer in the public tickets.');
   } catch (e) {
     console.error('[Admin move emails]', e);
-    alert('Failed: ' + e.message + ' (are the new Firestore rules published?)');
+    siteAlert('Failed: ' + e.message + ' (are the new Firestore rules published?)');
   }
 }
 
@@ -295,7 +295,7 @@ async function adminSendReply(id) {
     }).catch(e => console.warn('[Admin reply] ticket update failed', e));
   } catch (e) {
     console.error('[Admin reply]', e);
-    alert('Failed to send reply.');
+    siteAlert('Failed to send reply.');
   }
   input.disabled = false;
   input.focus();
@@ -332,7 +332,7 @@ async function adminReopen(id) {
 
 // Deletes the ticket, its conversation and the private contact
 async function adminDelete(id) {
-  if (!confirm('Delete this ticket permanently?')) return;
+  if (!(await siteConfirm('Delete this ticket permanently?', { okText: 'Delete', danger: true }))) return;
   const db  = firebase.firestore();
   const ref = db.collection('feedback').doc(id);
   try {
@@ -342,7 +342,7 @@ async function adminDelete(id) {
     await ref.delete();
   } catch (e) {
     console.error('[Admin delete]', e);
-    alert('Failed to delete: ' + e.message);
+    siteAlert('Failed to delete: ' + e.message);
   }
   adminCloseDetail();
 }
