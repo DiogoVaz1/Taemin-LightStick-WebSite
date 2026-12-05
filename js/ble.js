@@ -132,19 +132,19 @@ function updateManagerUI() {
       row.innerHTML = `
         <div class="connected-device-info">
           <div class="connected-dot"></div>
-          <span>${d.name || 'TAEMIN LIGHTSTICK'}${all.length > 1 ? ` #${i + 1}` : ''}</span>
+          <span>${escapeHtml(d.name || 'TAEMIN LIGHTSTICK')}${all.length > 1 ? ` #${i + 1}` : ''}</span>
           ${isPrimary && batt !== '--' ? `<span style="color:var(--muted);font-size:0.75rem">🔋 ${batt}</span>` : ''}
         </div>
         <button class="btn btn-danger" style="font-size:0.75rem;padding:0.3rem 0.7rem"
-          onclick="${isPrimary ? 'doDisconnect()' : `_disconnectExtra('${d.id || d.name}')`}">Disconnect</button>
+          onclick="${isPrimary ? 'doDisconnect()' : `_disconnectExtra('${d.id || d.name}')`}">${t('viewer_disconnect')}</button>
       `;
       connectedDevices.appendChild(row);
     });
-    pairBtn.textContent = '⚡ Pair Another Lightstick';
+    pairBtn.textContent = t('mgr_pair_another');
     pairBtn.disabled = false;
   } else {
     noDevicesMsg.style.display = 'block';
-    pairBtn.innerHTML = '⚡ Pair New Lightstick';
+    pairBtn.textContent = t('mgr_pair_new');
     pairBtn.disabled = connecting;
   }
 }
@@ -157,7 +157,7 @@ function _disconnectExtra(idOrName) {
     _extraDevices.splice(idx, 1);
     updateManagerUI();
     const total = (device && gatt?.connected ? 1 : 0) + _extraDevices.length;
-    if (total > 0) setStatus('connected', `${total} lightstick${total > 1 ? 's' : ''} connected`);
+    if (total > 0) setStatus('connected', () => _bleCountText(total));
   }
 }
 
@@ -201,7 +201,7 @@ async function _pairExtra() {
     await delay(400);
 
     const total = 1 + _extraDevices.length;
-    setStatus('connected', `${total} lightsticks connected`);
+    setStatus('connected', () => _bleCountText(total));
     log(`Paired extra: ${d.name} (${total} total)`, 'info');
     updateManagerUI();
   } catch(e) {
@@ -230,7 +230,7 @@ async function _connectToDevice(d) {
   await txChar.startNotifications(); // começa a receber notificações
   device = d;
 
-  setStatus('connected', `Connected: ${d.name}`);
+  setStatus('connected', () => t('ble_connected_to') + d.name);
   document.querySelectorAll('[data-ble-info]').forEach(el => el.style.display = 'flex');
 
   // Guarda o nome para tentar reconectar automaticamente depois
@@ -246,10 +246,10 @@ async function _connectToDevice(d) {
 async function doConnect() {
   if (!navigator.bluetooth) {
     log('Web Bluetooth not supported. Use Chrome/Chromium.', 'err');
-    setStatus('connecting', 'Web Bluetooth not available');
+    setStatus('connecting', () => t('ble_no_webbt'));
     return;
   }
-  setStatus('connecting', 'Requesting device…');
+  setStatus('connecting', () => t('ble_requesting'));
   connecting = true;
   try {
     let d;
@@ -273,7 +273,7 @@ async function doConnect() {
     await _connectToDevice(d);
   } catch(e) {
     log(`Connection failed: ${e.message}`, 'err');
-    setStatus('', `Failed: ${e.message}`);
+    setStatus('', () => t('ble_failed') + e.message);
     device = null; gatt = null; rxChar = null; txChar = null;
   }
   connecting = false;
@@ -292,7 +292,7 @@ async function tryAutoReconnect(fallbackToPicker = false) {
       const d = devices.find(d => d.name === savedName);
       if (d) {
         connecting = true;
-        setStatus('connecting', `Reconnecting to ${savedName}…`);
+        setStatus('connecting', () => t('ble_reconnecting').replace('{name}', savedName));
         log(`Auto-reconnecting to ${savedName}…`, 'info');
         await _connectToDevice(d);
         connecting = false;
@@ -321,7 +321,7 @@ async function doDisconnect() {
 
 // Chamado automaticamente quando o lightstick se desconecta (ex: bateria fraca)
 function onDisconnected() {
-  setStatus('', 'Disconnected');
+  setStatus('', () => t('ble_disconnected'));
   document.querySelectorAll('[data-ble-info]').forEach(el => el.style.display = 'none');
   device = null; gatt = null; rxChar = null; txChar = null; deviceId = null;
   updateManagerUI();
@@ -464,4 +464,9 @@ function processPacket(data) {
       break;
     }
   }
+}
+
+// "1 lightstick connected" / "2 lightsticks connected" in the current language
+function _bleCountText(n) {
+  return n === 1 ? t('ble_one_connected') : t('ble_n_connected').replace('{n}', n);
 }

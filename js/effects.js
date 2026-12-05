@@ -50,3 +50,11 @@ const EFFECTS_BY_HUE = (() => {
   };
   return [...EFFECTS].sort((a, b) => hue(a.color) - hue(b.color) || a.id - b.id);
 })();
+
+// Colour name in the current language (i18n keys color_0 … color_27).
+// EFFECTS[id].name is the Portuguese fallback. Use this for anything shown.
+function effectName(id) {
+  const k = 'color_' + id;
+  const v = typeof t === 'function' ? t(k) : null;
+  return (v && v !== k) ? v : (EFFECTS[id] ? EFFECTS[id].name : '');
+}

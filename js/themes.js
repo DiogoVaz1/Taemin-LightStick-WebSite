@@ -98,13 +98,19 @@ function applyTheme(key) {
   renderThemePanel();
 }
 
+// Black / White are translated (theme_black / theme_white); the others are names
+function _themeLabel(key, th) {
+  const v = typeof window.t === 'function' ? window.t('theme_' + key) : null;
+  return (v && v !== 'theme_' + key) ? v : th.name;
+}
+
 function renderThemePanel() {
   const panel = document.getElementById('themePanel');
   if (!panel) return;
   panel.innerHTML = Object.entries(THEMES).map(([key, t]) => `
     <div class="theme-option ${key === currentTheme ? 'active' : ''}" onclick="applyTheme('${key}');document.getElementById('themePanel').classList.add('hidden')">
       <div class="theme-swatch" style="background:${t.vars['--bg']}"><i style="background:${t.vars['--accent']}"></i></div>
-      <div style="font-weight:600">${t.name}</div>
+      <div style="font-weight:600">${_themeLabel(key, t)}</div>
       ${key === currentTheme ? '<span style="margin-left:auto;color:var(--accent)">✓</span>' : ''}
     </div>
   `).join('');

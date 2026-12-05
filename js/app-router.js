@@ -229,11 +229,10 @@ function setStatus(state, text) {
     el.className = 'status-dot' + (state ? ' status-' + state : '');
   });
 
-  // Textos de status - usam data-ble-text
-  var notConnected = (typeof t === 'function') ? t('ctrl_not_connected') : 'Not connected';
-  document.querySelectorAll('[data-ble-text]').forEach(function(el) {
-    el.textContent = text || notConnected;
-  });
+  // Textos de status - usam data-ble-text. text can be a function (re-run
+  // when the language changes, see _refreshDynamicI18n)
+  window._bleStatusText = text;
+  _renderBleStatusText();
 
   // Botão flutuante BLE (FAB no canto inferior direito)
   var fab = document.getElementById('bleFab');
@@ -259,6 +258,37 @@ function setStatus(state, text) {
     vBtn.textContent = label;
     if (dotEl) vBtn.prepend(dotEl);
   }
+}
+
+function _renderBleStatusText() {
+  var txt = window._bleStatusText;
+  if (typeof txt === 'function') txt = txt();
+  var notConnected = (typeof t === 'function') ? t('ctrl_not_connected') : 'Not connected';
+  document.querySelectorAll('[data-ble-text]').forEach(function(el) {
+    el.textContent = txt || notConnected;
+  });
+}
+
+// Texts written by JS instead of data-i18n. Called by applyI18n (i18n.js)
+// after a language change, so nothing stays in the previous language.
+function _refreshDynamicI18n() {
+  _renderBleStatusText();
+  var mode = t('ctrl_mode_lbl');
+  document.querySelectorAll('#colorSegments .color-seg').forEach(function(s) {
+    var id = +s.id.slice(3);
+    s.title = mode + ' ' + id + ' - ' + effectName(id);
+  });
+  document.querySelectorAll('.player-seg[data-id]').forEach(function(s) {
+    s.title = s.dataset.id + ': ' + effectName(+s.dataset.id);
+  });
+  var hm = document.getElementById('hueMode'), cn = document.getElementById('selectedColorName');
+  if (hm && cn && /^\d+$/.test(hm.textContent)) cn.textContent = effectName(+hm.textContent);
+  var scanBtn = document.getElementById('scanBtn');
+  if (scanBtn && typeof scanRunning !== 'undefined') scanBtn.textContent = t(scanRunning ? 'ctrl_scan_stop' : 'ctrl_scan_start');
+  if (typeof updateManagerUI === 'function') updateManagerUI();
+  if (typeof updateSelectionHint === 'function') updateSelectionHint();
+  if (typeof renderPlayerTimeline === 'function' && SPA.current() === 'studio') renderPlayerTimeline();
+  if (typeof renderThemePanel === 'function') renderThemePanel();
 }
 
 // ============================================================

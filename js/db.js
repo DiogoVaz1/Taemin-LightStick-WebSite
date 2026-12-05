@@ -291,14 +291,14 @@ let _timelinesCache = [];
 async function renderTimelinesModal() {
   const list = document.getElementById('timelinesModalList');
   if (!list) return;
-  list.innerHTML = '<div style="color:var(--muted);font-size:0.85rem;text-align:center;padding:1rem">A carregar…</div>';
+  list.innerHTML = '<div style="color:var(--muted);font-size:0.85rem;text-align:center;padding:1rem">' + t('tk_loading') + '</div>';
 
   try {
     const timelines = await fetchUserTimelines();
     _timelinesCache = timelines;
 
     if (timelines.length === 0) {
-      list.innerHTML = '<div class="tl-empty">Ainda não tens lightshows guardados.</div>';
+      list.innerHTML = '<div class="tl-empty">' + t('db_no_saved') + '</div>';
       return;
     }
 
@@ -314,8 +314,8 @@ async function renderTimelinesModal() {
       const info = document.createElement('div');
       info.className = 'tl-row-info';
       info.innerHTML =
-        `<div class="tl-row-title">${escapeHtml(tl.title)}${isActive ? ' <span class="tl-active-badge">atual</span>' : ''}</div>` +
-        `<div class="tl-row-meta">${tl.keyframes?.length ?? 0} keyframes · ${tl.bpm ? Math.round(tl.bpm) + ' BPM' : 'sem BPM'} · ${timeAgo}</div>` +
+        `<div class="tl-row-title">${escapeHtml(tl.title)}${isActive ? ' <span class="tl-active-badge">' + t('tl_current') + '</span>' : ''}</div>` +
+        `<div class="tl-row-meta">${tl.keyframes?.length ?? 0} ${t('card_segments')} · ${tl.bpm ? Math.round(tl.bpm) + ' BPM' : t('card_no_bpm')} · ${timeAgo}</div>` +
         (tl.videoUrl ? `<div class="tl-row-url">${escapeHtml(tl.videoUrl.slice(0, 60))}${tl.videoUrl.length > 60 ? '…' : ''}</div>` : '');
 
       const actions = document.createElement('div');
@@ -324,7 +324,7 @@ async function renderTimelinesModal() {
       const loadBtn = document.createElement('button');
       loadBtn.className = 'btn btn-primary';
       loadBtn.style.cssText = 'font-size:0.75rem;padding:0.3rem 0.7rem';
-      loadBtn.textContent = 'Carregar';
+      loadBtn.textContent = t('db_load');
       loadBtn.addEventListener('click', () => applyTimeline(_timelinesCache[idx]));
 
       const delBtn = document.createElement('button');
@@ -340,7 +340,7 @@ async function renderTimelinesModal() {
       list.appendChild(row);
     });
   } catch(e) {
-    list.innerHTML = `<div style="color:#ef4444;font-size:0.8rem;padding:0.5rem">Erro: ${e.message}</div>`;
+    list.innerHTML = `<div style="color:#ef4444;font-size:0.8rem;padding:0.5rem">${escapeHtml(t('err_prefix') + e.message)}</div>`;
   }
 }
 

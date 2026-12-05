@@ -382,7 +382,7 @@
     <!-- Public Tickets -->
     <button class="sb-item" id="sb-tickets" onclick="SPA.navigate('tickets');closeSidebarMobile()">
       <span class="sb-icon" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span>
-      <span class="sb-label">Tickets</span>
+      <span class="sb-label" data-i18n="sb_tickets">Tickets</span>
     </button>
 
     <!-- Feedback / Report Issue -->
@@ -498,16 +498,16 @@
       <button class="modal-close" onclick="closeManager()">✕</button>
     </div>
     <div class="how-to-connect-box">
-      <div class="how-to-connect-title">How to Connect:</div>
+      <div class="how-to-connect-title" data-i18n="mgr_how">How to connect:</div>
       <div class="device-row">
         <span class="device-icon">⚡</span>
-        <span>Look for: <strong>TAEMIN LIGHTSTICK</strong></span>
+        <span><span data-i18n="mgr_look_for">Look for:</span> <strong>TAEMIN LIGHTSTICK</strong></span>
       </div>
     </div>
-    <div class="modal-warning">⚠️ Keep batteries charged for accurate colors.</div>
+    <div class="modal-warning" data-i18n="mgr_battery_warn">⚠️ Keep batteries charged for accurate colors.</div>
     <button class="btn-pair" id="pairBtn" onclick="doPair()">⚡ Pair New Lightstick</button>
     <div class="connected-devices" id="connectedDevices">
-      <div class="no-devices" id="noDevicesMsg">No lightsticks connected</div>
+      <div class="no-devices" id="noDevicesMsg" data-i18n="ctrl_no_connected">No lightsticks connected</div>
     </div>
   </div>
 </div>
@@ -536,7 +536,7 @@
       <div class="profile-identity">
         <div class="profile-avatar-wrap">
           <div class="profile-avatar-lg" id="profileAvatarLg"></div>
-          <label class="profile-avatar-edit-btn" title="Change photo">
+          <label class="profile-avatar-edit-btn" title="Change photo" data-i18n-title="profile_change_photo">
             ✏️
             <input type="file" id="profileFileInput" accept="image/*" style="display:none"
                    onchange="profileFileChanged(this)">
@@ -578,12 +578,12 @@
       <div class="profile-field">
         <label for="profileNewPass" data-i18n="profile_new_pass">New password</label>
         <input type="password" id="profileNewPass" class="csm-input"
-               placeholder="New password" autocomplete="new-password">
+               placeholder="New password" data-i18n-ph="profile_new_pass" autocomplete="new-password">
       </div>
       <div class="profile-field">
         <label for="profileConfirmPass" data-i18n="profile_confirm_pass">Confirm new password</label>
         <input type="password" id="profileConfirmPass" class="csm-input"
-               placeholder="Confirm password" autocomplete="new-password">
+               placeholder="Confirm password" data-i18n-ph="profile_confirm_pass" autocomplete="new-password">
       </div>
       <div id="profilePassMsg" class="profile-msg" style="display:none"></div>
       <div class="profile-actions">
@@ -795,7 +795,7 @@
 
   <!-- Back bar -->
   <div class="view-back-bar">
-    <button class="view-back-btn" onclick="SPA.navigate('lightshows')">← My Lightshows</button>
+    <button class="view-back-btn" onclick="SPA.navigate('lightshows')" data-i18n="nav_back_my_shows">← My Lightshows</button>
   </div>
 
   <!-- Video -->
@@ -810,8 +810,8 @@
   <div class="vp-bar">
     <div class="vp-controls-row">
       <div class="vp-btn-group">
-        <button class="vp-btn-play" id="vpPlayBtn" onclick="vpTogglePlay()" title="Play / Pause">▶</button>
-        <button class="vp-btn-stop" id="vpStopBtn" onclick="vpStop()" title="Stop">■</button>
+        <button class="vp-btn-play" id="vpPlayBtn" onclick="vpTogglePlay()" title="Play / Pause" data-i18n-title="vp_play_pause">▶</button>
+        <button class="vp-btn-stop" id="vpStopBtn" onclick="vpStop()" title="Stop" data-i18n-title="vp_stop">■</button>
       </div>
       <div class="vp-info">
         <div class="vp-title" id="viewerTitle">LightShow</div>
@@ -823,7 +823,7 @@
                 onclick="viewerToggleLike()" style="display:none" title="Like">🤍 0</button>
         <a class="vp-edit-btn" id="viewerEditBtn" href="#" style="display:none"
            data-i18n="viewer_edit">✏️ Edit</a>
-        <button class="btn btn-ghost btn-sm" onclick="openViewerLightshowsModal()" title="My Lightshows">📂</button>
+        <button class="btn btn-ghost btn-sm" onclick="openViewerLightshowsModal()" title="My Lightshows" data-i18n-title="sb_lightshows">📂</button>
         <button class="vp-connect-btn" id="viewerConnectBtn" onclick="viewerToggleConnect()">
           <span id="viewerStatusDot" class="viewer-connect-status"></span>
           <span data-i18n="viewer_connect">Connect Lightstick</span>
@@ -897,7 +897,7 @@
 
 <!-- Back bar -->
 <div class="view-back-bar">
-  <button class="view-back-btn" onclick="SPA.navigate('lightshows')">← My Lightshows</button>
+  <button class="view-back-btn" onclick="SPA.navigate('lightshows')" data-i18n="nav_back_my_shows">← My Lightshows</button>
 </div>
 
 <div class="player-page">
@@ -936,7 +936,7 @@
     <div class="peb-row peb-controls">
       <div class="player-time" id="playerTimeDisplay">0:00.0 / 1:00.0</div>
       <div class="peb-divider"></div>
-      <span class="beat-label">Zoom:</span>
+      <span class="beat-label" data-i18n="studio_zoom">Zoom:</span>
       <button class="btn zoom-btn btn-primary" data-zoom="5"  onclick="setZoom(5)">5s</button>
       <button class="btn zoom-btn btn-ghost"   data-zoom="10" onclick="setZoom(10)">10s</button>
       <button class="btn zoom-btn btn-ghost"   data-zoom="20" onclick="setZoom(20)">20s</button>
@@ -945,7 +945,7 @@
       <button class="btn btn-ghost btn-sm" onclick="addKeyframeAtCurrentTime()" data-i18n="btn_mark">📍 Mark</button>
       <button class="btn btn-ghost btn-sm" onclick="clearPlayerTimeline()" data-i18n="btn_clear">Clear</button>
       <div class="player-dur-group">
-        <label class="beat-label">Dur</label>
+        <label class="beat-label" data-i18n="studio_dur">Dur</label>
         <input type="number" id="playerDuration" value="60" min="1" max="600" step="1"
                class="beat-bpm-input"
                oninput="renderPlayerTimeline(); renderBeatGrid(); renderTimeRuler()">
@@ -975,13 +975,13 @@
 
     <!-- Mobile: add toolbar (touch-only) -->
     <div class="mobile-add-bar">
-      <span class="mobile-bar-label">No cursor:</span>
-      <button class="btn btn-ghost btn-sm" onclick="mobileAddColor()">🎨 Cor</button>
+      <span class="mobile-bar-label" data-i18n="studio_at_cursor">At cursor:</span>
+      <button class="btn btn-ghost btn-sm" onclick="mobileAddColor()" data-i18n="studio_color_btn">🎨 Color</button>
     </div>
     <!-- Mobile: selected keyframe toolbar -->
     <div id="mobileKfBar" class="mobile-kf-bar" style="display:none">
       <span class="mobile-bar-label" id="mobileKfLabel">Seg #1</span>
-      <button class="btn btn-ghost btn-sm" onclick="mobileKfColor()">🎨 Cor</button>
+      <button class="btn btn-ghost btn-sm" onclick="mobileKfColor()" data-i18n="studio_color_btn">🎨 Color</button>
       <button id="mobileKfAnimBtn" class="btn btn-ghost btn-sm" onclick="mobileKfCycleAnim()">🔲 Solid</button>
       <button class="btn btn-danger btn-sm" onclick="mobileKfDelete()">🗑️</button>
     </div>
@@ -1051,17 +1051,17 @@
   <div id="playerContextMenu" class="ctx-menu" style="display:none">
     <!-- Track background right-click -->
     <div id="ctx-track-items">
-      <button class="ctx-menu-item" onclick="showColorPicker()">🎨 Add Color</button>
+      <button class="ctx-menu-item" onclick="showColorPicker()" data-i18n="ctx_add_color">🎨 Add Color</button>
     </div>
     <!-- Keyframe right-click -->
     <div id="ctx-kf-items" style="display:none">
-      <button class="ctx-menu-item" onclick="ctxKfChangeColor()">🎨 Change Color</button>
+      <button class="ctx-menu-item" onclick="ctxKfChangeColor()" data-i18n="ctx_change_color">🎨 Change Color</button>
       <div class="ctx-menu-separator"></div>
-      <button class="ctx-menu-item" onclick="ctxKfSetAnimation(null)">🔲 Solid</button>
-      <button class="ctx-menu-item" onclick="ctxKfSetAnimation('flicker')">⚡ Flicker</button>
-      <button class="ctx-menu-item" onclick="ctxKfSetAnimation('wave')">🌊 Wave</button>
-      <button class="ctx-menu-item" onclick="ctxKfSetAnimation('fade-out')">🌅 Fade Out</button>
-      <button class="ctx-menu-item" onclick="ctxKfSetAnimation('fade-in')">🌄 Fade In</button>
+      <button class="ctx-menu-item" onclick="ctxKfSetAnimation(null)" data-i18n="anim_solid">🔲 Solid</button>
+      <button class="ctx-menu-item" onclick="ctxKfSetAnimation('flicker')" data-i18n="anim_flicker">⚡ Flicker</button>
+      <button class="ctx-menu-item" onclick="ctxKfSetAnimation('wave')" data-i18n="anim_wave">🌊 Wave</button>
+      <button class="ctx-menu-item" onclick="ctxKfSetAnimation('fade-out')" data-i18n="anim_fade_out">🌅 Fade Out</button>
+      <button class="ctx-menu-item" onclick="ctxKfSetAnimation('fade-in')" data-i18n="anim_fade_in">🌄 Fade In</button>
       <div class="ctx-menu-separator"></div>
       <!-- Brightness -->
       <div style="display:flex;align-items:center;gap:6px;padding:4px 12px 6px">
@@ -1082,7 +1082,7 @@
               style="font-size:0.78rem;min-width:1.2em;text-align:right;opacity:0.75">8</span>
       </div>
       <div class="ctx-menu-separator"></div>
-      <button class="ctx-menu-item ctx-menu-item-danger" onclick="ctxKfDelete()">🗑️ Delete</button>
+      <button class="ctx-menu-item ctx-menu-item-danger" onclick="ctxKfDelete()" data-i18n="ctx_delete">🗑️ Delete</button>
     </div>
   </div>
 
@@ -1091,7 +1091,7 @@
     <div class="color-picker-box">
       <div class="color-picker-title" id="colorPickerTitle">🎨 Choose a color</div>
       <div id="colorPickerGrid" class="color-picker-grid"></div>
-      <button class="ctx-cancel-btn" onclick="hideColorPicker()">Cancel</button>
+      <button class="ctx-cancel-btn" onclick="hideColorPicker()" data-i18n="dlg_cancel">Cancel</button>
     </div>
   </div>
 
@@ -1173,10 +1173,10 @@
       <!-- Status -->
       <div class="ctrl-hero-status">
         <div class="status-dot" data-ble-dot></div>
-        <span class="status-text" data-ble-text data-i18n="ctrl_not_connected">Not connected</span>
+        <span class="status-text" data-ble-text>Not connected</span>
       </div>
       <div class="info-row" data-ble-info style="display:none;margin:0;justify-content:center">
-        <div class="info-item">🔋 Battery: <span class="info-val" data-ble-battery>--</span></div>
+        <div class="info-item"><span data-i18n="ctrl_battery">🔋 Battery</span>: <span class="info-val" data-ble-battery>--</span></div>
       </div>
       <button class="btn btn-primary ctrl-hero-btn" onclick="openManager()" data-i18n="btn_manager">⚡ Lightstick Manager</button>
     </div>
@@ -1189,7 +1189,7 @@
     <div class="card-title"><span class="card-icon">🎨</span> <span data-i18n="ctrl_color_title">Select Color</span></div>
     <div id="colorSegments" class="ctrl-color-bar" style="margin-bottom:0.5rem"></div>
     <div style="font-size:0.75rem;color:var(--muted);text-align:center;margin-bottom:1.1rem">
-      Mode <span id="hueMode">--</span> &nbsp;·&nbsp; <span id="selectedColorName" style="color:var(--text)">–</span>
+      <span data-i18n="ctrl_mode_lbl">Mode</span> <span id="hueMode">--</span> &nbsp;·&nbsp; <span id="selectedColorName" style="color:var(--text)">–</span>
     </div>
     <div style="display:flex;align-items:center;gap:0.75rem">
       <span style="font-size:0.78rem;color:var(--muted);min-width:4.5em" data-i18n="ctrl_brightness">Brightness</span>
@@ -1493,14 +1493,14 @@
         <div class="help-compat-row compat-partial">
           <span class="compat-icon">⚠️</span>
           <div>
-            <strong>Chrome on Android</strong>
+            <strong data-i18n="help_chrome_android">Chrome on Android</strong>
             <span class="compat-note" data-i18n="help_android_note">Supported, but Bluetooth pairing may vary by device</span>
           </div>
         </div>
         <div class="help-compat-row compat-partial">
           <span class="compat-icon">⚠️</span>
           <div>
-            <strong>iOS - Bluefy browser</strong>
+            <strong data-i18n="help_ios_bluefy">iOS - Bluefy browser</strong>
             <span class="compat-note" data-i18n-html="help_ios_note">Supported via the <a href="https://apps.apple.com/app/bluefy-web-ble-browser/id1492822055" target="_blank" rel="noopener" style="color:var(--accent)">Bluefy app</a> (free on App Store) - Safari and Chrome on iOS not supported</span>
           </div>
         </div>
