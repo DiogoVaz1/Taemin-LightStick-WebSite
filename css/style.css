@@ -3493,7 +3493,9 @@ body.sb-collapsed #mainWrapper { margin-left: 56px; }
 }
 
 .tickets-header { margin-bottom: 1.5rem; }
-.tickets-title-row { display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.35rem; }
+.tickets-title-row { display: flex; align-items: center; flex-wrap: wrap; gap: 0.6rem; margin-bottom: 0.35rem; }
+.tickets-new-btn { margin-left: auto; white-space: nowrap; }
+@media (max-width: 600px) { .tickets-new-btn { min-height: 44px; } }
 .tickets-icon { color: var(--accent); flex-shrink: 0; }
 .tickets-title  { font-size: 1.5rem; font-weight: 700; margin: 0; }
 .tickets-subtitle { font-size: 0.875rem; color: var(--muted); margin: 0; }
@@ -3810,7 +3812,8 @@ body.sb-collapsed #mainWrapper { margin-left: 56px; }
 
 @media (max-width: 600px) {
   .tickets-filter-sep { display: none; }
-  .tickets-page { padding: 1.25rem 0.75rem 0; }
+  /* #view-tickets is outside #mainContent, so it misses the mobile top padding for the ☰ button */
+  .tickets-page { padding: 3.5rem 0.75rem 0; }
 }
 
 /* ── Mobile editor toolbars ─────────────────────────────── */

@@ -66,6 +66,7 @@ const I18N = {
     sb_controller:  'Controller',
     sb_lightshows:  'My Lightshows',
     sb_feedback:    'Feedback / Report',
+    tickets_new:    'New ticket',
     sb_theme:       'Theme',
     sb_kofi:        'Support on Ko-fi',
 
@@ -462,6 +463,7 @@ const I18N = {
     sb_controller:  'Controller',
     sb_lightshows:  'Os meus Lightshows',
     sb_feedback:    'Feedback / Reportar',
+    tickets_new:    'Novo ticket',
     sb_theme:       'Tema',
     sb_kofi:        'Apoiar no Ko-fi',
 
@@ -866,6 +868,7 @@ const I18N = {
     sb_controller:  'Controller',
     sb_lightshows:  '내 라이트쇼',
     sb_feedback:    '피드백 / 신고',
+    tickets_new:    '새 티켓',
     sb_theme:       '테마',
     sb_kofi:        'Ko-fi 후원',
 
@@ -1251,6 +1254,9 @@ function setLang(lang) {
   const view = SPA.current();
   let _u = null;
   try { _u = firebase.auth().currentUser; } catch(e) {}
+
+  // Sidebar account row ("Sign In" / user name) is built by JS too
+  if (typeof renderNavAuth === 'function') renderNavAuth(_u);
 
   if (view === 'home') {
     // Permite que a preview da comunidade seja reconstruída com os novos textos
