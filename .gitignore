@@ -11,3 +11,6 @@ functions/node_modules/
 .firebase/
 firebase-debug.log
 firebase-debug.*.log
+
+# Ficheiros locais do Claude Code (conta de teste, definicoes pessoais)
+.claude/*.local.*

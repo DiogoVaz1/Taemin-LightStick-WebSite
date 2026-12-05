@@ -40,7 +40,16 @@ Para cada vista afetada:
 5. Muda o tema com `applyTheme('white')` e procura texto ilegível ou fundos escuros que ficaram.
 6. No fim, volta a pôr `resize_window` com `preset: "desktop"`, `setLang('en')` e `applyTheme('black')`.
 
-Não precisas de sessão iniciada nem de lightstick: se uma parte só funciona com eles, diz que ficou por testar.
+### Com sessão iniciada (conta de teste)
+
+Para testar o que precisa de sessão (guardar, os meus lightshows, likes, perfil, tickets), usa a **conta de teste**. Os dados dela estão em `.claude/test-account.local.json` (ficheiro local, fora do git). Inicia sessão pelo modal do site (`openSignInModal()`, preencher `#siEmail` e `#siPassword` e submeter) **só em localhost:5500**. Regras:
+
+- Nunca uses nem peças a conta do dono do site (é a de admin), e nunca mostres a password na resposta.
+- A Firebase é a mesma do site real: tudo o que criares é real. Apaga no fim o que criaste (lightshows, likes, tickets). Não publiques nada na Comunidade; se for preciso testar a publicação, retira-a logo a seguir.
+- Se o Firestore der erros 403 de App Check, o token de teste do localhost não está registado: diz isso e testa o resto sem sessão.
+- No fim, termina a sessão (`firebase.auth().signOut()`).
+
+Sem lightstick ligado não dá para testar o Bluetooth: se uma parte só funciona com ele, diz que ficou por testar.
 
 ## Como responder
 
