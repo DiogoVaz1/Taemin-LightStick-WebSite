@@ -65,6 +65,13 @@ function initFirebase() {
 
   // Activate App Check (compat SDK v9)
   if (RECAPTCHA_SITE_KEY) {
+    // Local development only (localhost:5500): reCAPTCHA does not work there,
+    // so the SDK uses a debug token instead. The first load prints the token
+    // in the console; it must be registered once in Firebase Console →
+    // App Check → Apps → Manage debug tokens. Never active on the real site.
+    if (location.hostname === 'localhost' || location.hostname === '127.0.0.1') {
+      self.FIREBASE_APPCHECK_DEBUG_TOKEN = true;
+    }
     try {
       const appCheck = firebase.appCheck();
       appCheck.activate(
