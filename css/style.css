@@ -3450,6 +3450,12 @@ body.sb-collapsed #mainWrapper { margin-left: 56px; }
 .feedback-field select:focus,
 .feedback-field textarea:focus { border-color: #8b5cf6; }
 
+.feedback-public-note {
+  margin: 0 0 0.9rem;
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: var(--muted);
+}
 .feedback-actions {
   display: flex;
   gap: 0.6rem;
