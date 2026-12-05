@@ -41,6 +41,7 @@ let _sgLimit    = 0;      // seconds to play this time
 let _sgRAF      = null;
 let _sgTimer    = null;   // countdown interval
 let _sgSaving   = false;
+let _sgSilence  = null;   // silent <audio> that owns the media session (see _sgMediaStart)
 
 // ── Day + song of the day ────────────────────────────────────
 function _sgToday() { return Math.floor(Date.now() / 864e5); }
@@ -124,6 +125,7 @@ function _sgEnter() {
 
 function _sgLeave() {
   _sgStop();
+  _sgMediaClear();
   clearInterval(_sgTimer);
   _sgTimer = null;
 }
@@ -188,6 +190,7 @@ function sgTogglePlay() {
   if (!_sgPlayer || !_sgReady || _sgState.done) return;
   _sgLimit   = SG_CLIPS[Math.min(_sgState.guesses.length, SG_CLIPS.length - 1)];
   _sgPlaying = true;
+  _sgMediaStart();
   _sgPlayer.seekTo(0, true);
   _sgPlayer.playVideo();
   _sgRenderPlayer();
@@ -212,6 +215,7 @@ function _sgStop() {
   if (was && _sgPlayer) {
     try { _sgPlayer.pauseVideo(); _sgPlayer.seekTo(0, true); } catch(e) {}
   }
+  if (was) _sgMediaPause();
   _sgSetProgress(0);
   _sgRenderPlayer();
 }
@@ -221,6 +225,64 @@ function _sgSetProgress(sec) {
   if (fill) fill.style.width = Math.min(100, (sec / SG_MAX) * 100) + '%';
   const el = document.getElementById('sgElapsed');
   if (el) el.textContent = '0:' + String(Math.floor(sec)).padStart(2, '0');
+}
+
+// ── Media session: hide the song title from the OS ───────────
+// The YouTube iframe publishes its track title ("MOVE - TAEMIN - Topic")
+// to the system media controls (Windows overlay, lock screen, phone
+// notification), which would give the answer away. The page publishes its
+// own neutral metadata instead and plays a silent loop while a clip plays:
+// browsers route the media session to the frame closest to the top that is
+// playing, and Chromium ignores players shorter than 5 s, hence the 6 s loop.
+function _sgSilentUrl() {
+  const rate = 8000, len = rate * 6;                 // 6 s, 8-bit mono
+  const buf = new ArrayBuffer(44 + len), v = new DataView(buf);
+  const str = (o, x) => { for (let i = 0; i < x.length; i++) v.setUint8(o + i, x.charCodeAt(i)); };
+  str(0, 'RIFF'); v.setUint32(4, 36 + len, true); str(8, 'WAVE');
+  str(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, rate, true); v.setUint32(28, rate, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true);
+  str(36, 'data'); v.setUint32(40, len, true);
+  new Uint8Array(buf, 44).fill(128);                  // 128 = silence for 8-bit PCM
+  return URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
+}
+
+function _sgMediaStart() {
+  try {
+    if (!_sgSilence) { _sgSilence = new Audio(_sgSilentUrl()); _sgSilence.loop = true; }
+    _sgSilence.currentTime = 0;
+    const p = _sgSilence.play();
+    if (p && p.catch) p.catch(() => {});
+  } catch(e) {}
+  if (!('mediaSession' in navigator)) return;
+  try {
+    navigator.mediaSession.metadata = new MediaMetadata({
+      title:  t('sg_title') + ' #' + _sgNumber(_sgDay),
+      artist: 'LightStickWaves',
+      artwork: [{ src: '/favicon.png', sizes: '192x192', type: 'image/png' }],
+    });
+    navigator.mediaSession.playbackState = 'playing';
+    ['play', 'pause', 'stop'].forEach(a => {
+      try { navigator.mediaSession.setActionHandler(a, () => { if (a === 'play' ? !_sgPlaying : _sgPlaying) sgTogglePlay(); }); } catch(e) {}
+    });
+    ['seekbackward', 'seekforward', 'seekto', 'previoustrack', 'nexttrack'].forEach(a => {
+      try { navigator.mediaSession.setActionHandler(a, null); } catch(e) {}
+    });
+  } catch(e) {}
+}
+
+function _sgMediaPause() {
+  try { if (_sgSilence) _sgSilence.pause(); } catch(e) {}
+  try { if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'paused'; } catch(e) {}
+}
+
+function _sgMediaClear() {
+  _sgMediaPause();
+  if (!('mediaSession' in navigator)) return;
+  try {
+    navigator.mediaSession.metadata = null;
+    navigator.mediaSession.playbackState = 'none';
+    ['play', 'pause', 'stop'].forEach(a => { try { navigator.mediaSession.setActionHandler(a, null); } catch(e) {} });
+  } catch(e) {}
 }
 
 // ── Guessing ─────────────────────────────────────────────────
@@ -308,6 +370,7 @@ function _sgAddGuess(id) {
 function _sgFinish() {
   _sgRecordStats();
   _sgDestroyPlayer();
+  _sgMediaClear();
   _sgRender();
   _sgLightstick(_sgState.won);
   _sgSaveScore();
