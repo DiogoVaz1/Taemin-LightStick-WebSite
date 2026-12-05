@@ -299,6 +299,8 @@ const I18N = {
     db_login_required:     'Please sign in first.',
     db_new_show_name:      'New LightShow',
     db_save_error:         'Error saving: ',
+    db_saving:             '💾 Saving…',
+    db_saved:              '✓ Saved',
 
     // Community feed
     comm_page_title:       'Community',
@@ -742,6 +744,8 @@ const I18N = {
     db_login_required:     'Faz login primeiro.',
     db_new_show_name:      'Novo LightShow',
     db_save_error:         'Erro ao guardar: ',
+    db_saving:             '💾 A guardar…',
+    db_saved:              '✓ Guardado',
 
     // Community feed
     comm_page_title:       'Comunidade',
@@ -1185,6 +1189,8 @@ const I18N = {
     db_login_required:     '먼저 로그인하세요.',
     db_new_show_name:      '새 라이트쇼',
     db_save_error:         '저장 오류: ',
+    db_saving:             '💾 저장 중…',
+    db_saved:              '✓ 저장됨',
 
     // Community feed
     comm_page_title:       '커뮤니티',
