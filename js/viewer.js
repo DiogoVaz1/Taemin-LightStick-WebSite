@@ -293,7 +293,7 @@ function renderViewerTrack() {
     band.className = 'player-fade-band' + (isFadeIn ? ' player-fade-band-in' : '');
     band.style.cssText = `left:${leftPct.toFixed(3)}%;width:${widthPct.toFixed(3)}%;cursor:default;` +
       `background:${isFadeIn ? `linear-gradient(to right,transparent,${color})` : `linear-gradient(to right,${color},transparent)`};`;
-    band.title = `Fade ${isFadeIn ? 'In' : 'Out'} @ ` + formatTime(fade.t) + ' · ' + fade.duration.toFixed(1) + 's · ' + (EFFECTS[fade.effectId]?.name ?? '');
+    band.title = `Fade ${isFadeIn ? 'In' : 'Out'} @ ` + formatTime(fade.t) + ' · ' + fade.duration.toFixed(1) + 's · ' + effectName(fade.effectId);
     track.appendChild(band);
   });
 }

@@ -133,11 +133,14 @@ function updateManagerUI() {
         <div class="connected-device-info">
           <div class="connected-dot"></div>
           <span>${escapeHtml(d.name || 'TAEMIN LIGHTSTICK')}${all.length > 1 ? ` #${i + 1}` : ''}</span>
-          ${isPrimary && batt !== '--' ? `<span style="color:var(--muted);font-size:0.75rem">🔋 ${batt}</span>` : ''}
+          ${isPrimary && batt !== '--' ? `<span style="color:var(--muted);font-size:0.75rem">🔋 ${escapeHtml(batt)}</span>` : ''}
         </div>
-        <button class="btn btn-danger" style="font-size:0.75rem;padding:0.3rem 0.7rem"
-          onclick="${isPrimary ? 'doDisconnect()' : `_disconnectExtra('${d.id || d.name}')`}">${t('viewer_disconnect')}</button>
+        <button class="btn btn-danger connected-device-btn">${t('viewer_disconnect')}</button>
       `;
+      // Listener instead of onclick="...": the device id/name comes from the
+      // Bluetooth device and must never be placed inside JavaScript in HTML
+      const key = d.id || d.name;
+      row.querySelector('button').addEventListener('click', () => isPrimary ? doDisconnect() : _disconnectExtra(key));
       connectedDevices.appendChild(row);
     });
     pairBtn.textContent = t('mgr_pair_another');

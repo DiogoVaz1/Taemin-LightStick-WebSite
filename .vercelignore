@@ -4,3 +4,10 @@ firebase.json
 functions/
 node_modules/
 .git/
+
+# Ficheiros internos: documentacao, notas, agentes e scripts do Claude Code.
+# Nao fazem parte do site e nao devem ficar publicos em lightstickwaves.com.
+*.md
+.claude/
+.wolf/
+tools/
