@@ -4424,6 +4424,7 @@ body.sb-collapsed #mainWrapper { margin-left: 56px; }
 .sg-stat b { display: block; font-size: 1.4rem; color: var(--text); font-variant-numeric: tabular-nums; }
 .sg-stat span { font-size: 0.72rem; color: var(--muted); }
 .sg-tip { margin-top: 0.85rem; font-size: 0.78rem; color: var(--muted); line-height: 1.5; }
+.sg-reset { margin-top: 0.75rem; min-height: 44px; }
 
 .sg-board-note { font-size: 0.85rem; color: var(--muted); line-height: 1.5; margin-bottom: 0.75rem; }
 .sg-board-note .btn { margin-left: 0.25rem; min-height: 36px; }
