@@ -2024,6 +2024,7 @@ header {
   gap: 0.4rem;
   padding: 0.6rem 0.85rem 0.85rem;
 }
+@media (max-width: 600px) { .ls-card-actions .btn { min-height: 44px; } }
 
 /* ============================================================
    Community page

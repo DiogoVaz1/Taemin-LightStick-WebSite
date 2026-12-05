@@ -59,16 +59,7 @@ async function loadCommunityFeed() {
     _commPosts = snap.docs.map(d => ({ id: d.id, ...d.data() }));
 
     // Carrega os likes do utilizador actual
-    _commLikes.clear();
-    if (_commUser) {
-      try {
-        const likesSnap = await firebase.firestore()
-          .collection('users').doc(_commUser.uid)
-          .collection('communityLikes')
-          .get();
-        likesSnap.docs.forEach(d => _commLikes.add(d.id));
-      } catch(e) { /* utilizador sem likes ainda */ }
-    }
+    await _commLoadLikes(_commUser);
 
     _renderCommGrid();
   } catch(e) {
@@ -162,26 +153,55 @@ function buildCommCard(post) {
   });
   actions.appendChild(playBtn);
 
-  // Like ❤️ (stopPropagation evita navegar para o viewer)
-  const liked = _commLikes.has(post.id);
-  const likeBtn = document.createElement('button');
-  likeBtn.className = 'btn btn-ghost btn-sm comm-like-btn' + (liked ? ' liked' : '');
-  likeBtn.dataset.postId = post.id;
-  likeBtn.dataset.liked  = liked ? '1' : '0';
-  likeBtn.dataset.count  = post.likesCount || 0;
-  likeBtn.textContent    = (liked ? '❤️' : '🤍') + ' ' + (post.likesCount || 0);
-  likeBtn.title          = liked ? t('viewer_liked') : t('viewer_like');
-  likeBtn.addEventListener('click', (e) => {
-    e.stopPropagation();
-    toggleCommLike(post.id, likeBtn);
-  });
-  actions.appendChild(likeBtn);
+  // Like ❤️
+  actions.appendChild(_commLikeBtn(post));
 
   card.appendChild(actions);
   return card;
 }
 
 // ── Like / Unlike ──────────────────────────────────────────────
+// Likes do utilizador (IDs dos posts) - usado pela Comunidade e pela Home
+async function _commLoadLikes(user) {
+  _commLikes.clear();
+  if (!user) return;
+  try {
+    const likesSnap = await firebase.firestore()
+      .collection('users').doc(user.uid)
+      .collection('communityLikes')
+      .get();
+    likesSnap.docs.forEach(d => _commLikes.add(d.id));
+  } catch(e) { /* utilizador sem likes ainda */ }
+}
+
+// Botão ❤️ de um post (cards da Comunidade e da Home).
+// stopPropagation evita abrir o viewer ao clicar no coração.
+function _commLikeBtn(post) {
+  const btn = document.createElement('button');
+  btn.dataset.postId = post.id;
+  _commSetLikeBtn(btn, _commLikes.has(post.id), post.likesCount || 0);
+  btn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    toggleCommLike(post.id, btn);
+  });
+  return btn;
+}
+
+function _commSetLikeBtn(btn, liked, count) {
+  btn.className     = 'btn btn-ghost btn-sm comm-like-btn' + (liked ? ' liked' : '');
+  btn.dataset.liked = liked ? '1' : '0';
+  btn.dataset.count = count;
+  btn.textContent   = (liked ? '❤️' : '🤍') + ' ' + count;
+  btn.title         = liked ? t('viewer_liked') : t('viewer_like');
+}
+
+// O mesmo post pode estar na Home e na Comunidade: actualiza todos os botões
+function _commSetLikeAll(postId, liked, count) {
+  document.querySelectorAll('.comm-like-btn[data-post-id]').forEach(b => {
+    if (b.dataset.postId === postId) _commSetLikeBtn(b, liked, count);
+  });
+}
+
 // Usa actualização optimista (actualiza UI imediatamente, reverte em caso de erro).
 async function toggleCommLike(postId, btn) {
   const user = firebase.auth().currentUser;
@@ -196,11 +216,8 @@ async function toggleCommLike(postId, btn) {
 
   // Actualização optimista - reflecte o estado final antes da resposta do servidor
   const newLiked = !liked;
-  const newCount = liked ? count - 1 : count + 1;
-  btn.textContent   = (newLiked ? '❤️' : '🤍') + ' ' + newCount;
-  btn.className     = 'btn btn-ghost btn-sm comm-like-btn' + (newLiked ? ' liked' : '');
-  btn.dataset.liked = newLiked ? '1' : '0';
-  btn.dataset.count = newCount;
+  const newCount = Math.max(0, liked ? count - 1 : count + 1);
+  _commSetLikeAll(postId, newLiked, newCount);
   if (newLiked) _commLikes.add(postId); else _commLikes.delete(postId);
 
   try {
@@ -229,10 +246,7 @@ async function toggleCommLike(postId, btn) {
 
   } catch(e) {
     // Reverte o estado optimista em caso de erro
-    btn.textContent   = (liked ? '❤️' : '🤍') + ' ' + count;
-    btn.className     = 'btn btn-ghost btn-sm comm-like-btn' + (liked ? ' liked' : '');
-    btn.dataset.liked = liked ? '1' : '0';
-    btn.dataset.count = count;
+    _commSetLikeAll(postId, liked, count);
     if (liked) _commLikes.add(postId); else _commLikes.delete(postId);
     alert('Error: ' + e.message);
   }
@@ -418,10 +432,7 @@ function buildCommHomeCard(post) {
   playBtn.addEventListener('click', (e) => { e.stopPropagation(); SPA.navigate('viewer', { post: post.id }); });
   actions.appendChild(playBtn);
 
-  const likeSpan = document.createElement('span');
-  likeSpan.style.cssText = 'font-size:0.8rem;color:var(--muted);align-self:center;padding-left:0.25rem';
-  likeSpan.textContent = '❤️ ' + (post.likesCount || 0);
-  actions.appendChild(likeSpan);
+  actions.appendChild(_commLikeBtn(post));
 
   card.appendChild(actions);
   return card;

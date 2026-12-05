@@ -75,10 +75,25 @@ async function renderCommunityPreview() {
   const grid = document.getElementById('homeCommunityGrid');
   if (!grid) return;
 
-  // Já carregado com sucesso ou a carregar - não duplicar
+  // Quem tem sessão iniciada (os corações ❤️ dependem disso)
+  let uid = '';
+  try { uid = (firebase.auth().currentUser || {}).uid || ''; } catch(e) {}
+
+  // Já carregado para este utilizador - não duplicar. Se estiver a carregar,
+  // volta a correr no fim (ex: o login resolveu a meio)
   const built = grid.dataset.built;
-  if (built === 'done' || built === 'loading') return;
+  if (built === 'loading') { grid.dataset.rerun = '1'; return; }
+  if (built === 'done' && grid.dataset.uid === uid) return;
   grid.dataset.built = 'loading';
+  grid.dataset.uid   = uid;
+  grid.dataset.rerun = '';
+  try { await _renderCommunityPreviewNow(grid); }
+  finally {
+    if (grid.dataset.rerun === '1') { grid.dataset.rerun = ''; renderCommunityPreview(); }
+  }
+}
+
+async function _renderCommunityPreviewNow(grid) {
 
   // Skeleton enquanto carrega
   grid.innerHTML = `
@@ -92,6 +107,13 @@ async function renderCommunityPreview() {
       .orderBy('publishedAt', 'desc')
       .limit(4)
       .get();
+
+    // Likes do utilizador, para os corações aparecerem preenchidos
+    if (typeof _commLoadLikes === 'function') {
+      let user = null;
+      try { user = firebase.auth().currentUser; } catch(e) {}
+      await _commLoadLikes(user);
+    }
 
     grid.innerHTML = '';
 
