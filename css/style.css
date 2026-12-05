@@ -667,6 +667,9 @@ header {
 /* Theme announcement — accent-coloured edge to echo the active theme */
 .announce-banner--theme { border-left-color: var(--accent); }
 
+/* Guess the Song announcement - full row when the stack is a 2-column grid */
+.announce-banner--game { border-left-color: var(--accent); grid-column: 1 / -1; }
+
 /* ── Hero CTAs — 3-tier hierarchy ───────────────────────────── */
 .hero-cta {
   display: inline-flex;
@@ -930,6 +933,8 @@ header {
 }
 .nav-tile:active { transform: scale(0.98); }
 .nav-tile:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* Fifth tile (Guess the Song) takes a full row in the 2- and 4-column grids */
+.nav-tile-wide { grid-column: 1 / -1; }
 
 .nav-tile-primary {
   border-color: color-mix(in srgb, var(--accent) 40%, transparent 60%);

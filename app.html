@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>LightStickWaves // Control Your Taemin Lightstick from the Browser</title>
-<meta name="description" content="Free web app to control your Taemin lightstick via Web Bluetooth - change colors, create synced lightshows, and beat-detect music in real time. No app download needed.">
+<meta name="description" content="Free web app to control your Taemin lightstick via Web Bluetooth - change colors, create synced lightshows and play Guess the Song, a daily TAEMIN song quiz. No app download needed.">
 <meta name="keywords" content="taemin lightstick, shinee lightstick, web bluetooth lightstick, lightstick app, kpop lightstick controller, lightstickwaves">
 <link rel="canonical" href="https://lightstickwaves.com/">
 
@@ -12,7 +12,7 @@
 <meta property="og:type"        content="website">
 <meta property="og:url"         content="https://lightstickwaves.com/">
 <meta property="og:title"       content="LightStickWaves // Control Your Taemin Lightstick from the Browser">
-<meta property="og:description" content="Free web app to control your Taemin lightstick via Web Bluetooth - change colors, create synced lightshows, and beat-detect music in real time. No app download needed.">
+<meta property="og:description" content="Free web app to control your Taemin lightstick via Web Bluetooth - change colors, create synced lightshows and play Guess the Song, a daily TAEMIN song quiz. No app download needed.">
 <meta property="og:image"       content="https://lightstickwaves.com/og-image.jpg">
 <meta property="og:image:type"  content="image/jpeg">
 <meta property="og:image:width" content="1200">
@@ -609,6 +609,14 @@
   </section>
 
   <div class="announce-stack">
+    <div class="announce-banner announce-banner--game" role="status">
+      <span class="announce-badge" data-i18n="announce3_badge">NEW</span>
+      <div class="announce-text">
+        <strong class="announce-title" data-i18n="announce3_title">New daily game: Guess the Song</strong>
+        <span class="announce-body" data-i18n="announce3_body">Guess the TAEMIN song of the day from short clips. Sign in to enter the global leaderboard.</span>
+        <a class="announce-link" href="#game" onclick="event.preventDefault();SPA.navigate('game')" data-i18n="announce3_link">Play today's song →</a>
+      </div>
+    </div>
     <div class="announce-banner" role="status">
       <span class="announce-badge" data-i18n="announce_badge">NEW</span>
       <div class="announce-text">
@@ -653,6 +661,13 @@
       <div class="nav-tile-text">
         <span class="nav-tile-title" data-i18n="feat_comm_title">Community</span>
         <span class="nav-tile-desc" data-i18n="feat_comm_desc">Browse fan-made lightshows</span>
+      </div>
+    </button>
+    <button class="nav-tile nav-tile-wide" onclick="SPA.navigate('game')">
+      <svg class="nav-tile-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+      <div class="nav-tile-text">
+        <span class="nav-tile-title" data-i18n="feat_game_title">Guess the Song</span>
+        <span class="nav-tile-desc" data-i18n="feat_game_desc">Daily TAEMIN song quiz with a global leaderboard</span>
       </div>
     </button>
   </div>
@@ -1509,6 +1524,21 @@
         <div class="help-faq">
           <div class="help-faq-q" data-i18n="help_faq7_q">Is this app free?</div>
           <div class="help-faq-a" data-i18n="help_faq7_a">Yes, completely free. The site is maintained by voluntary donations via Ko-fi. There are no ads, no paid tiers, and no premium features - everything is available to every fan.</div>
+        </div>
+
+        <div class="help-faq">
+          <div class="help-faq-q" data-i18n="help_faq8_q">How does Guess the Song work?</div>
+          <div class="help-faq-a" data-i18n="help_faq8_a">Every day there is one TAEMIN song, the same for everyone.</div>
+        </div>
+
+        <div class="help-faq">
+          <div class="help-faq-q" data-i18n="help_faq9_q">When does the song of the day change?</div>
+          <div class="help-faq-a" data-i18n="help_faq9_a">At 00:00 UTC, at the same moment for everyone.</div>
+        </div>
+
+        <div class="help-faq">
+          <div class="help-faq-q" data-i18n="help_faq10_q">Why isn't my score on the leaderboard?</div>
+          <div class="help-faq-a" data-i18n="help_faq10_a">Only signed-in players enter the leaderboard.</div>
         </div>
 
       </div>
