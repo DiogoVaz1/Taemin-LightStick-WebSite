@@ -61,6 +61,7 @@ function siShowLogin() {
   if (loginBtns) loginBtns.style.display = '';
   if (regBtns)   regBtns.style.display   = 'none';
   if (title)     title.innerHTML = '🔐 ' + t('sign_in_title');
+  document.getElementById('siPassword')?.setAttribute('autocomplete', 'current-password');
   siClearError();
 }
 
@@ -74,11 +75,21 @@ function siShowRegister() {
   if (loginBtns) loginBtns.style.display = 'none';
   if (regBtns)   regBtns.style.display   = '';
   if (title)     title.innerHTML = '✨ ' + t('signin_create');
+  document.getElementById('siPassword')?.setAttribute('autocomplete', 'new-password');
   siClearError();
   setTimeout(() => {
     const u = document.getElementById('siUsername');
     if (u) u.focus();
   }, 50);
+}
+
+// Enter ou clique num botão: o form decide pelo modo visível.
+// (Com Enter o browser usa sempre o PRIMEIRO botão submit, o de Sign In,
+// mesmo escondido - por isso não se usa onclick nos botões.)
+function siSubmit() {
+  const reg = document.getElementById('siRegisterButtons');
+  if (reg && reg.style.display !== 'none') siEmailRegister();
+  else siEmailSignIn();
 }
 
 function siShowError(msg) {
@@ -115,6 +126,7 @@ async function siEmailSignIn() {
     switch (e.code) {
       case 'auth/user-not-found':
       case 'auth/invalid-credential':
+      case 'auth/invalid-login-credentials':
       case 'auth/wrong-password':
         siShowError(t('signin_wrong_creds')); break;
       case 'auth/invalid-email':
@@ -228,10 +240,9 @@ async function signOutUser() {
   await firebase.auth().signOut();
 }
 
-// ── Sidebar / Navbar auth rendering ───────────────────────────
+// ── Sidebar auth rendering ────────────────────────────────────
 function renderNavAuth(user) {
   _renderSidebarAuth(user);   // SPA sidebar (app.html)
-  _renderNavbarAuth(user);    // standalone nav (viewer.html, etc.)
 }
 
 // Sidebar footer: avatar + username + sign out / sign in
@@ -248,10 +259,10 @@ function _renderSidebarAuth(user) {
       <div class="sb-user-row" onclick="SPA.navigate('profile');closeSidebarMobile()"
            style="cursor:pointer" title="${escapeHtml(name)}">
         ${photo
-          ? `<img src="${photo}" alt="${name}" style="width:28px;height:28px;border-radius:50%;object-fit:cover;flex-shrink:0"
-                  onerror="this.outerHTML='<div class=nav-avatar-placeholder style=width:28px;height:28px;min-width:28px;font-size:0.78rem>${initial}</div>'">`
-          : `<div class="nav-avatar-placeholder" style="width:28px;height:28px;min-width:28px;font-size:0.78rem">${initial}</div>`
-        }
+          ? `<img src="${escapeHtml(photo)}" alt="" style="width:28px;height:28px;border-radius:50%;object-fit:cover;flex-shrink:0"
+                  onerror="this.nextElementSibling.style.display='';this.remove()">`
+          : ''}
+        <div class="nav-avatar-placeholder" style="width:28px;height:28px;min-width:28px;font-size:0.78rem${photo ? ';display:none' : ''}">${escapeHtml(initial)}</div>
         <span class="sb-user-name">${escapeHtml(name)}</span>
         <button class="sb-signout-btn" onclick="event.stopPropagation();signOutUser()" title="${t('sign_out')}">⇥</button>
       </div>`;
@@ -263,28 +274,5 @@ function _renderSidebarAuth(user) {
       </button>`;
   }
 }
-
-// Top navbar (viewer.html standalone)
-function _renderNavbarAuth(user) {
-  const el = document.getElementById('navAuthArea');
-  if (!el) return;
-  if (user) {
-    el.innerHTML = `
-      <div class="nav-user-info">
-        ${user.photoURL
-          ? `<img class="nav-avatar" src="${user.photoURL}" alt="${user.displayName || ''}">`
-          : `<div class="nav-avatar-placeholder">${(user.displayName || user.email || '?')[0].toUpperCase()}</div>`
-        }
-        <span class="nav-username">${user.displayName?.split(' ')[0] || user.email?.split('@')[0] || 'User'}</span>
-        <button class="btn btn-ghost nav-signout-btn" onclick="signOutUser()">${t('sign_out')}</button>
-      </div>`;
-  } else {
-    el.innerHTML = `
-      <button class="btn btn-ghost nav-signin-btn" onclick="openSignInModal()">
-        <span style="font-size:1rem;vertical-align:middle;margin-right:4px">🔐</span>${t('sign_in').replace('🔐 ','')}
-      </button>`;
-  }
-}
-
 
 document.addEventListener('DOMContentLoaded', setupAuth);

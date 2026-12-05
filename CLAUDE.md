@@ -15,7 +15,7 @@
 - `js/themes.js` — theme system. Always update BOTH `style.css` `:root` AND `themes.js` when changing colors.
 
 ## SPA Views
-`#view-home`, `#view-controller` (BLE), `#view-studio` (editor), `#view-viewer`, `#view-lightshows`, `#view-community`, `#view-about`, `#view-help`, `#view-terms`
+`#view-home`, `#view-controller` (BLE), `#view-studio` (editor), `#view-viewer`, `#view-lightshows`, `#view-community`, `#view-about`, `#view-help`, `#view-terms`, `#view-game` (Guess the Song)
 
 ## LightShow Studio — State & Architecture
 - `playerKeyframes[]` — `{ t, effectId, duration, brightness?, animation? }`. `animation`: `undefined`=Solid, `'flicker'`, `'wave'`, `'fade-out'`, `'fade-in'`
@@ -33,6 +33,12 @@
 - `extractVideoId(url)` — YouTube URL → video ID. Single canonical copy in `app-router.js`. Do NOT re-implement.
 - `escapeHtml(s)` — XSS-safe HTML escaping. Single canonical copy in `app-router.js`. Do NOT re-implement as `_esc`, `_escHtml`, etc.
 - `formatTime(s, decimal=false)` — "M:SS" format. In `player.js`. Pass `decimal=true` for "M:SS.S" (studio time display only).
+
+## Security (other users' data)
+- Everything written by users (titles, names, messages, URLs, ticket fields) goes through `escapeHtml` before `innerHTML`. Ids placed inside `onclick="fn('id')"` must be validated first (entity escaping does not protect JS inside an attribute): tickets are filtered with `_ticketSafe` and the type with `_ticketType` (admin.js). `extractVideoId` only returns a valid 11-char id, so never build a thumbnail/embed from anything else.
+- Admin = Firebase Auth UID: `ADMIN_UID` in js/admin.js (`isAdmin(user)`) and `isAdmin()` in the Firestore rules. Change both together.
+- Firestore rules live in the Firebase console (not in the repo, Vercel would serve the file). Main points: `users/{uid}/**` owner only; tickets (`feedback`) are public, so the author's email is in `ticketContacts/{ticketId}` (admin + author only), written in the same batch as the ticket; messages enforce `isAdmin == (sender is admin)`; `likesCount` only moves ±1 in the same batch as the user's `communityLikes` doc (so like/unlike code must use a batch). Any new field on a validated doc must also be added to its `keys().hasOnly([...])` rule.
+- `viewer.html`, `player.html`, `my-lightshows.html`, `controller.html`, `community.html` and `index.html` are only redirects to `app.html` (keep `location.search` so old `?tl=`/`?post=` links work). Do not put code back in them.
 
 ## db.js Rules
 - `applyTimeline(tl)` and `importKf()` must map keyframes as `{ ...k, duration: k.duration ?? 2 }` — never pick only `{ t, effectId, duration }` or `animation`/`brightness` is lost.
@@ -52,6 +58,15 @@
 - Home, Community and My Lightshows use the whole content area (`max-width: none`, side padding `clamp(1.5rem, 3.5vw, 4rem)`); the Controller is capped at 1200px. About/Help/Terms (reading), Profile (form) and Tickets stay narrow on purpose. Studio and Viewer are fixed to the viewport and were not changed.
 - `.comm-page` is styled in the inline `<style>` of `app.html` (it loads after `style.css`), so overrides for it go there.
 
+## Guess the Song (`#view-game`)
+- `js/song-game.js` (logic) + `js/song-game-data.js` (`SONG_GAME_SONGS`: `[youtubeId, title, altTitle, album, daily]`). One song per day for everyone, day = `floor(Date.now()/864e5)` (UTC). Song #1 = 2026-12-05.
+- Song ids are YouTube Music art tracks ("TAEMIN - Topic", audio only, no intro). The clip starts at a random moment, the same for everyone that day (`_sgClipStart()`, seeded by the day, needs `getDuration()`). Clips 1/2/4/7/11/16 s via a hidden 1px `YT.Player` (`.sg-yt`, never `display:none`). The video is only shown after the game ends.
+- The YouTube iframe publishes the song title to the OS media controls. The page hides it with its own media session plus a quiet looping tone (`_sgSilence`, ~-54 dB) that plays from the click, is restarted every second and right after YouTube is unmuted, and plays 0.6 s after the clip stops. YouTube starts 1 s early and muted (`SG_PREROLL`) so the moment its audio becomes audible is known. Remaining gap: Firefox can still show the title for ~30 ms at the unmute. Firefox/Zen shows the most recently *audible* frame, Chromium the top frame that plays. Do not remove this without testing the Windows media overlay.
+- Daily order = seeded shuffle of the `daily: 1` songs per cycle. Editing the daily songs changes future days, so only change them knowingly.
+- Firestore: `songGameScores/{day}_{uid}` (create-only result) + `songGamePlayers/{uid}` (leaderboard totals), written together in one transaction. Rules live in the Firebase console, not in this repo. Players without an account keep progress in `localStorage['lsw-songgame']` and do not enter the leaderboard.
+- Account deletion is self-service and runs in the browser (Spark plan, no Cloud Functions): Profile → Delete account → reauth with password → `_deleteMyData(uid)` in js/profile.js deletes likes (and decrements counts, same batch), community posts, tickets + messages (messages first) + `ticketContacts`, `songGamePlayers` then `songGameScores`, timelines and `users/{uid}`, then `user.delete()`. The Firestore rules (console) allow owners to delete exactly these. **Any new per-user data must be added to `_deleteMyData` and to the rules.**
+- On finish, a connected lightstick turns green (win, 0x0A) or red (miss, 0x01).
+
 ## Design Rules
 - No animated bg orbs (removed). Static `#bgTint` radial gradient only.
 - No gradient text (`background-clip: text`). No `text-shadow` on hero. No glow `box-shadow` on buttons.
@@ -64,7 +79,8 @@
 - `ctx-fade-items` menu section in app.html — gone.
 - `fadePickerOverlay` in app.html — gone.
 - Second timeline zone (`.player-fade-band`) — gone.
-- Duplicate helpers: `fmtTime` (viewer.js), `_escapeHtml` (viewer.js), `_escHtml` (auth.js), `_esc` (admin.js), `colorStrip` (my-lightshows.js) — all removed. Use globals from app-router.js.
+- Duplicate helpers: `fmtTime` (viewer.js), `_escapeHtml` (viewer.js), `_escHtml` (auth.js), `_esc` (admin.js), `colorStrip` (my-lightshows.js), `_commExtractId` (community.js), `_pvExtractId`/`_pvEsc` (index-preview.js), `_extractVideoId` (create-show-modal.js), `extractVid` (viewer.js), `_tEsc` (tickets.js) — all removed. Use globals from app-router.js.
+- `_renderNavbarAuth` (auth.js, the nav of the old standalone pages) — gone.
 
 ## After Every Change — Mandatory
 1. **Mobile**: layout works ≤600px. Touch targets ≥44px. No right-click-only flows.

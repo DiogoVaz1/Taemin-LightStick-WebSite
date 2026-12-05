@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>LightStickWaves // Control Your Taemin Lightstick from the Browser</title>
-<meta name="description" content="Free web app to control your Taemin lightstick via Web Bluetooth - change colors, create synced lightshows, and beat-detect music in real time. No app download needed.">
+<meta name="description" content="Free web app to control your Taemin lightstick via Web Bluetooth - change colors, create synced lightshows and play Guess the Song, a daily TAEMIN song quiz. No app download needed.">
 <meta name="keywords" content="taemin lightstick, shinee lightstick, web bluetooth lightstick, lightstick app, kpop lightstick controller, lightstickwaves">
 <link rel="canonical" href="https://lightstickwaves.com/">
 
@@ -12,7 +12,7 @@
 <meta property="og:type"        content="website">
 <meta property="og:url"         content="https://lightstickwaves.com/">
 <meta property="og:title"       content="LightStickWaves // Control Your Taemin Lightstick from the Browser">
-<meta property="og:description" content="Free web app to control your Taemin lightstick via Web Bluetooth - change colors, create synced lightshows, and beat-detect music in real time. No app download needed.">
+<meta property="og:description" content="Free web app to control your Taemin lightstick via Web Bluetooth - change colors, create synced lightshows and play Guess the Song, a daily TAEMIN song quiz. No app download needed.">
 <meta property="og:image"       content="https://lightstickwaves.com/og-image.jpg">
 <meta property="og:image:type"  content="image/jpeg">
 <meta property="og:image:width" content="1200">
@@ -38,9 +38,10 @@
 <!-- Vercel Speed Insights -->
 <script defer src="/_vercel/speed-insights/script.js"></script>
 <style>
-/* SPA: each view fills the page when visible; JS controls display */
-/* width:100% needed because body is a flex column with align-items:center */
-.spa-view { display: none; min-height: calc(100vh - 56px); width: 100%; }
+/* SPA: JS controls display. No min-height here: #mainContent is a flex column
+   that fills the screen and .site-footer (margin-top:auto) sits at the bottom,
+   so short pages show the footer without scrolling. */
+.spa-view { display: none; width: 100%; }
 
 /* Shared player bar in controller: styled as a card */
 #view-controller #sharedPlayerBar { width: 100%; }
@@ -358,6 +359,10 @@
       <span class="sb-icon" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><polyline points="8 21 12 17 16 21"/><line x1="12" y1="17" x2="12" y2="21"/></svg></span>
       <span class="sb-label" data-i18n="sb_lightshows">My Lightshows</span>
     </button>
+    <button class="sb-item" id="sb-game" onclick="SPA.navigate('game');closeSidebarMobile()">
+      <span class="sb-icon" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></span>
+      <span class="sb-label" data-i18n="sb_game">Guess the Song</span>
+    </button>
   </nav>
 
   <div class="sb-footer">
@@ -434,7 +439,7 @@
     </div>
 
     <!-- form wrapper so browsers recognise these as login fields and offer autofill -->
-    <form autocomplete="on" onsubmit="return false" style="display:flex;flex-direction:column;gap:0.5rem">
+    <form autocomplete="on" onsubmit="event.preventDefault();siSubmit()" style="display:flex;flex-direction:column;gap:0.5rem">
 
       <!-- Username - only shown in register mode -->
       <input type="text" id="siUsername" name="username" class="csm-input" style="display:none"
@@ -455,8 +460,7 @@
 
       <!-- Sign In mode buttons -->
       <div id="siLoginButtons">
-        <button type="submit" class="btn btn-primary" id="siEmailBtn" style="width:100%;margin-bottom:0.5rem"
-                onclick="siEmailSignIn()">
+        <button type="submit" class="btn btn-primary" id="siEmailBtn" style="width:100%;margin-bottom:0.5rem">
           <span data-i18n="signin_email_btn">Sign In</span>
         </button>
         <div style="display:flex;gap:0.5rem">
@@ -471,8 +475,7 @@
 
       <!-- Register mode buttons -->
       <div id="siRegisterButtons" style="display:none">
-        <button type="submit" class="btn btn-primary" id="siRegisterBtn" style="width:100%;margin-bottom:0.5rem"
-                onclick="siEmailRegister()">
+        <button type="submit" class="btn btn-primary" id="siRegisterBtn" style="width:100%;margin-bottom:0.5rem">
           <span data-i18n="signin_create">Create account</span>
         </button>
         <button type="button" class="btn btn-ghost" style="width:100%;font-size:0.8rem" onclick="siShowLogin()">
@@ -588,6 +591,27 @@
       </div>
     </section>
 
+    <div class="profile-divider" role="separator"></div>
+
+    <!-- ── Delete account (deleteMyAccount in js/profile.js) ─────── -->
+    <section class="profile-section profile-danger">
+      <h2 class="profile-section-title">⚠️ <span data-i18n="profile_del_title">Delete account</span></h2>
+      <p class="profile-danger-text" data-i18n="profile_del_body">This permanently deletes your account and everything linked to it: your lightshows, community posts, likes, Guess the Song results and tickets. It cannot be undone.</p>
+      <div class="profile-field">
+        <label for="profileDelPass" data-i18n="profile_current_pass">Current password</label>
+        <input type="password" id="profileDelPass" class="csm-input"
+               data-i18n-ph="signin_pass_ph" placeholder="Password" autocomplete="current-password">
+      </div>
+      <label class="profile-check">
+        <input type="checkbox" id="profileDelConfirm">
+        <span data-i18n="profile_del_confirm">I understand that my account and all my data will be deleted forever.</span>
+      </label>
+      <div id="profileDelMsg" class="profile-msg" style="display:none"></div>
+      <div class="profile-actions">
+        <button class="btn btn-danger" id="profileDelBtn" onclick="deleteMyAccount()" data-i18n="profile_del_btn">Delete my account</button>
+      </div>
+    </section>
+
   </div>
 </div>
 </div><!-- #view-profile -->
@@ -605,6 +629,14 @@
   </section>
 
   <div class="announce-stack">
+    <div class="announce-banner announce-banner--game" role="status">
+      <span class="announce-badge" data-i18n="announce3_badge">NEW</span>
+      <div class="announce-text">
+        <strong class="announce-title" data-i18n="announce3_title">New daily game: Guess the Song</strong>
+        <span class="announce-body" data-i18n="announce3_body">Guess the TAEMIN song of the day from short clips. Sign in to enter the global leaderboard.</span>
+        <a class="announce-link" href="#game" onclick="event.preventDefault();SPA.navigate('game')" data-i18n="announce3_link">Play today's song →</a>
+      </div>
+    </div>
     <div class="announce-banner" role="status">
       <span class="announce-badge" data-i18n="announce_badge">NEW</span>
       <div class="announce-text">
@@ -649,6 +681,13 @@
       <div class="nav-tile-text">
         <span class="nav-tile-title" data-i18n="feat_comm_title">Community</span>
         <span class="nav-tile-desc" data-i18n="feat_comm_desc">Browse fan-made lightshows</span>
+      </div>
+    </button>
+    <button class="nav-tile nav-tile-wide" onclick="SPA.navigate('game')">
+      <svg class="nav-tile-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+      <div class="nav-tile-text">
+        <span class="nav-tile-title" data-i18n="feat_game_title">Guess the Song</span>
+        <span class="nav-tile-desc" data-i18n="feat_game_desc">Daily TAEMIN song quiz with a global leaderboard</span>
       </div>
     </button>
   </div>
@@ -1086,8 +1125,9 @@
       </div>
       <div class="feedback-field">
         <label for="fbMessage"><span data-i18n="fb_msg_lbl">MESSAGE</span> <span class="feedback-required">*</span></label>
-        <textarea id="fbMessage" rows="5" data-i18n-ph="fb_msg_ph" placeholder="Describe the bug or your feedback…"></textarea>
+        <textarea id="fbMessage" rows="5" maxlength="5000" data-i18n-ph="fb_msg_ph" placeholder="Describe the bug or your feedback…"></textarea>
       </div>
+      <p class="feedback-public-note" data-i18n="fb_public_note">Tickets are public: your username, message and the conversation appear on the Tickets page. Your email stays private (only the admin sees it).</p>
       <div class="feedback-actions">
         <button class="btn btn-ghost" onclick="closeFeedbackModal()" data-i18n="fb_cancel">Cancel</button>
         <button class="btn btn-primary" id="fbSubmitBtn" onclick="submitFeedback()" data-i18n="fb_send">Send</button>
@@ -1507,6 +1547,21 @@
           <div class="help-faq-a" data-i18n="help_faq7_a">Yes, completely free. The site is maintained by voluntary donations via Ko-fi. There are no ads, no paid tiers, and no premium features - everything is available to every fan.</div>
         </div>
 
+        <div class="help-faq">
+          <div class="help-faq-q" data-i18n="help_faq8_q">How does Guess the Song work?</div>
+          <div class="help-faq-a" data-i18n="help_faq8_a">Every day there is one TAEMIN song, the same for everyone.</div>
+        </div>
+
+        <div class="help-faq">
+          <div class="help-faq-q" data-i18n="help_faq9_q">When does the song of the day change?</div>
+          <div class="help-faq-a" data-i18n="help_faq9_a">At 00:00 UTC, at the same moment for everyone.</div>
+        </div>
+
+        <div class="help-faq">
+          <div class="help-faq-q" data-i18n="help_faq10_q">Why isn't my score on the leaderboard?</div>
+          <div class="help-faq-a" data-i18n="help_faq10_a">Only signed-in players enter the leaderboard.</div>
+        </div>
+
       </div>
     </div>
 
@@ -1575,6 +1630,71 @@
      VIEW: Lightstick Lab (test bench - compare lightsticks side by side)
      Reachable at app.html#lab; sidebar link is shown to the admin only.
      ═══════════════════════════════════════════════════════════ -->
+<div id="view-game" class="spa-view">
+  <div class="sg-page">
+    <header class="sg-head">
+      <h1 class="sg-title" data-i18n="sg_title">Guess the Song</h1>
+      <p class="sg-sub" id="sgSub"></p>
+      <p class="sg-how" data-i18n="sg_how">Listen to the start of today's TAEMIN song and guess which one it is. Each wrong answer or skip plays a longer clip. You have 6 tries.</p>
+    </header>
+
+    <div class="sg-layout">
+      <section class="sg-game card" aria-labelledby="sgSub">
+        <ol class="sg-guesses" id="sgGuesses"></ol>
+
+        <div id="sgPlayArea" class="sg-play-area">
+          <div class="sg-bar" aria-hidden="true">
+            <div class="sg-bar-unlocked" id="sgUnlocked"></div>
+            <div class="sg-bar-fill" id="sgProgress"></div>
+            <div class="sg-bar-marks" id="sgMarks"></div>
+          </div>
+          <div class="sg-bar-times"><span id="sgElapsed">0:00</span><span>0:16</span></div>
+          <div class="sg-play-row">
+            <button class="sg-play" id="sgPlayBtn" onclick="sgTogglePlay()" disabled aria-label="Play">▶</button>
+            <span class="sg-play-hint" id="sgPlayHint"></span>
+          </div>
+        </div>
+
+        <div id="sgInputArea" class="sg-input-area">
+          <div class="sg-search">
+            <input id="sgInput" class="sg-input" type="text" autocomplete="off" spellcheck="false"
+              role="combobox" aria-autocomplete="list" aria-controls="sgSuggest" aria-expanded="false"
+              data-i18n-ph="sg_search_ph" placeholder="Search for a TAEMIN song…"
+              oninput="sgOnInput()" onkeydown="sgOnKey(event)" onblur="setTimeout(()=>_sgRenderSuggest([]),150)">
+            <ul id="sgSuggest" class="sg-suggest" role="listbox" hidden></ul>
+          </div>
+          <div class="sg-actions">
+            <button class="btn btn-ghost" id="sgSkipBtn" onclick="sgSkip()">Skip</button>
+            <button class="btn btn-primary" id="sgSubmitBtn" onclick="sgSubmit()" disabled data-i18n="sg_submit">Submit</button>
+          </div>
+        </div>
+
+        <div id="sgResult" class="sg-result" hidden></div>
+        <p class="sg-msg" id="sgMsg" role="status"></p>
+
+        <div id="sgYTWrap" class="sg-yt" aria-hidden="true"><div id="sgYT"></div></div>
+      </section>
+
+      <aside class="sg-side">
+        <section class="card sg-stats-card">
+          <h2 class="sg-h" data-i18n="sg_stats_title">Your stats</h2>
+          <div class="sg-stats" id="sgStats"></div>
+          <p class="sg-tip" data-i18n="sg_tip_lightstick">Lightstick connected? It turns green when you get it right.</p>
+          <!-- Admin only, for testing: deletes today's result and starts again (English, like the admin pages) -->
+          <button class="btn btn-ghost btn-sm sg-reset" id="sgResetBtn" onclick="sgAdminReset()" hidden>↺ Reset today (admin)</button>
+        </section>
+        <section class="card sg-board-card">
+          <h2 class="sg-h" data-i18n="sg_board_title">Leaderboard</h2>
+          <p class="sg-board-note" id="sgBoardNote" hidden></p>
+          <div class="sg-board-headrow"><span>#</span><span data-i18n="sg_col_player">Player</span><span data-i18n="sg_col_points">Points</span><span data-i18n="sg_col_wins">Wins</span></div>
+          <ol class="sg-board" id="sgBoard"></ol>
+          <p class="sg-tip" data-i18n="sg_points_rule">6 points for the first try, down to 1 for the sixth.</p>
+        </section>
+      </aside>
+    </div>
+  </div>
+</div>
+
 <div id="view-lab" class="spa-view">
   <div class="lab-page">
 
@@ -1719,24 +1839,25 @@
     <div class="tickets-header">
       <div class="tickets-title-row">
         <span class="tickets-icon" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span>
-        <h1 class="tickets-title">Tickets &amp; Feedback</h1>
+        <h1 class="tickets-title" data-i18n="tickets_title">Tickets &amp; Feedback</h1>
+        <button class="btn btn-primary btn-sm tickets-new-btn" onclick="openFeedbackModal()">+ <span data-i18n="tickets_new">New ticket</span></button>
       </div>
-      <p class="tickets-subtitle">Community reports and suggestions. Logged-in users can delete their own tickets.</p>
+      <p class="tickets-subtitle" data-i18n="tickets_sub">Community reports and suggestions. Signed-in users can delete their own tickets.</p>
     </div>
 
     <div class="tickets-filters">
-      <button class="tickets-filter-btn active" data-filter="all"        onclick="ticketsSetFilter('all')">All</button>
-      <button class="tickets-filter-btn"         data-filter="open"       onclick="ticketsSetFilter('open')">Open</button>
-      <button class="tickets-filter-btn"         data-filter="resolved"   onclick="ticketsSetFilter('resolved')">Resolved</button>
+      <button class="tickets-filter-btn active" data-filter="all"        onclick="ticketsSetFilter('all')" data-i18n="tk_all">All</button>
+      <button class="tickets-filter-btn"         data-filter="open"       onclick="ticketsSetFilter('open')" data-i18n="tk_open">Open</button>
+      <button class="tickets-filter-btn"         data-filter="resolved"   onclick="ticketsSetFilter('resolved')" data-i18n="tk_resolved">Resolved</button>
       <span class="tickets-filter-sep"></span>
-      <button class="tickets-filter-btn"         data-filter="bug"        onclick="ticketsSetFilter('bug')">Bug</button>
-      <button class="tickets-filter-btn"         data-filter="feedback"   onclick="ticketsSetFilter('feedback')">Feedback</button>
-      <button class="tickets-filter-btn"         data-filter="suggestion" onclick="ticketsSetFilter('suggestion')">Suggestion</button>
-      <button class="tickets-filter-btn"         data-filter="other"      onclick="ticketsSetFilter('other')">Other</button>
+      <button class="tickets-filter-btn"         data-filter="bug"        onclick="ticketsSetFilter('bug')" data-i18n="tk_bug">Bug</button>
+      <button class="tickets-filter-btn"         data-filter="feedback"   onclick="ticketsSetFilter('feedback')" data-i18n="tk_feedback">Feedback</button>
+      <button class="tickets-filter-btn"         data-filter="suggestion" onclick="ticketsSetFilter('suggestion')" data-i18n="tk_suggestion">Suggestion</button>
+      <button class="tickets-filter-btn"         data-filter="other"      onclick="ticketsSetFilter('other')" data-i18n="tk_other">Other</button>
     </div>
 
     <div id="ticketsList" class="tickets-list">
-      <div class="tickets-loading">Loading…</div>
+      <div class="tickets-loading" data-i18n="tk_loading">Loading…</div>
     </div>
 
   </div>
@@ -1836,6 +1957,8 @@
 <script src="js/admin.js"></script>
 <script src="js/tickets.js"></script>
 <script src="js/lab.js"></script>
+<script src="js/song-game-data.js"></script>
+<script src="js/song-game.js"></script>
 
 <!-- YouTube IFrame API (loaded once; both viewer and player use it) -->
 <script src="https://www.youtube.com/iframe_api"></script>

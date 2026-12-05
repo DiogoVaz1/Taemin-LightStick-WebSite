@@ -2,7 +2,8 @@
 // profile.js - Página de perfil do utilizador
 //
 // Permite alterar: nome de utilizador, foto (URL ou upload),
-// e palavra-passe (com reautenticação).
+// palavra-passe (com reautenticação) e eliminar a conta
+// (deleteMyAccount, tudo no browser - regras no Firebase Console).
 // ============================================================
 
 // Chamado pelo router ao entrar na view profile
@@ -48,6 +49,11 @@ function _renderProfilePage() {
   // Limpar mensagens
   _profileMsg('Info', '');
   _profileMsg('Pass', '');
+  _profileMsg('Del', '');
+  const delPass = document.getElementById('profileDelPass');
+  const delOk   = document.getElementById('profileDelConfirm');
+  if (delPass) delPass.value = '';
+  if (delOk)   delOk.checked = false;
 }
 
 // Renderiza o avatar grande no header da página
@@ -58,9 +64,9 @@ function _renderProfileAvatar(user) {
   const photo   = window._userPhoto || user.photoURL || null;
   const initial = (user.displayName || user.email || '?')[0].toUpperCase();
   if (photo) {
-    el.innerHTML = `<img src="${photo}" alt="avatar"
-                        style="width:100%;height:100%;object-fit:cover;border-radius:50%"
-                        onerror="this.parentElement.textContent='${initial}'">`;
+    el.innerHTML = `<img src="${escapeHtml(photo)}" alt="avatar"
+                        style="width:100%;height:100%;object-fit:cover;border-radius:50%">`;
+    el.firstElementChild.onerror = () => { el.textContent = initial; };
   } else {
     el.textContent = initial;
   }
@@ -182,6 +188,7 @@ async function saveProfilePassword() {
     switch (e.code) {
       case 'auth/wrong-password':
       case 'auth/invalid-credential':
+      case 'auth/invalid-login-credentials':
         _profileMsg('Pass', t('signin_wrong_creds'), 'error'); break;
       case 'auth/too-many-requests':
         _profileMsg('Pass', t('signin_too_many'), 'error'); break;
@@ -190,6 +197,94 @@ async function saveProfilePassword() {
     }
   } finally {
     _profileSetLoading('Pass', false);
+  }
+}
+
+// ── Eliminar a conta ─────────────────────────────────────────
+// Corre tudo no browser (plano Spark, sem Cloud Functions):
+// 1. Reautentica com a password (user.delete() exige um login recente)
+// 2. _deleteMyData() apaga os dados do utilizador (as regras do Firestore
+//    só deixam cada pessoa apagar o que é seu)
+// 3. user.delete() apaga o login - por último, para se poder repetir se
+//    algum passo falhar a meio
+// Se o site passar a guardar dados novos por utilizador, junta-os aqui.
+async function _deleteMyData(uid) {
+  const db  = firebase.firestore();
+  const del = refs => Promise.all(refs.map(r => r.delete()));
+  const userRef = db.collection('users').doc(uid);
+
+  // Likes dados a posts: o like e o -1 vão juntos (regras). Se o post já
+  // não existir o batch falha e apaga-se só o like.
+  const likes = await userRef.collection('communityLikes').get();
+  for (const l of likes.docs) {
+    const batch = db.batch();
+    batch.delete(l.ref);
+    batch.update(db.collection('community').doc(l.id), { likesCount: firebase.firestore.FieldValue.increment(-1) });
+    await batch.commit().catch(() => l.ref.delete());
+  }
+
+  // Publicações na comunidade
+  const posts = await db.collection('community').where('uid', '==', uid).get();
+  await del(posts.docs.map(d => d.ref));
+
+  // Tickets: primeiro as mensagens (a regra lê o ticket para saber o autor),
+  // depois o email privado (ticketContacts) e o ticket
+  const tickets = await db.collection('feedback').where('userUid', '==', uid).get();
+  for (const tk of tickets.docs) {
+    const msgs = await tk.ref.collection('messages').get();
+    await del(msgs.docs.map(d => d.ref));
+    await db.collection('ticketContacts').doc(tk.id).delete().catch(() => {});
+    await tk.ref.delete();
+  }
+
+  // Adivinha a Música: primeiro os totais (a regra só deixa apagar os
+  // resultados depois disso, para não se poder repetir um dia)
+  await db.collection('songGamePlayers').doc(uid).delete();
+  const scores = await db.collection('songGameScores').where('uid', '==', uid).get();
+  await del(scores.docs.map(d => d.ref));
+
+  // Lightshows e o documento do utilizador
+  const shows = await userRef.collection('timelines').get();
+  await del(shows.docs.map(d => d.ref));
+  await userRef.delete();
+}
+
+async function deleteMyAccount() {
+  const user = currentUser;
+  if (!user) return;
+
+  const pass = document.getElementById('profileDelPass')?.value || '';
+  const ok   = document.getElementById('profileDelConfirm')?.checked;
+  if (!pass) { _profileMsg('Del', t('signin_fill_all'), 'error'); return; }
+  if (!ok)   { _profileMsg('Del', t('profile_del_need_check'), 'error'); return; }
+
+  _profileSetLoading('Del', true);
+  _profileMsg('Del', t('profile_del_working'), 'info');
+  try {
+    const credential = firebase.auth.EmailAuthProvider.credential(user.email, pass);
+    await user.reauthenticateWithCredential(credential);
+
+    await _deleteMyData(user.uid);
+    await user.delete();   // também termina a sessão
+
+    try { localStorage.removeItem('lsw-songgame'); } catch(e) {}
+    SPA.navigate('home');
+    alert(t('profile_del_done'));
+  } catch(e) {
+    switch (e.code) {
+      case 'auth/wrong-password':
+      case 'auth/invalid-credential':
+      case 'auth/invalid-login-credentials':
+        _profileMsg('Del', t('signin_wrong_creds'), 'error'); break;
+      case 'auth/too-many-requests':
+        _profileMsg('Del', t('signin_too_many'), 'error'); break;
+      default:
+        // permission-denied = regras do Firestore ainda sem a parte de eliminar
+        console.error('[deleteMyAccount]', e);
+        _profileMsg('Del', t('profile_del_err'), 'error');
+    }
+  } finally {
+    _profileSetLoading('Del', false);
   }
 }
 

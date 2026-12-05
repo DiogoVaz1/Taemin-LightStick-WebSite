@@ -81,15 +81,25 @@ async function submitFeedback() {
   try {
     if (!fbInitialized) throw new Error('Firebase not ready');
 
-    await firebase.firestore().collection('feedback').add({
-      type,
-      name:      name  || 'User',
-      email:     email || '',
-      message,
+    // The ticket is public (Tickets page), so the email goes to a separate
+    // private doc (ticketContacts/{id}, admin + author only). Same batch.
+    const db  = firebase.firestore();
+    const ref = db.collection('feedback').doc();
+    const batch = db.batch();
+    batch.set(ref, {
+      type:      TICKET_TYPES.includes(type) ? type : 'other',
+      name:      String(name || 'User').slice(0, 60),
+      message:   message.slice(0, 5000),
       status:    'open',
       createdAt: firebase.firestore.FieldValue.serverTimestamp(),
       userUid:   currentUser.uid,
     });
+    if (email) batch.set(db.collection('ticketContacts').doc(ref.id), {
+      email,
+      userUid:   currentUser.uid,
+      createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+    });
+    await batch.commit();
 
     document.getElementById('feedbackForm').style.display    = 'none';
     document.getElementById('feedbackSuccess').style.display = '';

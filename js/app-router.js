@@ -17,7 +17,7 @@
 const SPA = (() => {
   // Lista de todas as views disponíveis.
   // Cada uma corresponde a um elemento #view-{nome} no HTML.
-  const VIEWS = ['home', 'lightshows', 'studio', 'viewer', 'controller', 'community', 'profile', 'about', 'help', 'terms', 'admin', 'tickets', 'lab'];
+  const VIEWS = ['home', 'lightshows', 'studio', 'viewer', 'controller', 'community', 'profile', 'about', 'help', 'terms', 'admin', 'tickets', 'lab', 'game'];
 
   let _current = null;  // view actualmente visível
   let _params  = {};    // parâmetros da view (ex: { tl: 'abc123' })
@@ -56,7 +56,7 @@ const SPA = (() => {
     _onLeave(prev);
 
     // Actualiza o título da aba do browser
-    const titles = { home: 'Home', lightshows: 'My Lightshows', viewer: 'Viewer', studio: 'LightShow Studio', controller: 'Controller', community: 'Community', lab: 'Lightstick Lab' };
+    const titles = { home: 'Home', lightshows: 'My Lightshows', viewer: 'Viewer', studio: 'LightShow Studio', controller: 'Controller', community: 'Community', lab: 'Lightstick Lab', game: 'Guess the Song', tickets: 'Tickets', profile: 'Profile', about: 'About', help: 'Help', terms: 'Terms of Use' };
     document.title = 'LightStickWaves - ' + (titles[view] || 'LightStickWaves');
 
     // Actualiza o URL sem recarregar a página
@@ -110,6 +110,9 @@ const SPA = (() => {
     if (prev === 'lab') {
       if (typeof _labLeave === 'function') _labLeave();
     }
+    if (prev === 'game') {
+      if (typeof _sgLeave === 'function') _sgLeave();
+    }
   }
 
   // ── Ao ENTRAR numa view: inicializa o seu conteúdo ────────
@@ -134,6 +137,8 @@ const SPA = (() => {
       if (typeof initTickets === 'function') initTickets();
     } else if (view === 'lab') {
       if (typeof _labEnter === 'function') _labEnter();
+    } else if (view === 'game') {
+      if (typeof _sgEnter === 'function') _sgEnter();
     }
   }
 
@@ -299,7 +304,12 @@ function onAuthReady(user) {
   if (view === 'studio'     && typeof _dbOnAuthReady       === 'function') _dbOnAuthReady(user);
   if (view === 'viewer'     && typeof _viewerOnAuthReady   === 'function') _viewerOnAuthReady(user);
   if (view === 'profile'    && typeof _profileOnAuthReady  === 'function') _profileOnAuthReady(user);
-  // controller e community não precisam de autenticação
+  if (view === 'game'       && typeof _sgOnAuthReady       === 'function') _sgOnAuthReady(user);
+  if (view === 'tickets'    && typeof _ticketsOnAuthReady  === 'function') _ticketsOnAuthReady(user);
+  // Community: when opened directly (#community) the first load ran before
+  // Firebase was set up; reload now (also refreshes the user's likes)
+  if (view === 'community'  && typeof loadCommunityFeed    === 'function') loadCommunityFeed();
+  // controller não precisa de autenticação
 }
 
 // ============================================================
@@ -332,15 +342,20 @@ function formatTimeAgo(date) {
 
 // Extrai o ID de vídeo de um URL do YouTube
 // Ex: "https://youtube.com/watch?v=ABC123" → "ABC123"
+// Only a real 11-character YouTube id is returned: the id is used in HTML
+// (thumbnail <img src>), so anything else from a URL typed by another user
+// could inject markup. Returns null when the URL has no valid id.
 function extractVideoId(url) {
   if (!url) return null;
+  var id = null;
   try {
     var u = new URL(url);
-    if (u.hostname.includes('youtu.be')) return u.pathname.slice(1); // youtu.be/ABC123
-    if (u.searchParams.has('v'))         return u.searchParams.get('v'); // ?v=ABC123
+    if (u.hostname.includes('youtu.be')) id = u.pathname.slice(1);       // youtu.be/ABC123
+    else if (u.searchParams.has('v'))    id = u.searchParams.get('v');    // ?v=ABC123
+    else { var p = u.pathname.match(/^\/(?:shorts|embed|live)\/([^/?#]+)/); if (p) id = p[1]; } // /shorts/ABC123
   } catch(e) {}
-  var m = url.match(/[?&]v=([^&]+)/);
-  return m ? m[1] : null;
+  if (!id) { var m = String(url).match(/[?&]v=([^&#]+)/); id = m ? m[1] : null; }
+  return (id && /^[A-Za-z0-9_-]{11}$/.test(id)) ? id : null;
 }
 
 // ============================================================
@@ -484,6 +499,7 @@ var _sbMap = {
   admin:      'sb-admin',
   tickets:    'sb-tickets',
   lab:        'sb-lab',
+  game:       'sb-game',
 };
 
 function setSidebarActive(view) {

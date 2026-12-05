@@ -75,10 +75,25 @@ async function renderCommunityPreview() {
   const grid = document.getElementById('homeCommunityGrid');
   if (!grid) return;
 
-  // Já carregado com sucesso ou a carregar - não duplicar
+  // Quem tem sessão iniciada (os corações ❤️ dependem disso)
+  let uid = '';
+  try { uid = (firebase.auth().currentUser || {}).uid || ''; } catch(e) {}
+
+  // Já carregado para este utilizador - não duplicar. Se estiver a carregar,
+  // volta a correr no fim (ex: o login resolveu a meio)
   const built = grid.dataset.built;
-  if (built === 'done' || built === 'loading') return;
+  if (built === 'loading') { grid.dataset.rerun = '1'; return; }
+  if (built === 'done' && grid.dataset.uid === uid) return;
   grid.dataset.built = 'loading';
+  grid.dataset.uid   = uid;
+  grid.dataset.rerun = '';
+  try { await _renderCommunityPreviewNow(grid); }
+  finally {
+    if (grid.dataset.rerun === '1') { grid.dataset.rerun = ''; renderCommunityPreview(); }
+  }
+}
+
+async function _renderCommunityPreviewNow(grid) {
 
   // Skeleton enquanto carrega
   grid.innerHTML = `
@@ -92,6 +107,13 @@ async function renderCommunityPreview() {
       .orderBy('publishedAt', 'desc')
       .limit(4)
       .get();
+
+    // Likes do utilizador, para os corações aparecerem preenchidos
+    if (typeof _commLoadLikes === 'function') {
+      let user = null;
+      try { user = firebase.auth().currentUser; } catch(e) {}
+      await _commLoadLikes(user);
+    }
 
     grid.innerHTML = '';
 
@@ -137,7 +159,7 @@ function buildPreviewCard(tl, idx) {
     else location.href = `app.html?tl=${tl.id}#viewer`;
   });
 
-  const videoId   = _pvExtractId(tl.videoUrl || '');
+  const videoId   = extractVideoId(tl.videoUrl || '');
   const updatedAt = tl.updatedAt?.toDate?.() ?? new Date();
   const timeAgo   = _pvTimeAgo(updatedAt);
   const kfCount   = tl.keyframes?.length ?? 0;
@@ -158,7 +180,7 @@ function buildPreviewCard(tl, idx) {
   const body = document.createElement('div');
   body.className = 'ls-card-body';
   body.innerHTML = `
-    <div class="ls-card-title">${_pvEsc(tl.title || t('card_no_title'))}</div>
+    <div class="ls-card-title">${escapeHtml(tl.title || t('card_no_title'))}</div>
     <div class="ls-card-meta">${kfCount} ${t('card_segments')} · ${bpmText} · ${timeAgo}</div>`;
   card.appendChild(body);
 
@@ -214,22 +236,6 @@ function _pvColorStrip(keyframes, height) {
   return strip;
 }
 
-// Extrai ID de vídeo YouTube de um URL
-function _pvExtractId(url) {
-  if (!url) return null;
-  try {
-    const u = new URL(url);
-    if (u.hostname.includes('youtu.be')) return u.pathname.slice(1);
-    if (u.searchParams.has('v'))         return u.searchParams.get('v');
-  } catch {}
-  const m = url.match(/[?&]v=([^&]+)/);
-  return m ? m[1] : null;
-}
-
-// Escapa HTML para segurança
-function _pvEsc(s) {
-  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-}
 
 // Formata data relativa ("2 min atrás", "3h atrás", etc.)
 function _pvTimeAgo(date) {

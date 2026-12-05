@@ -133,7 +133,7 @@ async function loadViewerShow(user, id) {
     if (data.videoUrl) {
       if (_ytPlayerAlive()) {
         // Player ainda ligado ao DOM - troca o vídeo sem recriar
-        viewerYTPlayer.cueVideoById(extractVid(data.videoUrl));
+        viewerYTPlayer.cueVideoById(extractVideoId(data.videoUrl));
       } else {
         // Iframe desligado (SPA re-render) ou player nunca criado - recriar
         _destroyYTPlayer();
@@ -452,7 +452,7 @@ function initScrubberDrag() {
 // Cria o player do YouTube usando a IFrame API.
 // O player é criado no elemento #viewerYTFrame.
 function initViewerYT(url) {
-  const videoId = extractVid(url);
+  const videoId = extractVideoId(url);
   if (!videoId) return;
   document.getElementById('viewerYTPlaceholder').style.display = 'none';
 
@@ -719,16 +719,6 @@ function _destroyYTPlayer() {
   viewerYTPlayer = null;
 }
 
-// Extrai ID de vídeo YouTube de um URL
-function extractVid(url) {
-  if (!url) return null;
-  try {
-    const u = new URL(url);
-    if (u.hostname.includes('youtu.be')) return u.pathname.slice(1);
-    if (u.searchParams.has('v'))         return u.searchParams.get('v');
-  } catch {}
-  return (url.match(/[?&]v=([^&]+)/) || [])[1] || null;
-}
 
 
 // Mostra o estado de erro do viewer
@@ -849,7 +839,7 @@ async function loadCommunityViewerPost(postId) {
     // YouTube Player
     if (data.videoUrl) {
       if (_ytPlayerAlive()) {
-        viewerYTPlayer.cueVideoById(extractVid(data.videoUrl));
+        viewerYTPlayer.cueVideoById(extractVideoId(data.videoUrl));
       } else {
         _destroyYTPlayer();
         initViewerYT(data.videoUrl);
@@ -898,13 +888,16 @@ async function viewerToggleLike() {
       .collection('communityLikes').doc(postId);
     const postRef = firebase.firestore().collection('community').doc(postId);
 
+    // Like e contador no mesmo batch (as regras exigem os dois juntos)
+    const batch = firebase.firestore().batch();
     if (liked) {
-      await likeRef.delete();
-      await postRef.update({ likesCount: firebase.firestore.FieldValue.increment(-1) });
+      batch.delete(likeRef);
+      batch.update(postRef, { likesCount: firebase.firestore.FieldValue.increment(-1) });
     } else {
-      await likeRef.set({ likedAt: firebase.firestore.FieldValue.serverTimestamp() });
-      await postRef.update({ likesCount: firebase.firestore.FieldValue.increment(1) });
+      batch.set(likeRef, { likedAt: firebase.firestore.FieldValue.serverTimestamp() });
+      batch.update(postRef, { likesCount: firebase.firestore.FieldValue.increment(1) });
     }
+    await batch.commit();
   } catch(e) {
     // Reverte em caso de erro
     _viewerSetLikeBtn(btn, liked, count);

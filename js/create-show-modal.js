@@ -138,17 +138,6 @@
     btn.textContent = loading ? t('csm_creating') : t('csm_create_btn');
   }
 
-  function _extractVideoId(url) {
-    if (!url) return null;
-    try {
-      const u = new URL(url);
-      if (u.hostname.includes('youtu.be')) return u.pathname.slice(1);
-      if (u.searchParams.has('v'))         return u.searchParams.get('v');
-    } catch (e) {}
-    const m = url.match(/[?&]v=([^&]+)/);
-    return m ? m[1] : null;
-  }
-
   // ── Handlers ──────────────────────────────────────────────
   function handleSignIn() {
     openSignInModal();
@@ -170,7 +159,7 @@
       document.getElementById('csmUrl').focus();
       return;
     }
-    if (!_extractVideoId(videoUrl)) {
+    if (!extractVideoId(videoUrl)) {
       _setError(t('csm_err_bad_url'));
       document.getElementById('csmUrl').focus();
       return;
