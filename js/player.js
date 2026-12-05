@@ -280,7 +280,7 @@ function updateSelectionHint() {
       const animBtn = document.getElementById('mobileKfAnimBtn');
       if (animBtn) animBtn.textContent = _animLabel(kf?.animation);
       const lbl = document.getElementById('mobileKfLabel');
-      if (lbl) lbl.textContent = `${t('studio_seg')} #${selectedKfIdx + 1}`;
+      if (lbl) lbl.innerHTML = `<span class="mobile-bar-word">${escapeHtml(t('studio_seg'))}</span><span class="mobile-bar-num">&nbsp;#${selectedKfIdx + 1}</span>`;
     } else {
       mobileKfBar.style.display = 'none';
     }

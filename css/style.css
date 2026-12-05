@@ -3868,11 +3868,13 @@ body.sb-collapsed #mainWrapper { margin-left: 56px; }
     flex-shrink: 0;
     margin-right: 0.15rem;
   }
-  /* In the segment bar the label gives way first (long words in KO) */
+  /* In the segment bar the label gives way first (long words in KO):
+     the word shrinks with an ellipsis, the "#2" never does */
   .mobile-kf-bar .mobile-bar-label {
-    flex-shrink: 1; min-width: 0;
-    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    display: flex; flex-shrink: 1; min-width: 0; white-space: nowrap;
   }
+  .mobile-bar-word { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .mobile-bar-num  { flex-shrink: 0; }
   .mobile-kf-bar .btn,
   .mobile-add-bar .btn { min-height: 44px; flex-shrink: 0; white-space: nowrap; }
   .mobile-kf-bar .btn-danger { margin-left: auto; }
