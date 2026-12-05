@@ -439,7 +439,7 @@
     </div>
 
     <!-- form wrapper so browsers recognise these as login fields and offer autofill -->
-    <form autocomplete="on" onsubmit="return false" style="display:flex;flex-direction:column;gap:0.5rem">
+    <form autocomplete="on" onsubmit="event.preventDefault();siSubmit()" style="display:flex;flex-direction:column;gap:0.5rem">
 
       <!-- Username - only shown in register mode -->
       <input type="text" id="siUsername" name="username" class="csm-input" style="display:none"
@@ -460,8 +460,7 @@
 
       <!-- Sign In mode buttons -->
       <div id="siLoginButtons">
-        <button type="submit" class="btn btn-primary" id="siEmailBtn" style="width:100%;margin-bottom:0.5rem"
-                onclick="siEmailSignIn()">
+        <button type="submit" class="btn btn-primary" id="siEmailBtn" style="width:100%;margin-bottom:0.5rem">
           <span data-i18n="signin_email_btn">Sign In</span>
         </button>
         <div style="display:flex;gap:0.5rem">
@@ -476,8 +475,7 @@
 
       <!-- Register mode buttons -->
       <div id="siRegisterButtons" style="display:none">
-        <button type="submit" class="btn btn-primary" id="siRegisterBtn" style="width:100%;margin-bottom:0.5rem"
-                onclick="siEmailRegister()">
+        <button type="submit" class="btn btn-primary" id="siRegisterBtn" style="width:100%;margin-bottom:0.5rem">
           <span data-i18n="signin_create">Create account</span>
         </button>
         <button type="button" class="btn btn-ghost" style="width:100%;font-size:0.8rem" onclick="siShowLogin()">

@@ -61,6 +61,7 @@ function siShowLogin() {
   if (loginBtns) loginBtns.style.display = '';
   if (regBtns)   regBtns.style.display   = 'none';
   if (title)     title.innerHTML = '🔐 ' + t('sign_in_title');
+  document.getElementById('siPassword')?.setAttribute('autocomplete', 'current-password');
   siClearError();
 }
 
@@ -74,11 +75,21 @@ function siShowRegister() {
   if (loginBtns) loginBtns.style.display = 'none';
   if (regBtns)   regBtns.style.display   = '';
   if (title)     title.innerHTML = '✨ ' + t('signin_create');
+  document.getElementById('siPassword')?.setAttribute('autocomplete', 'new-password');
   siClearError();
   setTimeout(() => {
     const u = document.getElementById('siUsername');
     if (u) u.focus();
   }, 50);
+}
+
+// Enter ou clique num botão: o form decide pelo modo visível.
+// (Com Enter o browser usa sempre o PRIMEIRO botão submit, o de Sign In,
+// mesmo escondido - por isso não se usa onclick nos botões.)
+function siSubmit() {
+  const reg = document.getElementById('siRegisterButtons');
+  if (reg && reg.style.display !== 'none') siEmailRegister();
+  else siEmailSignIn();
 }
 
 function siShowError(msg) {
@@ -115,6 +126,7 @@ async function siEmailSignIn() {
     switch (e.code) {
       case 'auth/user-not-found':
       case 'auth/invalid-credential':
+      case 'auth/invalid-login-credentials':
       case 'auth/wrong-password':
         siShowError(t('signin_wrong_creds')); break;
       case 'auth/invalid-email':

@@ -188,6 +188,7 @@ async function saveProfilePassword() {
     switch (e.code) {
       case 'auth/wrong-password':
       case 'auth/invalid-credential':
+      case 'auth/invalid-login-credentials':
         _profileMsg('Pass', t('signin_wrong_creds'), 'error'); break;
       case 'auth/too-many-requests':
         _profileMsg('Pass', t('signin_too_many'), 'error'); break;
@@ -269,6 +270,7 @@ async function deleteMyAccount() {
     switch (e.code) {
       case 'auth/wrong-password':
       case 'auth/invalid-credential':
+      case 'auth/invalid-login-credentials':
         _profileMsg('Del', t('signin_wrong_creds'), 'error'); break;
       case 'auth/too-many-requests':
         _profileMsg('Del', t('signin_too_many'), 'error'); break;
