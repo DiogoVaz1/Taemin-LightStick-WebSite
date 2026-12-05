@@ -45,7 +45,9 @@ let _sgPreroll  = false;  // playing muted, before the clip start
 let _sgRAF      = null;
 let _sgTimer    = null;   // countdown interval
 let _sgSaving   = false;
-let _sgSilence  = null;   // near-silent <audio> that owns the media session (see _sgMediaStart)
+let _sgSilence  = null;
+let _sgHeardAt  = null;   // where the clip was when the winning guess was made (s)
+let _sgAutoplay = null;   // after a win: start second for the result video, used once   // near-silent <audio> that owns the media session (see _sgMediaStart)
 
 // ── Day + song of the day ────────────────────────────────────
 function _sgToday() { return Math.floor(Date.now() / 864e5); }
@@ -131,6 +133,9 @@ function _sgEnter() {
 function _sgLeave() {
   _sgStop();
   _sgMediaClear();
+  _sgAutoplay = null;
+  const vid = document.querySelector('#sgResult .sg-result-video iframe');
+  if (vid) vid.remove();   // stops the music; the next render puts a paused one back
   clearInterval(_sgTimer);
   _sgTimer = null;
 }
@@ -445,6 +450,10 @@ function sgSkip() {
 }
 
 function _sgAddGuess(id) {
+  _sgHeardAt = null;
+  if (_sgPlaying && _sgPlayer && _sgPlayer.getCurrentTime) {
+    try { _sgHeardAt = _sgPlayer.getCurrentTime(); } catch(e) {}
+  }
   _sgStop();
   _sgState.guesses.push(id);
   if (id === _sgSong.id) {
@@ -463,6 +472,11 @@ function _sgAddGuess(id) {
 
 function _sgFinish() {
   _sgRecordStats();
+  if (_sgState.won) {
+    // Carry on from where the clip was (or from today's clip start)
+    const at = _sgHeardAt != null ? _sgHeardAt : (_sgStart != null ? _sgStart : _sgClipStart());
+    _sgAutoplay = Math.max(0, Math.floor(at || 0));
+  }
   _sgDestroyPlayer();
   _sgMediaClear();
   _sgRender();
@@ -688,6 +702,8 @@ function _sgRenderResult() {
     ? t('sg_won').replace('{n}', _sgState.guesses.length)
     : t('sg_lost');
   const pts = _sgPoints();
+  const keep = box.querySelector(`.sg-result-video iframe[data-id="${s.id}"]`);
+  if (keep) keep.remove();
   box.innerHTML = `
     <p class="sg-result-head ${_sgState.won ? 'sg-win' : 'sg-loss'}">${escapeHtml(head)}</p>
     <p class="sg-result-label">${escapeHtml(t('sg_answer'))}</p>
@@ -695,14 +711,27 @@ function _sgRenderResult() {
     <p class="sg-result-album">${escapeHtml(s.album)}</p>
     <p class="sg-result-emoji" aria-hidden="true">${_sgEmojis()}</p>
     ${_sgState.won ? `<p class="sg-result-pts">${escapeHtml(t('sg_points').replace('{p}', pts))}</p>` : ''}
-    <div class="sg-result-video">
-      <iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(s.id)}?rel=0&playsinline=1"
-        title="${escapeHtml(s.title)}" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen loading="lazy"></iframe>
-    </div>
+    <div class="sg-result-video"></div>
     <div class="sg-result-actions">
       <button class="btn btn-primary" onclick="sgShare(this)">${escapeHtml(t('sg_share'))}</button>
     </div>
     <p class="sg-countdown" id="sgCountdown">${escapeHtml(t('sg_next').replace('{time}', _sgTimeLeft()))}</p>`;
+  box.querySelector('.sg-result-video').appendChild(keep || _sgResultVideo(s));
+}
+
+// YouTube embed of today's song. Right after a win it autoplays from where the
+// clip was (the guess click allows sound); the YouTube pause button stops it.
+function _sgResultVideo(s) {
+  const f = document.createElement('iframe');
+  let src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(s.id)}?rel=0&playsinline=1`;
+  if (_sgAutoplay !== null) { src += `&autoplay=1&start=${_sgAutoplay}`; _sgAutoplay = null; }
+  else f.loading = 'lazy';
+  f.src = src;
+  f.dataset.id = s.id;
+  f.title = s.title;
+  f.allow = 'autoplay; encrypted-media; picture-in-picture';
+  f.allowFullscreen = true;
+  return f;
 }
 
 function _sgRenderStats() {
