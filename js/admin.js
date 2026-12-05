@@ -8,7 +8,8 @@
 // ticketContacts/{ticketId}, readable only by the admin and the author.
 // ============================================================
 
-const ADMIN_EMAIL = 'diogovazz@protonmail.com';
+// Admin = this Firebase Auth UID (the Firestore rules check the same UID)
+const ADMIN_UID = 'waxzwGX3gEPDkeCxwxjJ3UDDX1E3';
 
 let _adminTickets      = [];   // all tickets loaded from Firestore
 let _adminFilter       = 'all'; // 'all' | 'open' | 'resolved' | type
@@ -23,7 +24,7 @@ let _adminMsgCache     = [];   // cached messages for the open ticket
 let _adminBadgeUnsub   = null;
 
 function isAdmin(user) {
-  return user && user.email === ADMIN_EMAIL;
+  return !!user && user.uid === ADMIN_UID;
 }
 
 // ── Ticket safety helpers (shared with tickets.js) ────────────

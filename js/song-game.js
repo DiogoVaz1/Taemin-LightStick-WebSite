@@ -213,13 +213,16 @@ function sgTogglePlay() {
 
 // Today's clip start: a random moment of the song, the same for everyone
 // (seeded by the day). Leaves room for the longest clip before the end.
+// clipSalt only exists after the admin reset button: a new moment for tests.
 function _sgClipStart() {
   if (_sgStart !== null) return _sgStart;
   const d = (_sgPlayer && _sgPlayer.getDuration) ? _sgPlayer.getDuration() : 0;
   if (!d) return null;
   const lo = Math.min(5, d / 4);
   const hi = Math.max(lo, d - SG_MAX - 5);
-  _sgStart = Math.floor(lo + _sgRand(_sgDay * 2654435761)() * (hi - lo));
+  const cs   = _sgLoadStore().clipSalt;
+  const salt = (cs && cs.day === _sgDay) ? cs.v : 0;
+  _sgStart = Math.floor(lo + _sgRand(_sgDay * 2654435761 + salt)() * (hi - lo));
   return _sgStart;
 }
 
@@ -754,6 +757,7 @@ async function sgAdminReset() {
     return;
   }
   try { localStorage.removeItem(SG_STORE_KEY); } catch(e) {}
+  _sgSaveStore({ clipSalt: { day: _sgDay, v: 1 + Math.floor(Math.random() * 1e9) } }); // new moment, today only
   _sgMediaClear();
   _sgDestroyPlayer();
   _sgDay = null;

@@ -36,6 +36,7 @@
 
 ## Security (other users' data)
 - Everything written by users (titles, names, messages, URLs, ticket fields) goes through `escapeHtml` before `innerHTML`. Ids placed inside `onclick="fn('id')"` must be validated first (entity escaping does not protect JS inside an attribute): tickets are filtered with `_ticketSafe` and the type with `_ticketType` (admin.js). `extractVideoId` only returns a valid 11-char id, so never build a thumbnail/embed from anything else.
+- Admin = Firebase Auth UID: `ADMIN_UID` in js/admin.js (`isAdmin(user)`) and `isAdmin()` in the Firestore rules. Change both together.
 - Firestore rules live in the Firebase console (not in the repo, Vercel would serve the file). Main points: `users/{uid}/**` owner only; tickets (`feedback`) are public, so the author's email is in `ticketContacts/{ticketId}` (admin + author only), written in the same batch as the ticket; messages enforce `isAdmin == (sender is admin)`; `likesCount` only moves ±1 in the same batch as the user's `communityLikes` doc (so like/unlike code must use a batch). Any new field on a validated doc must also be added to its `keys().hasOnly([...])` rule.
 - `viewer.html`, `player.html`, `my-lightshows.html`, `controller.html`, `community.html` and `index.html` are only redirects to `app.html` (keep `location.search` so old `?tl=`/`?post=` links work). Do not put code back in them.
 
