@@ -2625,16 +2625,31 @@ html, body { overflow-x: hidden; }
   background: rgba(239,68,68,0.08);
   border: 1px solid rgba(239,68,68,0.25);
 }
+.profile-msg-info {
+  color: var(--muted);
+  background: rgba(var(--ink), 0.04);
+  border: 1px solid var(--border);
+}
 .profile-msg-success {
   color: var(--success);
   background: rgba(16,185,129,0.08);
   border: 1px solid rgba(16,185,129,0.25);
 }
 
+/* Delete account */
+.profile-danger .profile-section-title { color: color-mix(in srgb, var(--danger) 80%, var(--text)); }
+.profile-danger-text { font-size: 0.85rem; color: var(--muted); line-height: 1.55; margin: 0; }
+.profile-check {
+  display: flex; align-items: flex-start; gap: 0.6rem;
+  min-height: 44px; padding: 0.35rem 0;
+  font-size: 0.85rem; color: var(--text); line-height: 1.45; cursor: pointer;
+}
+.profile-check input { width: 18px; height: 18px; margin-top: 1px; flex-shrink: 0; accent-color: var(--danger); }
+
 @media (max-width: 600px) {
   .profile-page { padding: 0.5rem 0 3rem; }
   .profile-actions { justify-content: stretch; }
-  .profile-actions .btn { width: 100%; }
+  .profile-actions .btn { width: 100%; min-height: 44px; }
 }
 
 /* ══════════════════════════════════════════════════════════════

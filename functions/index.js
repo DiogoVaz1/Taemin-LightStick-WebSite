@@ -1,5 +1,6 @@
 // ============================================================
 // Cloud Functions - Ticket email notifications (delayed + seen-aware)
+//                   + self-service account deletion (deleteMyAccount)
 // ============================================================
 // Flow:
 //   1. A new ticket / reply fires a Firestore trigger (Madrid region).
@@ -16,10 +17,12 @@
 
 const { onDocumentCreated } = require('firebase-functions/v2/firestore');
 const { onTaskDispatched }  = require('firebase-functions/v2/tasks');
+const { onCall, HttpsError } = require('firebase-functions/v2/https');
 const { setGlobalOptions }  = require('firebase-functions/v2');
 const { defineSecret }      = require('firebase-functions/params');
 const { initializeApp }     = require('firebase-admin/app');
-const { getFirestore }      = require('firebase-admin/firestore');
+const { getFirestore, FieldValue } = require('firebase-admin/firestore');
+const { getAuth }           = require('firebase-admin/auth');
 const { getFunctions }      = require('firebase-admin/functions');
 const nodemailer            = require('nodemailer');
 
@@ -156,3 +159,55 @@ exports.deliverTicketEmail = onTaskDispatched(
     }
   }
 );
+
+// ── 4) Delete my account (called from the Profile page) ─────
+// The user re-enters their password on the site right before calling this,
+// so the ID token is fresh (auth_time). Deletes ONLY the caller's own data:
+//   - likes they gave (and the like counters on those posts)
+//   - their community posts
+//   - their tickets (feedback/{id} + messages)
+//   - Guess the Song: songGameScores/{day}_{uid} + songGamePlayers/{uid}
+//   - users/{uid} with every subcollection (timelines, communityLikes)
+//   - the Firebase Auth account itself (last, so a failure can be retried)
+const RECENT_LOGIN_SECONDS = 5 * 60;
+
+exports.deleteMyAccount = onCall({ timeoutSeconds: 120 }, async (req) => {
+  if (!req.auth) throw new HttpsError('unauthenticated', 'Sign in first.');
+  const uid      = req.auth.uid;
+  const authTime = Number(req.auth.token.auth_time || 0);
+  if (Date.now() / 1000 - authTime > RECENT_LOGIN_SECONDS) {
+    throw new HttpsError('failed-precondition', 'recent-login-required');
+  }
+
+  const count = { likes: 0, posts: 0, tickets: 0, scores: 0 };
+  const userRef = db.collection('users').doc(uid);
+
+  // Undo their likes on other people's posts (a post may be gone already)
+  const likes = await userRef.collection('communityLikes').get();
+  for (const l of likes.docs) {
+    await db.collection('community').doc(l.id)
+      .update({ likesCount: FieldValue.increment(-1) }).catch(() => {});
+    count.likes++;
+  }
+
+  const posts = await db.collection('community').where('uid', '==', uid).get();
+  for (const p of posts.docs) { await db.recursiveDelete(p.ref); count.posts++; }
+
+  const tickets = await db.collection('feedback').where('userUid', '==', uid).get();
+  for (const t of tickets.docs) { await db.recursiveDelete(t.ref); count.tickets++; }
+
+  const scores = await db.collection('songGameScores').where('uid', '==', uid).get();
+  for (const sc of scores.docs) { await sc.ref.delete(); count.scores++; }
+  await db.collection('songGamePlayers').doc(uid).delete();
+
+  await db.recursiveDelete(userRef);
+
+  try {
+    await getAuth().deleteUser(uid);
+  } catch (e) {
+    if (e.code !== 'auth/user-not-found') throw new HttpsError('internal', 'Could not delete the login.');
+  }
+
+  console.log('Account deleted', uid, count);
+  return { ok: true, count };
+});

@@ -2,7 +2,8 @@
 // profile.js - Página de perfil do utilizador
 //
 // Permite alterar: nome de utilizador, foto (URL ou upload),
-// e palavra-passe (com reautenticação).
+// palavra-passe (com reautenticação) e eliminar a conta
+// (Cloud Function deleteMyAccount, ver functions/index.js).
 // ============================================================
 
 // Chamado pelo router ao entrar na view profile
@@ -48,6 +49,11 @@ function _renderProfilePage() {
   // Limpar mensagens
   _profileMsg('Info', '');
   _profileMsg('Pass', '');
+  _profileMsg('Del', '');
+  const delPass = document.getElementById('profileDelPass');
+  const delOk   = document.getElementById('profileDelConfirm');
+  if (delPass) delPass.value = '';
+  if (delOk)   delOk.checked = false;
 }
 
 // Renderiza o avatar grande no header da página
@@ -190,6 +196,49 @@ async function saveProfilePassword() {
     }
   } finally {
     _profileSetLoading('Pass', false);
+  }
+}
+
+// ── Eliminar a conta ─────────────────────────────────────────
+// 1. Reautentica com a password (o Firebase exige um login recente)
+// 2. A Cloud Function apaga todos os dados do utilizador e o login
+// 3. Termina a sessão neste browser e volta à home
+async function deleteMyAccount() {
+  const user = currentUser;
+  if (!user) return;
+
+  const pass = document.getElementById('profileDelPass')?.value || '';
+  const ok   = document.getElementById('profileDelConfirm')?.checked;
+  if (!pass) { _profileMsg('Del', t('signin_fill_all'), 'error'); return; }
+  if (!ok)   { _profileMsg('Del', t('profile_del_need_check'), 'error'); return; }
+
+  _profileSetLoading('Del', true);
+  _profileMsg('Del', t('profile_del_working'), 'info');
+  try {
+    const credential = firebase.auth.EmailAuthProvider.credential(user.email, pass);
+    await user.reauthenticateWithCredential(credential);
+    await user.getIdToken(true); // token novo com auth_time recente
+
+    const fn = firebase.app().functions('europe-southwest1').httpsCallable('deleteMyAccount');
+    await fn();
+
+    try { localStorage.removeItem('lsw-songgame'); } catch(e) {}
+    await firebase.auth().signOut().catch(() => {});
+    SPA.navigate('home');
+    alert(t('profile_del_done'));
+  } catch(e) {
+    switch (e.code) {
+      case 'auth/wrong-password':
+      case 'auth/invalid-credential':
+        _profileMsg('Del', t('signin_wrong_creds'), 'error'); break;
+      case 'auth/too-many-requests':
+        _profileMsg('Del', t('signin_too_many'), 'error'); break;
+      default:
+        console.error('[deleteMyAccount]', e);
+        _profileMsg('Del', t('profile_del_err'), 'error');
+    }
+  } finally {
+    _profileSetLoading('Del', false);
   }
 }
 
