@@ -45,9 +45,9 @@ let _sgPreroll  = false;  // playing muted, before the clip start
 let _sgRAF      = null;
 let _sgTimer    = null;   // countdown interval
 let _sgSaving   = false;
-let _sgSilence  = null;
+let _sgSilence  = null;   // near-silent <audio> that owns the media session (see _sgMediaStart)
 let _sgHeardAt  = null;   // where the clip was when the winning guess was made (s)
-let _sgAutoplay = null;   // after a win: start second for the result video, used once   // near-silent <audio> that owns the media session (see _sgMediaStart)
+let _sgAutoplay = null;   // after a win: start second for the result video, used once
 
 // ── Day + song of the day ────────────────────────────────────
 function _sgToday() { return Math.floor(Date.now() / 864e5); }
@@ -473,8 +473,10 @@ function _sgAddGuess(id) {
 function _sgFinish() {
   _sgRecordStats();
   if (_sgState.won) {
-    // Carry on from where the clip was (or from today's clip start)
-    const at = _sgHeardAt != null ? _sgHeardAt : (_sgStart != null ? _sgStart : _sgClipStart());
+    // Carry on from where the clip was, never before today's clip start
+    // (a guess made during the muted pre-roll is still before the clip)
+    const clip = _sgStart != null ? _sgStart : _sgClipStart();
+    const at = Math.max(_sgHeardAt || 0, clip || 0);
     _sgAutoplay = Math.max(0, Math.floor(at || 0));
   }
   _sgDestroyPlayer();
@@ -702,21 +704,25 @@ function _sgRenderResult() {
     ? t('sg_won').replace('{n}', _sgState.guesses.length)
     : t('sg_lost');
   const pts = _sgPoints();
-  const keep = box.querySelector(`.sg-result-video iframe[data-id="${s.id}"]`);
-  if (keep) keep.remove();
-  box.innerHTML = `
+  // Three fixed blocks. The video block is left alone when it already holds
+  // today's song: taking an iframe out of the page reloads it, which would
+  // restart (or un-pause) the music on a language change or server sync.
+  if (!box.querySelector(`.sg-result-video iframe[data-id="${s.id}"]`)) {
+    box.innerHTML = '<div class="sg-result-info"></div><div class="sg-result-video"></div><div class="sg-result-foot"></div>';
+    box.querySelector('.sg-result-video').appendChild(_sgResultVideo(s));
+  }
+  box.querySelector('.sg-result-info').innerHTML = `
     <p class="sg-result-head ${_sgState.won ? 'sg-win' : 'sg-loss'}">${escapeHtml(head)}</p>
     <p class="sg-result-label">${escapeHtml(t('sg_answer'))}</p>
     <p class="sg-result-song">${escapeHtml(s.title)}${s.alt ? ` <span>${escapeHtml(s.alt)}</span>` : ''}</p>
     <p class="sg-result-album">${escapeHtml(s.album)}</p>
     <p class="sg-result-emoji" aria-hidden="true">${_sgEmojis()}</p>
-    ${_sgState.won ? `<p class="sg-result-pts">${escapeHtml(t('sg_points').replace('{p}', pts))}</p>` : ''}
-    <div class="sg-result-video"></div>
+    ${_sgState.won ? `<p class="sg-result-pts">${escapeHtml(t('sg_points').replace('{p}', pts))}</p>` : ''}`;
+  box.querySelector('.sg-result-foot').innerHTML = `
     <div class="sg-result-actions">
       <button class="btn btn-primary" onclick="sgShare(this)">${escapeHtml(t('sg_share'))}</button>
     </div>
     <p class="sg-countdown" id="sgCountdown">${escapeHtml(t('sg_next').replace('{time}', _sgTimeLeft()))}</p>`;
-  box.querySelector('.sg-result-video').appendChild(keep || _sgResultVideo(s));
 }
 
 // YouTube embed of today's song. Right after a win it autoplays from where the
