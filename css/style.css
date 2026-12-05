@@ -490,7 +490,7 @@ header {
 }
 
 .modal-box {
-  background: rgba(10,8,22,0.75);
+  background: var(--card-solid);
   backdrop-filter: blur(28px);
   -webkit-backdrop-filter: blur(28px);
   border: 1px solid var(--border-hi);
@@ -3848,8 +3848,10 @@ body.sb-collapsed #mainWrapper { margin-left: 56px; }
     border-top: 1px solid var(--border);
     flex-wrap: wrap;
   }
-  /* mobileKfBar: shown/hidden by JS via inline style; CSS provides layout when visible */
+  /* mobileKfBar: JS hides it with an inline display:none and clears that
+     when a segment is selected, so the bar must be flex here */
   .mobile-kf-bar {
+    display: flex;
     align-items: center;
     gap: 0.35rem;
     padding: 0.45rem 0.6rem;
@@ -4539,7 +4541,7 @@ body.sb-collapsed #mainWrapper { margin-left: 56px; }
   padding: 0.65rem 0.8rem;
   min-height: 44px;
   font: inherit;
-  font-size: 0.95rem;
+  font-size: 1rem;              /* 16px: smaller makes iOS zoom in */
   color: var(--text);
   background: rgba(var(--ink), 0.04);
   border: 1px solid var(--border-hi);

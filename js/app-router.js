@@ -366,7 +366,7 @@ function escapeHtml(s) {
 // and cannot be styled. These follow the theme and the language.
 //   siteAlert(msg)                          → Promise<void>
 //   siteConfirm(msg, { okText, danger })    → Promise<boolean>
-//   sitePrompt(msg, value)                  → Promise<string|null> (null = cancelled)
+//   sitePrompt(msg, value, { okText })      → Promise<string|null> (null = cancelled)
 // Usage: if (!(await siteConfirm(t('...')))) return;
 function siteAlert(msg) {
   return _siteDialog({ msg: msg });
@@ -375,8 +375,9 @@ function siteConfirm(msg, opts) {
   opts = opts || {};
   return _siteDialog({ msg: msg, cancel: true, okText: opts.okText, danger: !!opts.danger });
 }
-function sitePrompt(msg, value) {
-  return _siteDialog({ msg: msg, cancel: true, input: value == null ? '' : String(value) });
+function sitePrompt(msg, value, opts) {
+  opts = opts || {};
+  return _siteDialog({ msg: msg, cancel: true, okText: opts.okText, input: value == null ? '' : String(value) });
 }
 
 function _siteDialog(o) {
@@ -427,7 +428,9 @@ function _siteDialog(o) {
     ov.addEventListener('click', function(e) { if (e.target === ov) close(false); });
     document.addEventListener('keydown', onKey, true);
     document.body.appendChild(ov);
-    if (input) { input.focus(); input.select(); } else okBtn.focus();
+    if (input) { input.focus(); input.select(); }
+    else if (o.danger && cancelBtn) cancelBtn.focus();  // Enter must not delete by accident
+    else okBtn.focus();
   });
 }
 

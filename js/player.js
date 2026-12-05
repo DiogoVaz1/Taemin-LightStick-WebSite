@@ -268,7 +268,7 @@ function updateSelectionHint() {
     const dur   = (kf?.duration ?? 2).toFixed(1);
     const bText = kf?.brightness !== undefined ? ` · 💡${kf.brightness}` : '';
     const aIcon = kf?.animation ? ' · ' + _animLabel(kf.animation) : '';
-    hint.textContent = `✏️ Seg #${selectedKfIdx + 1} · ${effectName(kf?.effectId ?? 0)} · ${dur}s${bText}${aIcon}${t('studio_hint_edit')}`;
+    hint.textContent = `✏️ ${t('studio_seg')} #${selectedKfIdx + 1} · ${effectName(kf?.effectId ?? 0)} · ${dur}s${bText}${aIcon}${t('studio_hint_edit')}`;
     hint.style.color = 'var(--accent)';
   }
   // Mobile kf bar
@@ -280,7 +280,7 @@ function updateSelectionHint() {
       const animBtn = document.getElementById('mobileKfAnimBtn');
       if (animBtn) animBtn.textContent = _animLabel(kf?.animation);
       const lbl = document.getElementById('mobileKfLabel');
-      if (lbl) lbl.textContent = `Seg #${selectedKfIdx + 1}`;
+      if (lbl) lbl.textContent = `${t('studio_seg')} #${selectedKfIdx + 1}`;
     } else {
       mobileKfBar.style.display = 'none';
     }

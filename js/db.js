@@ -238,7 +238,7 @@ async function onSaveClick() {
     const suggested = videoUrl
       ? 'LightShow - ' + (videoUrl.length > 40 ? videoUrl.slice(0, 40) + '…' : videoUrl)
       : (typeof t === 'function' ? t('db_new_show_name') : 'New LightShow');
-    title = await sitePrompt(t('db_name_prompt'), suggested);
+    title = await sitePrompt(t('db_name_prompt'), suggested, { okText: t('dlg_save') });
     if (!title) return; // utilizador cancelou
   } else if (!title) {
     title = 'LightShow';
