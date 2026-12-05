@@ -17,7 +17,7 @@
 const SPA = (() => {
   // Lista de todas as views disponíveis.
   // Cada uma corresponde a um elemento #view-{nome} no HTML.
-  const VIEWS = ['home', 'lightshows', 'studio', 'viewer', 'controller', 'community', 'profile', 'about', 'help', 'terms', 'admin', 'tickets', 'lab'];
+  const VIEWS = ['home', 'lightshows', 'studio', 'viewer', 'controller', 'community', 'profile', 'about', 'help', 'terms', 'admin', 'tickets', 'lab', 'game'];
 
   let _current = null;  // view actualmente visível
   let _params  = {};    // parâmetros da view (ex: { tl: 'abc123' })
@@ -56,7 +56,7 @@ const SPA = (() => {
     _onLeave(prev);
 
     // Actualiza o título da aba do browser
-    const titles = { home: 'Home', lightshows: 'My Lightshows', viewer: 'Viewer', studio: 'LightShow Studio', controller: 'Controller', community: 'Community', lab: 'Lightstick Lab' };
+    const titles = { home: 'Home', lightshows: 'My Lightshows', viewer: 'Viewer', studio: 'LightShow Studio', controller: 'Controller', community: 'Community', lab: 'Lightstick Lab', game: 'Guess the Song' };
     document.title = 'LightStickWaves - ' + (titles[view] || 'LightStickWaves');
 
     // Actualiza o URL sem recarregar a página
@@ -110,6 +110,9 @@ const SPA = (() => {
     if (prev === 'lab') {
       if (typeof _labLeave === 'function') _labLeave();
     }
+    if (prev === 'game') {
+      if (typeof _sgLeave === 'function') _sgLeave();
+    }
   }
 
   // ── Ao ENTRAR numa view: inicializa o seu conteúdo ────────
@@ -134,6 +137,8 @@ const SPA = (() => {
       if (typeof initTickets === 'function') initTickets();
     } else if (view === 'lab') {
       if (typeof _labEnter === 'function') _labEnter();
+    } else if (view === 'game') {
+      if (typeof _sgEnter === 'function') _sgEnter();
     }
   }
 
@@ -299,6 +304,7 @@ function onAuthReady(user) {
   if (view === 'studio'     && typeof _dbOnAuthReady       === 'function') _dbOnAuthReady(user);
   if (view === 'viewer'     && typeof _viewerOnAuthReady   === 'function') _viewerOnAuthReady(user);
   if (view === 'profile'    && typeof _profileOnAuthReady  === 'function') _profileOnAuthReady(user);
+  if (view === 'game'       && typeof _sgOnAuthReady       === 'function') _sgOnAuthReady(user);
   // controller e community não precisam de autenticação
 }
 
@@ -484,6 +490,7 @@ var _sbMap = {
   admin:      'sb-admin',
   tickets:    'sb-tickets',
   lab:        'sb-lab',
+  game:       'sb-game',
 };
 
 function setSidebarActive(view) {

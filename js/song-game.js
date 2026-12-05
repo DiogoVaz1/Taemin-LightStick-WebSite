@@ -1,0 +1,590 @@
+// ============================================================
+// song-game.js - "Guess the Song": daily TAEMIN song quiz
+//
+// HOW IT WORKS:
+//   - One song per day, the same for everyone. The day changes at 00:00 UTC.
+//   - You hear the first second; each wrong guess or skip unlocks a longer
+//     clip (1, 2, 4, 7, 11, 16 s). Six tries.
+//   - Points: 6 for the first try down to 1 for the sixth, 0 if you miss.
+//   - Anyone can play (progress kept in localStorage). Signed-in players
+//     also enter the global leaderboard.
+//
+// AUDIO: a hidden YouTube IFrame player (art tracks, start at 0:00).
+//   The video is only shown once the game is over.
+//
+// FIRESTORE (rules must allow these, see CLAUDE.md):
+//   songGameScores/{day}_{uid}  - one result per player per day (create only)
+//     { uid, day, songId, tries (0 = missed), points, guesses[], name, createdAt }
+//   songGamePlayers/{uid}       - leaderboard totals, written with the score
+//     { name, points, played, wins, streak, best, lastDay, updatedAt }
+//
+// Songs: js/song-game-data.js (SONG_GAME_SONGS)
+// ============================================================
+
+const SG_CLIPS      = [1, 2, 4, 7, 11, 16];          // seconds unlocked per try
+const SG_MAX        = SG_CLIPS[SG_CLIPS.length - 1];
+const SG_START_DAY  = Math.floor(Date.UTC(2026, 11, 5) / 864e5); // song #1
+const SG_STORE_KEY  = 'lsw-songgame';
+const SG_SITE_URL   = 'https://lightstickwaves.com/app.html#game';
+
+const _sgSongs = SONG_GAME_SONGS.map(([id, title, alt, album, daily]) => ({ id, title, alt, album, daily: !!daily }));
+const _sgById  = Object.fromEntries(_sgSongs.map(s => [s.id, s]));
+
+let _sgDay      = null;   // days since 1970-01-01 (UTC) of the game on screen
+let _sgSong     = null;   // today's song
+let _sgState    = null;   // { day, guesses: [id|null], done, won, saved }
+let _sgSelected = null;   // song id picked in the search box
+let _sgPlayer   = null;   // hidden YT.Player
+let _sgReady    = false;
+let _sgPlaying  = false;
+let _sgLimit    = 0;      // seconds to play this time
+let _sgRAF      = null;
+let _sgTimer    = null;   // countdown interval
+let _sgSaving   = false;
+
+// ── Day + song of the day ────────────────────────────────────
+function _sgToday() { return Math.floor(Date.now() / 864e5); }
+
+// Seeded PRNG (mulberry32) so everyone gets the same order
+function _sgRand(seed) {
+  return function() {
+    seed |= 0; seed = seed + 0x6D2B79F5 | 0;
+    let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+
+// Every cycle through the daily songs is shuffled with its own seed
+function _sgSongForDay(day) {
+  const pool  = _sgSongs.filter(s => s.daily);
+  const n     = Math.max(0, day - SG_START_DAY);
+  const cycle = Math.floor(n / pool.length);
+  const order = pool.slice();
+  const rnd   = _sgRand(0x7A3E1 + cycle);
+  for (let i = order.length - 1; i > 0; i--) {
+    const j = Math.floor(rnd() * (i + 1));
+    [order[i], order[j]] = [order[j], order[i]];
+  }
+  return order[n % pool.length];
+}
+
+function _sgNumber(day) { return day - SG_START_DAY + 1; }
+
+// ── Local storage ────────────────────────────────────────────
+function _sgLoadStore() {
+  try { return JSON.parse(localStorage.getItem(SG_STORE_KEY)) || {}; } catch(e) { return {}; }
+}
+function _sgSaveStore(store) {
+  try { localStorage.setItem(SG_STORE_KEY, JSON.stringify(store)); } catch(e) {}
+}
+function _sgPersist() {
+  const store = _sgLoadStore();
+  store.game = _sgState;
+  _sgSaveStore(store);
+}
+
+// Local stats (also for players without an account)
+function _sgRecordStats() {
+  const store = _sgLoadStore();
+  const st = store.stats || { played: 0, wins: 0, streak: 0, best: 0, lastDay: null };
+  if (st.lastDay === _sgDay) return;
+  st.played++;
+  if (_sgState.won) {
+    st.wins++;
+    st.streak = (st.lastDay === _sgDay - 1 && st.streak > 0) ? st.streak + 1 : 1;
+    st.best   = Math.max(st.best, st.streak);
+  } else {
+    st.streak = 0;
+  }
+  st.lastDay  = _sgDay;
+  store.stats = st;
+  store.game  = _sgState;
+  _sgSaveStore(store);
+}
+
+// ── Enter / leave ────────────────────────────────────────────
+function _sgEnter() {
+  const day = _sgToday();
+  if (day !== _sgDay) {
+    _sgDay  = day;
+    _sgSong = _sgSongForDay(day);
+    const saved = _sgLoadStore().game;
+    _sgState = (saved && saved.day === day) ? saved : { day, guesses: [], done: false, won: false, saved: false };
+    _sgSelected = null;
+    _sgDestroyPlayer();
+  }
+  _sgRender();
+  _sgEnsurePlayer();
+  _sgLoadBoard();
+  _sgSyncFromServer(typeof currentUser !== 'undefined' ? currentUser : null);
+  clearInterval(_sgTimer);
+  _sgTimer = setInterval(_sgTick, 1000);
+}
+
+function _sgLeave() {
+  _sgStop();
+  clearInterval(_sgTimer);
+  _sgTimer = null;
+}
+
+function _sgOnAuthReady(user) {
+  _sgRenderBoardNote();
+  _sgSyncFromServer(user);
+}
+
+// Day rolled over while the page was open, or countdown refresh
+function _sgTick() {
+  if (_sgToday() !== _sgDay) { _sgEnter(); return; }
+  const el = document.getElementById('sgCountdown');
+  if (el) el.textContent = t('sg_next').replace('{time}', _sgTimeLeft());
+}
+
+function _sgTimeLeft() {
+  const ms = (_sgDay + 1) * 864e5 - Date.now();
+  const s  = Math.max(0, Math.floor(ms / 1000));
+  const pad = n => String(n).padStart(2, '0');
+  return `${pad(Math.floor(s / 3600))}:${pad(Math.floor(s / 60) % 60)}:${pad(s % 60)}`;
+}
+
+// ── YouTube player (hidden while playing) ────────────────────
+function _sgEnsurePlayer() {
+  if (_sgPlayer || _sgState.done) return;
+  if (!(window.YT && YT.Player)) {
+    const prev = window.onYouTubeIframeAPIReady;
+    window.onYouTubeIframeAPIReady = () => { if (prev) prev(); if (SPA.current() === 'game') _sgEnsurePlayer(); };
+    return;
+  }
+  const holder = document.getElementById('sgYT');
+  if (!holder) return;
+  _sgReady = false;
+  _sgPlayer = new YT.Player('sgYT', {
+    videoId: _sgSong.id,
+    width: '100%', height: '100%',
+    playerVars: { controls: 0, disablekb: 1, playsinline: 1, rel: 0, fs: 0, iv_load_policy: 3 },
+    events: {
+      onReady: () => { _sgReady = true; _sgRenderPlayer(); },
+      onError: () => { _sgReady = false; _sgShowMsg(t('sg_yt_err'), 'err'); _sgRenderPlayer(); },
+      onStateChange: e => {
+        if (e.data === YT.PlayerState.PLAYING && _sgPlaying && !_sgRAF) _sgLoop();
+        if (e.data === YT.PlayerState.ENDED) _sgStop();
+      },
+    },
+  });
+}
+
+function _sgDestroyPlayer() {
+  _sgStop();
+  try { if (_sgPlayer && _sgPlayer.destroy) _sgPlayer.destroy(); } catch(e) {}
+  _sgPlayer = null;
+  _sgReady  = false;
+  // YT replaces #sgYT with its iframe; put a fresh holder back
+  const wrap = document.getElementById('sgYTWrap');
+  if (wrap) wrap.innerHTML = '<div id="sgYT"></div>';
+}
+
+function sgTogglePlay() {
+  if (_sgPlaying) { _sgStop(); return; }
+  if (!_sgPlayer || !_sgReady || _sgState.done) return;
+  _sgLimit   = SG_CLIPS[Math.min(_sgState.guesses.length, SG_CLIPS.length - 1)];
+  _sgPlaying = true;
+  _sgPlayer.seekTo(0, true);
+  _sgPlayer.playVideo();
+  _sgRenderPlayer();
+}
+
+function _sgLoop() {
+  const step = () => {
+    if (!_sgPlaying || !_sgPlayer) { _sgRAF = null; return; }
+    const cur = _sgPlayer.getCurrentTime ? _sgPlayer.getCurrentTime() : 0;
+    _sgSetProgress(cur);
+    if (cur >= _sgLimit) { _sgStop(); return; }
+    _sgRAF = requestAnimationFrame(step);
+  };
+  _sgRAF = requestAnimationFrame(step);
+}
+
+function _sgStop() {
+  if (_sgRAF) cancelAnimationFrame(_sgRAF);
+  _sgRAF = null;
+  const was = _sgPlaying;
+  _sgPlaying = false;
+  if (was && _sgPlayer) {
+    try { _sgPlayer.pauseVideo(); _sgPlayer.seekTo(0, true); } catch(e) {}
+  }
+  _sgSetProgress(0);
+  _sgRenderPlayer();
+}
+
+function _sgSetProgress(sec) {
+  const fill = document.getElementById('sgProgress');
+  if (fill) fill.style.width = Math.min(100, (sec / SG_MAX) * 100) + '%';
+  const el = document.getElementById('sgElapsed');
+  if (el) el.textContent = '0:' + String(Math.floor(sec)).padStart(2, '0');
+}
+
+// ── Guessing ─────────────────────────────────────────────────
+function _sgNorm(s) {
+  return (s || '').toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/[^\p{L}\p{N}]+/gu, '');
+}
+
+function _sgMatches(q) {
+  const n = _sgNorm(q);
+  if (!n) return [];
+  const starts = [], contains = [];
+  for (const s of _sgSongs) {
+    const a = _sgNorm(s.title), b = _sgNorm(s.alt);
+    if (a.startsWith(n) || (b && b.startsWith(n))) starts.push(s);
+    else if (a.includes(n) || (b && b.includes(n))) contains.push(s);
+  }
+  return starts.concat(contains).slice(0, 6);
+}
+
+function sgOnInput() {
+  const input = document.getElementById('sgInput');
+  _sgSelected = null;
+  const exact = _sgSongs.find(s => _sgNorm(s.title) === _sgNorm(input.value));
+  if (exact) _sgSelected = exact.id;
+  _sgRenderSuggest(_sgMatches(input.value));
+  _sgRenderActions();
+}
+
+function sgOnKey(e) {
+  const list  = document.getElementById('sgSuggest');
+  const items = list ? [...list.querySelectorAll('.sg-sug')] : [];
+  let idx = items.findIndex(el => el.classList.contains('sg-sug-active'));
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    if (!items.length) return;
+    e.preventDefault();
+    idx = e.key === 'ArrowDown' ? (idx + 1) % items.length : (idx - 1 + items.length) % items.length;
+    items.forEach((el, i) => el.classList.toggle('sg-sug-active', i === idx));
+  } else if (e.key === 'Enter') {
+    e.preventDefault();
+    if (idx >= 0) sgPick(items[idx].dataset.id);
+    else if (items.length === 1) sgPick(items[0].dataset.id);
+    else if (_sgSelected) sgSubmit();
+  } else if (e.key === 'Escape') {
+    _sgRenderSuggest([]);
+  }
+}
+
+function sgPick(id) {
+  const s = _sgById[id];
+  if (!s) return;
+  _sgSelected = id;
+  const input = document.getElementById('sgInput');
+  if (input) input.value = s.title;
+  _sgRenderSuggest([]);
+  _sgRenderActions();
+}
+
+function sgSubmit() {
+  if (!_sgSelected || _sgState.done) return;
+  _sgAddGuess(_sgSelected);
+}
+
+function sgSkip() {
+  if (_sgState.done) return;
+  _sgAddGuess(null);
+}
+
+function _sgAddGuess(id) {
+  _sgStop();
+  _sgState.guesses.push(id);
+  if (id === _sgSong.id) {
+    _sgState.done = true;
+    _sgState.won  = true;
+  } else if (_sgState.guesses.length >= SG_CLIPS.length) {
+    _sgState.done = true;
+  }
+  _sgSelected = null;
+  const input = document.getElementById('sgInput');
+  if (input) input.value = '';
+  _sgPersist();
+  if (_sgState.done) _sgFinish();
+  else _sgRender();
+}
+
+function _sgFinish() {
+  _sgRecordStats();
+  _sgDestroyPlayer();
+  _sgRender();
+  _sgLightstick(_sgState.won);
+  _sgSaveScore();
+}
+
+// Lightstick reaction: green for a win, red for a miss (only if connected)
+function _sgLightstick(won) {
+  try {
+    const connected = (typeof rxChar !== 'undefined' && rxChar) ||
+                      (typeof _extraDevices !== 'undefined' && _extraDevices.some(d => d.rxChar));
+    if (!connected) return;
+    sendPacket(0x15, [won ? 0x0A : 0x01, 0x01]);
+    sendPacket(0x13, [10]);
+  } catch(e) {}
+}
+
+function _sgTries() { return _sgState.won ? _sgState.guesses.length : 0; }
+function _sgPoints() { return _sgState.won ? 7 - _sgState.guesses.length : 0; }
+
+// ── Firestore: save result + leaderboard ─────────────────────
+function _sgPlayerName(user) {
+  return (user.displayName || 'Fan').slice(0, 40);
+}
+
+async function _sgSaveScore() {
+  const user = typeof currentUser !== 'undefined' ? currentUser : null;
+  if (!user || !_sgState.done || _sgState.saved || _sgSaving) return;
+  if (_sgState.day !== _sgToday() && _sgState.day !== _sgToday() - 1) return;
+  _sgSaving = true;
+  const db    = firebase.firestore();
+  const day   = _sgState.day;
+  const sRef  = db.collection('songGameScores').doc(day + '_' + user.uid);
+  const pRef  = db.collection('songGamePlayers').doc(user.uid);
+  const tries = _sgTries(), points = _sgPoints();
+  try {
+    await db.runTransaction(async tx => {
+      const sSnap = await tx.get(sRef);
+      if (sSnap.exists) return; // already saved (other tab / device)
+      const pSnap = await tx.get(pRef);
+      const p = pSnap.exists ? pSnap.data() : { points: 0, played: 0, wins: 0, streak: 0, best: 0, lastDay: null };
+      const streak = tries > 0 ? ((p.lastDay === day - 1 && p.streak > 0) ? p.streak + 1 : 1) : 0;
+      tx.set(sRef, {
+        uid: user.uid, day, songId: _sgSong.id, tries, points,
+        guesses: _sgState.guesses.map(g => g || ''),
+        name: _sgPlayerName(user),
+        createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+      });
+      tx.set(pRef, {
+        name: _sgPlayerName(user),
+        points: (p.points || 0) + points,
+        played: (p.played || 0) + 1,
+        wins:   (p.wins || 0) + (tries > 0 ? 1 : 0),
+        streak,
+        best:   Math.max(p.best || 0, streak),
+        lastDay: day,
+        updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+      });
+    });
+    _sgState.saved = true;
+    _sgPersist();
+    _sgShowMsg(t('sg_saved'), 'ok');
+    _sgLoadBoard();
+  } catch(e) {
+    console.warn('[song-game] save failed', e);
+    _sgShowMsg(t('sg_save_err'), 'err');
+  } finally {
+    _sgSaving = false;
+  }
+}
+
+// Signed-in player who already played today on another device:
+// restore that result instead of letting them play again.
+async function _sgSyncFromServer(user) {
+  if (!user || !_sgState) return;
+  if (_sgState.done) { if (!_sgState.saved) _sgSaveScore(); return; }
+  try {
+    const snap = await firebase.firestore().collection('songGameScores').doc(_sgDay + '_' + user.uid).get();
+    if (!snap.exists || _sgState.done) return;
+    const d = snap.data();
+    _sgState = {
+      day: _sgDay,
+      guesses: (d.guesses || []).map(g => g || null),
+      done: true, won: d.tries > 0, saved: true,
+    };
+    _sgPersist();
+    _sgRecordStats();
+    _sgDestroyPlayer();
+    _sgRender();
+  } catch(e) { /* offline or rules not deployed: keep local state */ }
+}
+
+async function _sgLoadBoard() {
+  const list = document.getElementById('sgBoard');
+  if (!list) return;
+  _sgRenderBoardNote();
+  try {
+    const snap = await firebase.firestore().collection('songGamePlayers')
+      .orderBy('points', 'desc').limit(50).get();
+    const me = typeof currentUser !== 'undefined' && currentUser ? currentUser.uid : null;
+    const rows = snap.docs.map(d => ({ uid: d.id, ...d.data() }))
+      .sort((a, b) => (b.points - a.points) || (b.wins - a.wins) || (a.played - b.played));
+    if (!rows.length) { list.innerHTML = `<li class="sg-board-empty">${escapeHtml(t('sg_board_empty'))}</li>`; return; }
+    list.innerHTML = rows.map((r, i) => `
+      <li class="sg-board-row${r.uid === me ? ' sg-board-me' : ''}">
+        <span class="sg-board-rank">${i + 1}</span>
+        <span class="sg-board-name">${escapeHtml(r.name || 'Fan')}${r.uid === me ? ` <em>(${escapeHtml(t('sg_you'))})</em>` : ''}</span>
+        <span class="sg-board-pts">${r.points || 0}</span>
+        <span class="sg-board-sub">${r.wins || 0}/${r.played || 0}</span>
+      </li>`).join('');
+  } catch(e) {
+    console.warn('[song-game] leaderboard failed', e);
+    list.innerHTML = `<li class="sg-board-empty">${escapeHtml(t('sg_board_err'))}</li>`;
+  }
+}
+
+// ── Rendering ────────────────────────────────────────────────
+function _sgRender() {
+  if (!_sgState || !document.getElementById('view-game')) return;
+  const sub = document.getElementById('sgSub');
+  if (sub) sub.textContent = t('sg_sub').replace('{n}', _sgNumber(_sgDay));
+  _sgRenderGuesses();
+  _sgRenderPlayer();
+  _sgRenderActions();
+  _sgRenderResult();
+  _sgRenderStats();
+  _sgRenderBoardNote();
+}
+
+function _sgRenderGuesses() {
+  const ol = document.getElementById('sgGuesses');
+  if (!ol) return;
+  let html = '';
+  for (let i = 0; i < SG_CLIPS.length; i++) {
+    const g = _sgState.guesses[i];
+    if (i >= _sgState.guesses.length) {
+      html += `<li class="sg-guess${i === _sgState.guesses.length && !_sgState.done ? ' sg-guess-next' : ''}"></li>`;
+    } else if (g === null) {
+      html += `<li class="sg-guess sg-guess-skip">${escapeHtml(t('sg_skipped'))}</li>`;
+    } else {
+      const s = _sgById[g];
+      const ok = g === _sgSong.id;
+      html += `<li class="sg-guess ${ok ? 'sg-guess-ok' : 'sg-guess-bad'}"><span class="sg-guess-mark" aria-hidden="true">${ok ? '✓' : '✕'}</span>${escapeHtml(s ? s.title : g)}</li>`;
+    }
+  }
+  ol.innerHTML = html;
+}
+
+function _sgRenderPlayer() {
+  const area = document.getElementById('sgPlayArea');
+  if (!area) return;
+  area.hidden = _sgState.done;
+  if (_sgState.done) return;
+  const unlocked = SG_CLIPS[Math.min(_sgState.guesses.length, SG_CLIPS.length - 1)];
+  const lock = document.getElementById('sgUnlocked');
+  if (lock) lock.style.width = (unlocked / SG_MAX) * 100 + '%';
+  const marks = document.getElementById('sgMarks');
+  if (marks && !marks.childElementCount) {
+    marks.innerHTML = SG_CLIPS.slice(0, -1).map(s => `<i style="left:${(s / SG_MAX) * 100}%"></i>`).join('');
+  }
+  const btn = document.getElementById('sgPlayBtn');
+  if (btn) {
+    btn.disabled = !_sgReady;
+    btn.textContent = _sgPlaying ? '■' : '▶';
+    btn.setAttribute('aria-label', t(_sgPlaying ? 'sg_stop' : 'sg_play'));
+    btn.classList.toggle('sg-play-on', _sgPlaying);
+  }
+  const hint = document.getElementById('sgPlayHint');
+  if (hint) hint.textContent = _sgReady ? t('sg_clip_len').replace('{s}', unlocked) : t('sg_loading');
+}
+
+function _sgRenderActions() {
+  const area = document.getElementById('sgInputArea');
+  if (!area) return;
+  area.hidden = _sgState.done;
+  if (_sgState.done) return;
+  const skip = document.getElementById('sgSkipBtn');
+  const left = SG_CLIPS.length - _sgState.guesses.length;
+  if (skip) {
+    const next = SG_CLIPS[_sgState.guesses.length + 1];
+    skip.textContent = left <= 1 ? t('sg_give_up') : t('sg_skip').replace('{s}', next - SG_CLIPS[_sgState.guesses.length]);
+  }
+  const submit = document.getElementById('sgSubmitBtn');
+  if (submit) submit.disabled = !_sgSelected;
+}
+
+function _sgRenderSuggest(items) {
+  const list  = document.getElementById('sgSuggest');
+  const input = document.getElementById('sgInput');
+  if (!list) return;
+  if (!items.length) {
+    const q = input ? input.value.trim() : '';
+    list.innerHTML = q && !_sgSelected ? `<li class="sg-sug-none">${escapeHtml(t('sg_no_match'))}</li>` : '';
+    list.hidden = !list.innerHTML;
+    if (input) input.setAttribute('aria-expanded', String(!list.hidden));
+    return;
+  }
+  list.innerHTML = items.map(s => `
+    <li class="sg-sug" role="option" data-id="${escapeHtml(s.id)}" onmousedown="event.preventDefault();sgPick(this.dataset.id)">
+      <span class="sg-sug-title">${escapeHtml(s.title)}</span>
+      ${s.alt ? `<span class="sg-sug-alt">${escapeHtml(s.alt)}</span>` : ''}
+    </li>`).join('');
+  list.hidden = false;
+  if (input) input.setAttribute('aria-expanded', 'true');
+}
+
+function _sgEmojis() {
+  return Array.from({ length: SG_CLIPS.length }, (_, i) => {
+    if (i >= _sgState.guesses.length) return '⬜';
+    const g = _sgState.guesses[i];
+    return g === null ? '⬛' : g === _sgSong.id ? '🟩' : '🟥';
+  }).join('');
+}
+
+function _sgRenderResult() {
+  const box = document.getElementById('sgResult');
+  if (!box) return;
+  box.hidden = !_sgState.done;
+  if (!_sgState.done) return;
+  const s = _sgSong;
+  const head = _sgState.won
+    ? t('sg_won').replace('{n}', _sgState.guesses.length)
+    : t('sg_lost');
+  const pts = _sgPoints();
+  box.innerHTML = `
+    <p class="sg-result-head ${_sgState.won ? 'sg-win' : 'sg-loss'}">${escapeHtml(head)}</p>
+    <p class="sg-result-label">${escapeHtml(t('sg_answer'))}</p>
+    <p class="sg-result-song">${escapeHtml(s.title)}${s.alt ? ` <span>${escapeHtml(s.alt)}</span>` : ''}</p>
+    <p class="sg-result-album">${escapeHtml(s.album)}</p>
+    <p class="sg-result-emoji" aria-hidden="true">${_sgEmojis()}</p>
+    ${_sgState.won ? `<p class="sg-result-pts">${escapeHtml(t('sg_points').replace('{p}', pts))}</p>` : ''}
+    <div class="sg-result-video">
+      <iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(s.id)}?rel=0&playsinline=1"
+        title="${escapeHtml(s.title)}" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen loading="lazy"></iframe>
+    </div>
+    <div class="sg-result-actions">
+      <button class="btn btn-primary" onclick="sgShare(this)">${escapeHtml(t('sg_share'))}</button>
+    </div>
+    <p class="sg-countdown" id="sgCountdown">${escapeHtml(t('sg_next').replace('{time}', _sgTimeLeft()))}</p>`;
+}
+
+function _sgRenderStats() {
+  const el = document.getElementById('sgStats');
+  if (!el) return;
+  const st = _sgLoadStore().stats || { played: 0, wins: 0, streak: 0, best: 0 };
+  const pct = st.played ? Math.round((st.wins / st.played) * 100) : 0;
+  const cell = (v, k) => `<div class="sg-stat"><b>${v}</b><span>${escapeHtml(t(k))}</span></div>`;
+  el.innerHTML = cell(st.played, 'sg_st_played') + cell(pct, 'sg_st_winpct') + cell(st.streak, 'sg_st_streak') + cell(st.best, 'sg_st_best');
+}
+
+function _sgRenderBoardNote() {
+  const note = document.getElementById('sgBoardNote');
+  if (!note) return;
+  const user = typeof currentUser !== 'undefined' ? currentUser : null;
+  note.innerHTML = user ? '' :
+    `${escapeHtml(t('sg_board_signin'))} <button class="btn btn-ghost btn-sm" onclick="openSignInModal()">${escapeHtml(t('sg_signin'))}</button>`;
+  note.hidden = !!user;
+}
+
+function _sgShowMsg(text, kind) {
+  const el = document.getElementById('sgMsg');
+  if (!el) return;
+  el.textContent = text;
+  el.className = 'sg-msg' + (kind ? ' sg-msg-' + kind : '');
+}
+
+async function sgShare(btn) {
+  const text = `LightStickWaves · ${t('sg_title')} #${_sgNumber(_sgDay)}\n🔊${_sgEmojis()}\n${SG_SITE_URL}`;
+  try {
+    if (navigator.share && matchMedia('(pointer: coarse)').matches) {
+      await navigator.share({ text });
+      return;
+    }
+    await navigator.clipboard.writeText(text);
+    if (btn) {
+      const old = btn.textContent;
+      btn.textContent = t('sg_copied');
+      setTimeout(() => { btn.textContent = old; }, 1600);
+    }
+  } catch(e) { /* share cancelled */ }
+}

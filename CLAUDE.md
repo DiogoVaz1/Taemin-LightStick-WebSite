@@ -15,7 +15,7 @@
 - `js/themes.js` — theme system. Always update BOTH `style.css` `:root` AND `themes.js` when changing colors.
 
 ## SPA Views
-`#view-home`, `#view-controller` (BLE), `#view-studio` (editor), `#view-viewer`, `#view-lightshows`, `#view-community`, `#view-about`, `#view-help`, `#view-terms`
+`#view-home`, `#view-controller` (BLE), `#view-studio` (editor), `#view-viewer`, `#view-lightshows`, `#view-community`, `#view-about`, `#view-help`, `#view-terms`, `#view-game` (Guess the Song)
 
 ## LightShow Studio — State & Architecture
 - `playerKeyframes[]` — `{ t, effectId, duration, brightness?, animation? }`. `animation`: `undefined`=Solid, `'flicker'`, `'wave'`, `'fade-out'`, `'fade-in'`
@@ -51,6 +51,13 @@
 ## Wide screens (≥1000px)
 - Home, Community and My Lightshows use the whole content area (`max-width: none`, side padding `clamp(1.5rem, 3.5vw, 4rem)`); the Controller is capped at 1200px. About/Help/Terms (reading), Profile (form) and Tickets stay narrow on purpose. Studio and Viewer are fixed to the viewport and were not changed.
 - `.comm-page` is styled in the inline `<style>` of `app.html` (it loads after `style.css`), so overrides for it go there.
+
+## Guess the Song (`#view-game`)
+- `js/song-game.js` (logic) + `js/song-game-data.js` (`SONG_GAME_SONGS`: `[youtubeId, title, altTitle, album, daily]`). One song per day for everyone, day = `floor(Date.now()/864e5)` (UTC). Song #1 = 2026-12-05.
+- Song ids are YouTube Music art tracks ("TAEMIN - Topic") so the audio starts at 0:00. Clips 1/2/4/7/11/16 s via a hidden 1px `YT.Player` (`.sg-yt`, never `display:none`). The video is only shown after the game ends.
+- Daily order = seeded shuffle of the `daily: 1` songs per cycle. Editing the daily songs changes future days, so only change them knowingly.
+- Firestore: `songGameScores/{day}_{uid}` (create-only result) + `songGamePlayers/{uid}` (leaderboard totals), written together in one transaction. Rules live in the Firebase console, not in this repo. Players without an account keep progress in `localStorage['lsw-songgame']` and do not enter the leaderboard.
+- On finish, a connected lightstick turns green (win, 0x0A) or red (miss, 0x01).
 
 ## Design Rules
 - No animated bg orbs (removed). Static `#bgTint` radial gradient only.

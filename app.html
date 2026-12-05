@@ -358,6 +358,10 @@
       <span class="sb-icon" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><polyline points="8 21 12 17 16 21"/><line x1="12" y1="17" x2="12" y2="21"/></svg></span>
       <span class="sb-label" data-i18n="sb_lightshows">My Lightshows</span>
     </button>
+    <button class="sb-item" id="sb-game" onclick="SPA.navigate('game');closeSidebarMobile()">
+      <span class="sb-icon" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></span>
+      <span class="sb-label" data-i18n="sb_game">Guess the Song</span>
+    </button>
   </nav>
 
   <div class="sb-footer">
@@ -1575,6 +1579,69 @@
      VIEW: Lightstick Lab (test bench - compare lightsticks side by side)
      Reachable at app.html#lab; sidebar link is shown to the admin only.
      ═══════════════════════════════════════════════════════════ -->
+<div id="view-game" class="spa-view">
+  <div class="sg-page">
+    <header class="sg-head">
+      <h1 class="sg-title" data-i18n="sg_title">Guess the Song</h1>
+      <p class="sg-sub" id="sgSub"></p>
+      <p class="sg-how" data-i18n="sg_how">Listen to the start of today's TAEMIN song and guess which one it is. Each wrong answer or skip plays a longer clip. You have 6 tries.</p>
+    </header>
+
+    <div class="sg-layout">
+      <section class="sg-game card" aria-labelledby="sgSub">
+        <ol class="sg-guesses" id="sgGuesses"></ol>
+
+        <div id="sgPlayArea" class="sg-play-area">
+          <div class="sg-bar" aria-hidden="true">
+            <div class="sg-bar-unlocked" id="sgUnlocked"></div>
+            <div class="sg-bar-fill" id="sgProgress"></div>
+            <div class="sg-bar-marks" id="sgMarks"></div>
+          </div>
+          <div class="sg-bar-times"><span id="sgElapsed">0:00</span><span>0:16</span></div>
+          <div class="sg-play-row">
+            <button class="sg-play" id="sgPlayBtn" onclick="sgTogglePlay()" disabled aria-label="Play">▶</button>
+            <span class="sg-play-hint" id="sgPlayHint"></span>
+          </div>
+        </div>
+
+        <div id="sgInputArea" class="sg-input-area">
+          <div class="sg-search">
+            <input id="sgInput" class="sg-input" type="text" autocomplete="off" spellcheck="false"
+              role="combobox" aria-autocomplete="list" aria-controls="sgSuggest" aria-expanded="false"
+              data-i18n-ph="sg_search_ph" placeholder="Search for a TAEMIN song…"
+              oninput="sgOnInput()" onkeydown="sgOnKey(event)" onblur="setTimeout(()=>_sgRenderSuggest([]),150)">
+            <ul id="sgSuggest" class="sg-suggest" role="listbox" hidden></ul>
+          </div>
+          <div class="sg-actions">
+            <button class="btn btn-ghost" id="sgSkipBtn" onclick="sgSkip()">Skip</button>
+            <button class="btn btn-primary" id="sgSubmitBtn" onclick="sgSubmit()" disabled data-i18n="sg_submit">Submit</button>
+          </div>
+        </div>
+
+        <div id="sgResult" class="sg-result" hidden></div>
+        <p class="sg-msg" id="sgMsg" role="status"></p>
+
+        <div id="sgYTWrap" class="sg-yt" aria-hidden="true"><div id="sgYT"></div></div>
+      </section>
+
+      <aside class="sg-side">
+        <section class="card sg-stats-card">
+          <h2 class="sg-h" data-i18n="sg_stats_title">Your stats</h2>
+          <div class="sg-stats" id="sgStats"></div>
+          <p class="sg-tip" data-i18n="sg_tip_lightstick">Lightstick connected? It turns green when you get it right.</p>
+        </section>
+        <section class="card sg-board-card">
+          <h2 class="sg-h" data-i18n="sg_board_title">Leaderboard</h2>
+          <p class="sg-board-note" id="sgBoardNote" hidden></p>
+          <div class="sg-board-headrow"><span>#</span><span data-i18n="sg_col_player">Player</span><span data-i18n="sg_col_points">Points</span><span data-i18n="sg_col_wins">Wins</span></div>
+          <ol class="sg-board" id="sgBoard"></ol>
+          <p class="sg-tip" data-i18n="sg_points_rule">6 points for the first try, down to 1 for the sixth.</p>
+        </section>
+      </aside>
+    </div>
+  </div>
+</div>
+
 <div id="view-lab" class="spa-view">
   <div class="lab-page">
 
@@ -1836,6 +1903,8 @@
 <script src="js/admin.js"></script>
 <script src="js/tickets.js"></script>
 <script src="js/lab.js"></script>
+<script src="js/song-game-data.js"></script>
+<script src="js/song-game.js"></script>
 
 <!-- YouTube IFrame API (loaded once; both viewer and player use it) -->
 <script src="https://www.youtube.com/iframe_api"></script>
