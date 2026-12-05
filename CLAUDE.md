@@ -86,6 +86,11 @@
 - Duplicate helpers: `fmtTime` (viewer.js), `_escapeHtml` (viewer.js), `_escHtml` (auth.js), `_esc` (admin.js), `colorStrip` (my-lightshows.js), `_commExtractId` (community.js), `_pvExtractId`/`_pvEsc` (index-preview.js), `_extractVideoId` (create-show-modal.js), `extractVid` (viewer.js), `_tEsc` (tickets.js) — all removed. Use globals from app-router.js.
 - `_renderNavbarAuth` (auth.js, the nav of the old standalone pages) — gone.
 
+## Checks, agents and review
+- `node tools/check.js` — automatic checks (syntax, EN/PT/KO key parity, missing keys, native popups, untranslated colour names, removed helpers, CRLF). Exit code 1 = must fix. Only add checks that have no false positives.
+- `.claude/agents/security-reviewer.md` and `.claude/agents/mobile-ux-reviewer.md` — read-only reviewers of the branch diff. `/revisao` (`.claude/skills/revisao/SKILL.md`) runs the script + both agents before a merge to main.
+- `.vercelignore` keeps `*.md`, `.claude/`, `.wolf/` and `tools/` off the public site. Anything internal added later must be covered there too.
+
 ## After Every Change — Mandatory
 1. **Mobile**: layout works ≤600px. Touch targets ≥44px. No right-click-only flows.
 2. **Translations**: new visible text → `data-i18n` attr + key in EN + PT + KO in `js/i18n.js`.
