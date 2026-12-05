@@ -137,7 +137,7 @@ function buildPreviewCard(tl, idx) {
     else location.href = `app.html?tl=${tl.id}#viewer`;
   });
 
-  const videoId   = _pvExtractId(tl.videoUrl || '');
+  const videoId   = extractVideoId(tl.videoUrl || '');
   const updatedAt = tl.updatedAt?.toDate?.() ?? new Date();
   const timeAgo   = _pvTimeAgo(updatedAt);
   const kfCount   = tl.keyframes?.length ?? 0;
@@ -158,7 +158,7 @@ function buildPreviewCard(tl, idx) {
   const body = document.createElement('div');
   body.className = 'ls-card-body';
   body.innerHTML = `
-    <div class="ls-card-title">${_pvEsc(tl.title || t('card_no_title'))}</div>
+    <div class="ls-card-title">${escapeHtml(tl.title || t('card_no_title'))}</div>
     <div class="ls-card-meta">${kfCount} ${t('card_segments')} · ${bpmText} · ${timeAgo}</div>`;
   card.appendChild(body);
 
@@ -214,22 +214,6 @@ function _pvColorStrip(keyframes, height) {
   return strip;
 }
 
-// Extrai ID de vídeo YouTube de um URL
-function _pvExtractId(url) {
-  if (!url) return null;
-  try {
-    const u = new URL(url);
-    if (u.hostname.includes('youtu.be')) return u.pathname.slice(1);
-    if (u.searchParams.has('v'))         return u.searchParams.get('v');
-  } catch {}
-  const m = url.match(/[?&]v=([^&]+)/);
-  return m ? m[1] : null;
-}
-
-// Escapa HTML para segurança
-function _pvEsc(s) {
-  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-}
 
 // Formata data relativa ("2 min atrás", "3h atrás", etc.)
 function _pvTimeAgo(date) {

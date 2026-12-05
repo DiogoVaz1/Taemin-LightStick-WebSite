@@ -122,7 +122,7 @@ function buildCommCard(post) {
   card.addEventListener('click', () => SPA.navigate('viewer', { post: post.id }));
 
   // Thumbnail do YouTube
-  const videoId = _commExtractId(post.videoUrl || '');
+  const videoId = extractVideoId(post.videoUrl || '');
   if (videoId) {
     const thumb = document.createElement('div');
     thumb.className = 'ls-card-thumb';
@@ -209,15 +209,19 @@ async function toggleCommLike(postId, btn) {
       .collection('communityLikes').doc(postId);
     const postRef = firebase.firestore().collection('community').doc(postId);
 
+    // Like e contador no mesmo batch: as regras só aceitam +1/-1 junto com
+    // o like (assim ninguém consegue inflacionar os likes)
+    const batch = firebase.firestore().batch();
     if (liked) {
       // Era liked → unlike
-      await likeRef.delete();
-      await postRef.update({ likesCount: firebase.firestore.FieldValue.increment(-1) });
+      batch.delete(likeRef);
+      batch.update(postRef, { likesCount: firebase.firestore.FieldValue.increment(-1) });
     } else {
       // Não era liked → like
-      await likeRef.set({ likedAt: firebase.firestore.FieldValue.serverTimestamp() });
-      await postRef.update({ likesCount: firebase.firestore.FieldValue.increment(1) });
+      batch.set(likeRef, { likedAt: firebase.firestore.FieldValue.serverTimestamp() });
+      batch.update(postRef, { likesCount: firebase.firestore.FieldValue.increment(1) });
     }
+    await batch.commit();
 
     // Actualiza o cache em memória
     const p = _commPosts.find(x => x.id === postId);
@@ -382,7 +386,7 @@ function buildCommHomeCard(post) {
   // Clicar → viewer (modo comunidade)
   card.addEventListener('click', () => SPA.navigate('viewer', { post: post.id }));
 
-  const videoId = _commExtractId(post.videoUrl || '');
+  const videoId = extractVideoId(post.videoUrl || '');
   if (videoId) {
     const thumb = document.createElement('div');
     thumb.className = 'ls-card-thumb';
@@ -426,16 +430,6 @@ function buildCommHomeCard(post) {
 // ── Utilitários privados ───────────────────────────────────────
 
 // Extrai ID de vídeo YouTube de um URL
-function _commExtractId(url) {
-  if (!url) return null;
-  try {
-    const u = new URL(url);
-    if (u.hostname.includes('youtu.be')) return u.pathname.slice(1);
-    if (u.searchParams.has('v'))         return u.searchParams.get('v');
-  } catch {}
-  return (url.match(/[?&]v=([^&]+)/) || [])[1] || null;
-}
-
 // Formata segundos como "M:SS"
 function _commFmtTime(s) {
   const m   = Math.floor(s / 60);

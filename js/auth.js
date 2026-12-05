@@ -240,10 +240,9 @@ async function signOutUser() {
   await firebase.auth().signOut();
 }
 
-// ── Sidebar / Navbar auth rendering ───────────────────────────
+// ── Sidebar auth rendering ────────────────────────────────────
 function renderNavAuth(user) {
   _renderSidebarAuth(user);   // SPA sidebar (app.html)
-  _renderNavbarAuth(user);    // standalone nav (viewer.html, etc.)
 }
 
 // Sidebar footer: avatar + username + sign out / sign in
@@ -260,10 +259,10 @@ function _renderSidebarAuth(user) {
       <div class="sb-user-row" onclick="SPA.navigate('profile');closeSidebarMobile()"
            style="cursor:pointer" title="${escapeHtml(name)}">
         ${photo
-          ? `<img src="${photo}" alt="${name}" style="width:28px;height:28px;border-radius:50%;object-fit:cover;flex-shrink:0"
-                  onerror="this.outerHTML='<div class=nav-avatar-placeholder style=width:28px;height:28px;min-width:28px;font-size:0.78rem>${initial}</div>'">`
-          : `<div class="nav-avatar-placeholder" style="width:28px;height:28px;min-width:28px;font-size:0.78rem">${initial}</div>`
-        }
+          ? `<img src="${escapeHtml(photo)}" alt="" style="width:28px;height:28px;border-radius:50%;object-fit:cover;flex-shrink:0"
+                  onerror="this.nextElementSibling.style.display='';this.remove()">`
+          : ''}
+        <div class="nav-avatar-placeholder" style="width:28px;height:28px;min-width:28px;font-size:0.78rem${photo ? ';display:none' : ''}">${escapeHtml(initial)}</div>
         <span class="sb-user-name">${escapeHtml(name)}</span>
         <button class="sb-signout-btn" onclick="event.stopPropagation();signOutUser()" title="${t('sign_out')}">⇥</button>
       </div>`;
@@ -275,28 +274,5 @@ function _renderSidebarAuth(user) {
       </button>`;
   }
 }
-
-// Top navbar (viewer.html standalone)
-function _renderNavbarAuth(user) {
-  const el = document.getElementById('navAuthArea');
-  if (!el) return;
-  if (user) {
-    el.innerHTML = `
-      <div class="nav-user-info">
-        ${user.photoURL
-          ? `<img class="nav-avatar" src="${user.photoURL}" alt="${user.displayName || ''}">`
-          : `<div class="nav-avatar-placeholder">${(user.displayName || user.email || '?')[0].toUpperCase()}</div>`
-        }
-        <span class="nav-username">${user.displayName?.split(' ')[0] || user.email?.split('@')[0] || 'User'}</span>
-        <button class="btn btn-ghost nav-signout-btn" onclick="signOutUser()">${t('sign_out')}</button>
-      </div>`;
-  } else {
-    el.innerHTML = `
-      <button class="btn btn-ghost nav-signin-btn" onclick="openSignInModal()">
-        <span style="font-size:1rem;vertical-align:middle;margin-right:4px">🔐</span>${t('sign_in').replace('🔐 ','')}
-      </button>`;
-  }
-}
-
 
 document.addEventListener('DOMContentLoaded', setupAuth);

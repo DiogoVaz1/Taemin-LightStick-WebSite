@@ -34,6 +34,11 @@
 - `escapeHtml(s)` — XSS-safe HTML escaping. Single canonical copy in `app-router.js`. Do NOT re-implement as `_esc`, `_escHtml`, etc.
 - `formatTime(s, decimal=false)` — "M:SS" format. In `player.js`. Pass `decimal=true` for "M:SS.S" (studio time display only).
 
+## Security (other users' data)
+- Everything written by users (titles, names, messages, URLs, ticket fields) goes through `escapeHtml` before `innerHTML`. Ids placed inside `onclick="fn('id')"` must be validated first (entity escaping does not protect JS inside an attribute): tickets are filtered with `_ticketSafe` and the type with `_ticketType` (admin.js). `extractVideoId` only returns a valid 11-char id, so never build a thumbnail/embed from anything else.
+- Firestore rules live in the Firebase console (not in the repo, Vercel would serve the file). Main points: `users/{uid}/**` owner only; tickets (`feedback`) are public, so the author's email is in `ticketContacts/{ticketId}` (admin + author only), written in the same batch as the ticket; messages enforce `isAdmin == (sender is admin)`; `likesCount` only moves ±1 in the same batch as the user's `communityLikes` doc (so like/unlike code must use a batch). Any new field on a validated doc must also be added to its `keys().hasOnly([...])` rule.
+- `viewer.html`, `player.html`, `my-lightshows.html`, `controller.html`, `community.html` and `index.html` are only redirects to `app.html` (keep `location.search` so old `?tl=`/`?post=` links work). Do not put code back in them.
+
 ## db.js Rules
 - `applyTimeline(tl)` and `importKf()` must map keyframes as `{ ...k, duration: k.duration ?? 2 }` — never pick only `{ t, effectId, duration }` or `animation`/`brightness` is lost.
 - `saveCurrentTimeline()` serializes `playerKeyframes` directly AND syncs community post if `window._activeCommunityPostId` is set (show is public).
@@ -58,7 +63,7 @@
 - The YouTube iframe publishes the song title to the OS media controls. The page hides it with its own media session plus a quiet looping tone (`_sgSilence`, ~-54 dB) that plays from the click, is restarted every second and right after YouTube is unmuted, and plays 0.6 s after the clip stops. YouTube starts 1 s early and muted (`SG_PREROLL`) so the moment its audio becomes audible is known. Remaining gap: Firefox can still show the title for ~30 ms at the unmute. Firefox/Zen shows the most recently *audible* frame, Chromium the top frame that plays. Do not remove this without testing the Windows media overlay.
 - Daily order = seeded shuffle of the `daily: 1` songs per cycle. Editing the daily songs changes future days, so only change them knowingly.
 - Firestore: `songGameScores/{day}_{uid}` (create-only result) + `songGamePlayers/{uid}` (leaderboard totals), written together in one transaction. Rules live in the Firebase console, not in this repo. Players without an account keep progress in `localStorage['lsw-songgame']` and do not enter the leaderboard.
-- Account deletion is self-service and runs in the browser (Spark plan, no Cloud Functions): Profile → Delete account → reauth with password → `_deleteMyData(uid)` in js/profile.js deletes likes (and decrements counts), community posts, tickets + messages (messages first), `songGamePlayers` then `songGameScores`, timelines and `users/{uid}`, then `user.delete()`. The Firestore rules (console) allow owners to delete exactly these. **Any new per-user data must be added to `_deleteMyData` and to the rules.**
+- Account deletion is self-service and runs in the browser (Spark plan, no Cloud Functions): Profile → Delete account → reauth with password → `_deleteMyData(uid)` in js/profile.js deletes likes (and decrements counts, same batch), community posts, tickets + messages (messages first) + `ticketContacts`, `songGamePlayers` then `songGameScores`, timelines and `users/{uid}`, then `user.delete()`. The Firestore rules (console) allow owners to delete exactly these. **Any new per-user data must be added to `_deleteMyData` and to the rules.**
 - On finish, a connected lightstick turns green (win, 0x0A) or red (miss, 0x01).
 
 ## Design Rules
@@ -73,7 +78,8 @@
 - `ctx-fade-items` menu section in app.html — gone.
 - `fadePickerOverlay` in app.html — gone.
 - Second timeline zone (`.player-fade-band`) — gone.
-- Duplicate helpers: `fmtTime` (viewer.js), `_escapeHtml` (viewer.js), `_escHtml` (auth.js), `_esc` (admin.js), `colorStrip` (my-lightshows.js) — all removed. Use globals from app-router.js.
+- Duplicate helpers: `fmtTime` (viewer.js), `_escapeHtml` (viewer.js), `_escHtml` (auth.js), `_esc` (admin.js), `colorStrip` (my-lightshows.js), `_commExtractId` (community.js), `_pvExtractId`/`_pvEsc` (index-preview.js), `_extractVideoId` (create-show-modal.js), `extractVid` (viewer.js), `_tEsc` (tickets.js) — all removed. Use globals from app-router.js.
+- `_renderNavbarAuth` (auth.js, the nav of the old standalone pages) — gone.
 
 ## After Every Change — Mandatory
 1. **Mobile**: layout works ≤600px. Touch targets ≥44px. No right-click-only flows.

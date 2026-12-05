@@ -64,9 +64,9 @@ function _renderProfileAvatar(user) {
   const photo   = window._userPhoto || user.photoURL || null;
   const initial = (user.displayName || user.email || '?')[0].toUpperCase();
   if (photo) {
-    el.innerHTML = `<img src="${photo}" alt="avatar"
-                        style="width:100%;height:100%;object-fit:cover;border-radius:50%"
-                        onerror="this.parentElement.textContent='${initial}'">`;
+    el.innerHTML = `<img src="${escapeHtml(photo)}" alt="avatar"
+                        style="width:100%;height:100%;object-fit:cover;border-radius:50%">`;
+    el.firstElementChild.onerror = () => { el.textContent = initial; };
   } else {
     el.textContent = initial;
   }
@@ -213,23 +213,27 @@ async function _deleteMyData(uid) {
   const del = refs => Promise.all(refs.map(r => r.delete()));
   const userRef = db.collection('users').doc(uid);
 
-  // Likes dados a posts de outras pessoas (o post pode já não existir)
+  // Likes dados a posts: o like e o -1 vão juntos (regras). Se o post já
+  // não existir o batch falha e apaga-se só o like.
   const likes = await userRef.collection('communityLikes').get();
   for (const l of likes.docs) {
-    await db.collection('community').doc(l.id)
-      .update({ likesCount: firebase.firestore.FieldValue.increment(-1) }).catch(() => {});
-    await l.ref.delete();
+    const batch = db.batch();
+    batch.delete(l.ref);
+    batch.update(db.collection('community').doc(l.id), { likesCount: firebase.firestore.FieldValue.increment(-1) });
+    await batch.commit().catch(() => l.ref.delete());
   }
 
   // Publicações na comunidade
   const posts = await db.collection('community').where('uid', '==', uid).get();
   await del(posts.docs.map(d => d.ref));
 
-  // Tickets: primeiro as mensagens (a regra lê o ticket para saber o autor)
+  // Tickets: primeiro as mensagens (a regra lê o ticket para saber o autor),
+  // depois o email privado (ticketContacts) e o ticket
   const tickets = await db.collection('feedback').where('userUid', '==', uid).get();
   for (const tk of tickets.docs) {
     const msgs = await tk.ref.collection('messages').get();
     await del(msgs.docs.map(d => d.ref));
+    await db.collection('ticketContacts').doc(tk.id).delete().catch(() => {});
     await tk.ref.delete();
   }
 

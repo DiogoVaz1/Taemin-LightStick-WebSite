@@ -1125,7 +1125,7 @@
       </div>
       <div class="feedback-field">
         <label for="fbMessage"><span data-i18n="fb_msg_lbl">MESSAGE</span> <span class="feedback-required">*</span></label>
-        <textarea id="fbMessage" rows="5" data-i18n-ph="fb_msg_ph" placeholder="Describe the bug or your feedback…"></textarea>
+        <textarea id="fbMessage" rows="5" maxlength="5000" data-i18n-ph="fb_msg_ph" placeholder="Describe the bug or your feedback…"></textarea>
       </div>
       <div class="feedback-actions">
         <button class="btn btn-ghost" onclick="closeFeedbackModal()" data-i18n="fb_cancel">Cancel</button>
@@ -1838,25 +1838,25 @@
     <div class="tickets-header">
       <div class="tickets-title-row">
         <span class="tickets-icon" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span>
-        <h1 class="tickets-title">Tickets &amp; Feedback</h1>
+        <h1 class="tickets-title" data-i18n="tickets_title">Tickets &amp; Feedback</h1>
         <button class="btn btn-primary btn-sm tickets-new-btn" onclick="openFeedbackModal()">+ <span data-i18n="tickets_new">New ticket</span></button>
       </div>
-      <p class="tickets-subtitle">Community reports and suggestions. Logged-in users can delete their own tickets.</p>
+      <p class="tickets-subtitle" data-i18n="tickets_sub">Community reports and suggestions. Signed-in users can delete their own tickets.</p>
     </div>
 
     <div class="tickets-filters">
-      <button class="tickets-filter-btn active" data-filter="all"        onclick="ticketsSetFilter('all')">All</button>
-      <button class="tickets-filter-btn"         data-filter="open"       onclick="ticketsSetFilter('open')">Open</button>
-      <button class="tickets-filter-btn"         data-filter="resolved"   onclick="ticketsSetFilter('resolved')">Resolved</button>
+      <button class="tickets-filter-btn active" data-filter="all"        onclick="ticketsSetFilter('all')" data-i18n="tk_all">All</button>
+      <button class="tickets-filter-btn"         data-filter="open"       onclick="ticketsSetFilter('open')" data-i18n="tk_open">Open</button>
+      <button class="tickets-filter-btn"         data-filter="resolved"   onclick="ticketsSetFilter('resolved')" data-i18n="tk_resolved">Resolved</button>
       <span class="tickets-filter-sep"></span>
-      <button class="tickets-filter-btn"         data-filter="bug"        onclick="ticketsSetFilter('bug')">Bug</button>
-      <button class="tickets-filter-btn"         data-filter="feedback"   onclick="ticketsSetFilter('feedback')">Feedback</button>
-      <button class="tickets-filter-btn"         data-filter="suggestion" onclick="ticketsSetFilter('suggestion')">Suggestion</button>
-      <button class="tickets-filter-btn"         data-filter="other"      onclick="ticketsSetFilter('other')">Other</button>
+      <button class="tickets-filter-btn"         data-filter="bug"        onclick="ticketsSetFilter('bug')" data-i18n="tk_bug">Bug</button>
+      <button class="tickets-filter-btn"         data-filter="feedback"   onclick="ticketsSetFilter('feedback')" data-i18n="tk_feedback">Feedback</button>
+      <button class="tickets-filter-btn"         data-filter="suggestion" onclick="ticketsSetFilter('suggestion')" data-i18n="tk_suggestion">Suggestion</button>
+      <button class="tickets-filter-btn"         data-filter="other"      onclick="ticketsSetFilter('other')" data-i18n="tk_other">Other</button>
     </div>
 
     <div id="ticketsList" class="tickets-list">
-      <div class="tickets-loading">Loading…</div>
+      <div class="tickets-loading" data-i18n="tk_loading">Loading…</div>
     </div>
 
   </div>

@@ -1,5 +1,11 @@
 // ============================================================
 // admin.js - Feedback Inbox (admin only)
+//
+// SECURITY: tickets are written by users, so everything is escaped,
+// the type goes through _ticketType() and tickets with a strange id are
+// skipped (_ticketSafe) - ids are placed inside onclick="...('id')".
+// The author's email is NOT in the public ticket: it lives in
+// ticketContacts/{ticketId}, readable only by the admin and the author.
 // ============================================================
 
 const ADMIN_EMAIL = 'diogovazz@protonmail.com';
@@ -19,6 +25,12 @@ let _adminBadgeUnsub   = null;
 function isAdmin(user) {
   return user && user.email === ADMIN_EMAIL;
 }
+
+// ── Ticket safety helpers (shared with tickets.js) ────────────
+const TICKET_TYPES = ['bug', 'feedback', 'suggestion', 'other'];
+// Firestore auto-ids are 20 letters/digits; anything else is skipped
+function _ticketSafe(t) { return !!t && /^[A-Za-z0-9]{1,40}$/.test(t.id); }
+function _ticketType(type) { return TICKET_TYPES.includes(type) ? type : 'other'; }
 
 // ── Called when view-admin becomes active ─────────────────────
 function initAdmin(user) {
@@ -46,7 +58,7 @@ function _adminSubscribe() {
     .collection('feedback')
     .orderBy('createdAt', 'desc')
     .onSnapshot(snap => {
-      _adminTickets = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      _adminTickets = snap.docs.map(d => ({ id: d.id, ...d.data() })).filter(_ticketSafe);
       _adminRenderList();
       _adminUpdateCounts();
     }, err => {
@@ -73,7 +85,7 @@ function _adminFiltered() {
     if (_adminFilter === 'all')      return true;
     if (_adminFilter === 'open')     return t.status !== 'resolved';
     if (_adminFilter === 'resolved') return t.status === 'resolved';
-    return t.type === _adminFilter;
+    return _ticketType(t.type) === _adminFilter;
   });
 }
 
@@ -83,22 +95,29 @@ function _adminRenderList() {
   if (!el) return;
   const tickets = _adminFiltered();
 
+  // Old tickets kept the author's email in the public document
+  const legacy = _adminTickets.filter(t => t.email).length;
+  const notice = legacy
+    ? `<div class="admin-migrate">${legacy} ticket(s) still have the email in the public ticket.
+         <button class="btn btn-sm btn-primary" onclick="adminMoveEmails()">Move emails to private</button></div>`
+    : '';
+
   if (!tickets.length) {
-    el.innerHTML = '<div class="admin-empty">No tickets here.</div>';
+    el.innerHTML = notice + '<div class="admin-empty">No tickets here.</div>';
     return;
   }
 
-  el.innerHTML = tickets.map(t => {
+  el.innerHTML = notice + tickets.map(t => {
     const date = t.createdAt ? _adminFmtDate(t.createdAt.toDate()) : '-';
     const isSelected = t.id === _adminSelected;
     return `
       <div class="admin-ticket-row ${isSelected ? 'selected' : ''} ${t.status === 'resolved' ? 'resolved' : ''}"
            onclick="adminSelectTicket('${t.id}')">
         <div class="admin-ticket-top">
-          <span class="admin-tag admin-tag-${t.type}">${_adminTypeLabel(t.type)}</span>
+          <span class="admin-tag admin-tag-${_ticketType(t.type)}">${_adminTypeLabel(t.type)}</span>
           ${t.status === 'resolved' ? '<span class="admin-resolved-badge">Resolved</span>' : ''}
           ${_newReplyBadgeHTML(t)}
-          <span class="admin-ticket-date">${date}</span>
+          <span class="admin-ticket-date">${escapeHtml(date)}</span>
         </div>
         <div class="admin-ticket-name">${escapeHtml(t.name || 'Anonymous')}</div>
         <div class="admin-ticket-preview">${escapeHtml((t.message || '').slice(0, 90))}${(t.message || '').length > 90 ? '…' : ''}</div>
@@ -115,6 +134,7 @@ function adminSelectTicket(id) {
   _adminRenderList(); // update selected state + clear badge
   _adminRenderDetail(t);
   _adminSubscribeMessages(id);
+  _adminLoadContact(id);
 
   // On mobile: show detail panel
   document.getElementById('adminDetail').classList.add('admin-detail-open');
@@ -148,14 +168,14 @@ function _adminRenderDetail(t) {
     </div>
     <div class="admin-detail-body">
       <div class="admin-detail-meta">
-        <span class="admin-tag admin-tag-${t.type}">${_adminTypeLabel(t.type)}</span>
+        <span class="admin-tag admin-tag-${_ticketType(t.type)}">${_adminTypeLabel(t.type)}</span>
         ${t.status === 'resolved' ? '<span class="admin-resolved-badge">Resolved</span>' : ''}
-        <span class="admin-detail-date">${date}</span>
+        <span class="admin-detail-date">${escapeHtml(date)}</span>
       </div>
       <div class="admin-detail-from">
         <strong>${escapeHtml(t.name || 'Anonymous')}</strong>
-        ${t.email ? `<a href="mailto:${escapeHtml(t.email)}" class="admin-email-link">${escapeHtml(t.email)}</a>` : ''}
-        ${t.userUid ? `<span class="admin-uid">UID: ${t.userUid}</span>` : ''}
+        <span id="adminContactEmail">${t.email ? _adminEmailLink(t.email) : ''}</span>
+        ${t.userUid ? `<span class="admin-uid">UID: ${escapeHtml(t.userUid)}</span>` : ''}
       </div>
       <div class="admin-detail-message">${escapeHtml(t.message || '').replace(/\n/g, '<br>')}</div>
 
@@ -171,6 +191,42 @@ function _adminRenderDetail(t) {
     </div>`;
 
   _adminRenderThread();
+}
+
+function _adminEmailLink(email) {
+  const e = escapeHtml(email);
+  return `<a href="mailto:${e}" class="admin-email-link">${e}</a>`;
+}
+
+// Email of the ticket author (private doc, admin + author only)
+async function _adminLoadContact(id) {
+  try {
+    const snap = await firebase.firestore().collection('ticketContacts').doc(id).get();
+    const el = document.getElementById('adminContactEmail');
+    if (el && snap.exists && snap.data().email && _adminSelected === id) el.innerHTML = _adminEmailLink(snap.data().email);
+  } catch (e) { console.warn('[Admin contact]', e); }
+}
+
+// One-time clean-up: move the email out of old public tickets
+async function adminMoveEmails() {
+  const legacy = _adminTickets.filter(t => t.email);
+  if (!legacy.length || !confirm(`Move the email of ${legacy.length} ticket(s) to private storage?`)) return;
+  const db = firebase.firestore();
+  try {
+    for (const t of legacy) {
+      const batch = db.batch();
+      batch.set(db.collection('ticketContacts').doc(t.id), {
+        email: String(t.email), userUid: t.userUid || '',
+        createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+      });
+      batch.update(db.collection('feedback').doc(t.id), { email: firebase.firestore.FieldValue.delete() });
+      await batch.commit();
+    }
+    alert('Done. The emails are no longer in the public tickets.');
+  } catch (e) {
+    console.error('[Admin move emails]', e);
+    alert('Failed: ' + e.message + ' (are the new Firestore rules published?)');
+  }
 }
 
 // ── Conversation (chat) ───────────────────────────────────────
@@ -217,7 +273,7 @@ async function adminSendReply(id) {
   if (!currentUser) return;
   const input = document.getElementById('adminReplyInput');
   if (!input) return;
-  const text = input.value.trim();
+  const text = input.value.trim().slice(0, 5000);
   if (!text) return;
   input.disabled = true;
   try {
@@ -225,7 +281,7 @@ async function adminSendReply(id) {
       .collection('feedback').doc(id).collection('messages').add({
         text,
         senderUid:  currentUser.uid,
-        senderName: window._userName || currentUser.displayName || 'Support',
+        senderName: String(window._userName || currentUser.displayName || 'Support').slice(0, 60),
         isAdmin:    true,
         createdAt:  firebase.firestore.FieldValue.serverTimestamp(),
       });
@@ -246,9 +302,9 @@ async function adminSendReply(id) {
 
 // Shared chat bubble renderer (used by admin + tickets views)
 function _chatMsgHTML(m) {
-  const who  = m.isAdmin ? 'chat-msg-admin' : 'chat-msg-user';
+  const who  = m.isAdmin === true ? 'chat-msg-admin' : 'chat-msg-user';
   const name = escapeHtml(m.senderName || (m.isAdmin ? 'Support' : 'User'));
-  const when = m.createdAt ? _adminFmtDate(m.createdAt.toDate()) : 'now';
+  const when = escapeHtml(m.createdAt ? formatTimeAgo(m.createdAt.toDate()) : t('time_just_now'));
   const body = escapeHtml(m.text || '').replace(/\n/g, '<br>');
   return `
     <div class="chat-msg ${who}">
@@ -273,9 +329,20 @@ async function adminReopen(id) {
   await firebase.firestore().collection('feedback').doc(id).update({ status: 'open' });
 }
 
+// Deletes the ticket, its conversation and the private contact
 async function adminDelete(id) {
   if (!confirm('Delete this ticket permanently?')) return;
-  await firebase.firestore().collection('feedback').doc(id).delete();
+  const db  = firebase.firestore();
+  const ref = db.collection('feedback').doc(id);
+  try {
+    const msgs = await ref.collection('messages').get();
+    await Promise.all(msgs.docs.map(d => d.ref.delete()));
+    await db.collection('ticketContacts').doc(id).delete().catch(() => {});
+    await ref.delete();
+  } catch (e) {
+    console.error('[Admin delete]', e);
+    alert('Failed to delete: ' + e.message);
+  }
   adminCloseDetail();
 }
 
@@ -294,7 +361,7 @@ function _adminUpdateCounts() {
 
 // ── Helpers ───────────────────────────────────────────────────
 function _adminTypeLabel(type) {
-  return { bug: 'Bug', feedback: 'Feedback', suggestion: 'Suggestion', other: 'Other' }[type] || type;
+  return { bug: 'Bug', feedback: 'Feedback', suggestion: 'Suggestion', other: 'Other' }[_ticketType(type)];
 }
 
 function _adminFmtDate(d) {
@@ -362,8 +429,8 @@ function _ticketHasNewReply(t) {
   return _msgMillis(t.lastMsgAt) > _ticketSeenAt(t.id);
 }
 
-function _newReplyBadgeHTML(t) {
-  return _ticketHasNewReply(t) ? '<span class="new-reply-badge">New reply</span>' : '';
+function _newReplyBadgeHTML(tk) {
+  return _ticketHasNewReply(tk) ? `<span class="new-reply-badge">${escapeHtml(t('tk_new_reply'))}</span>` : '';
 }
 
 // ── Show/hide admin sidebar link ──────────────────────────────
