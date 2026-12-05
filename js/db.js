@@ -314,7 +314,7 @@ async function renderTimelinesModal() {
       const info = document.createElement('div');
       info.className = 'tl-row-info';
       info.innerHTML =
-        `<div class="tl-row-title">${escapeHtml(tl.title)}${isActive ? ' <span class="tl-active-badge">' + t('tl_current') + '</span>' : ''}</div>` +
+        `<div class="tl-row-title">${escapeHtml(tl.title || t('card_no_title'))}${isActive ? ' <span class="tl-active-badge">' + t('tl_current') + '</span>' : ''}</div>` +
         `<div class="tl-row-meta">${tl.keyframes?.length ?? 0} ${t('card_segments')} · ${tl.bpm ? Math.round(tl.bpm) + ' BPM' : t('card_no_bpm')} · ${timeAgo}</div>` +
         (tl.videoUrl ? `<div class="tl-row-url">${escapeHtml(tl.videoUrl.slice(0, 60))}${tl.videoUrl.length > 60 ? '…' : ''}</div>` : '');
 
