@@ -38,9 +38,10 @@
 <!-- Vercel Speed Insights -->
 <script defer src="/_vercel/speed-insights/script.js"></script>
 <style>
-/* SPA: each view fills the page when visible; JS controls display */
-/* width:100% needed because body is a flex column with align-items:center */
-.spa-view { display: none; min-height: calc(100vh - 56px); width: 100%; }
+/* SPA: JS controls display. No min-height here: #mainContent is a flex column
+   that fills the screen and .site-footer (margin-top:auto) sits at the bottom,
+   so short pages show the footer without scrolling. */
+.spa-view { display: none; width: 100%; }
 
 /* Shared player bar in controller: styled as a card */
 #view-controller #sharedPlayerBar { width: 100%; }

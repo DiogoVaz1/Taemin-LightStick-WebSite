@@ -59,6 +59,7 @@ body {
   color: var(--text);
   font-family: 'Space Grotesk', system-ui, sans-serif;
   min-height: 100vh;
+  min-height: 100dvh; /* mobile: visible height, without the hidden address bar */
   display: flex;
   flex-direction: row;
   align-items: stretch;
@@ -3052,6 +3053,10 @@ body.sb-collapsed #mainWrapper { margin-left: 56px; }
   border-color: #ff5e5b;
   background: rgba(255,94,91,0.08);
   text-decoration: none;
+}
+/* Mobile: keep the footer text clear of the floating Bluetooth button (#bleFab, 58px, 24px from the bottom) */
+@media (max-width: 600px) {
+  .site-footer { padding-bottom: calc(58px + 24px + 0.75rem); }
 }
 
 
