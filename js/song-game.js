@@ -24,6 +24,7 @@
 
 const SG_CLIPS      = [1, 2, 4, 7, 11, 16];          // seconds unlocked per try
 const SG_MAX        = SG_CLIPS[SG_CLIPS.length - 1];
+const SG_PREROLL    = 1;   // s played muted before the clip (hides the title, see _sgMediaStart)
 const SG_START_DAY  = Math.floor(Date.UTC(2026, 11, 5) / 864e5); // song #1
 const SG_STORE_KEY  = 'lsw-songgame';
 const SG_SITE_URL   = 'https://lightstickwaves.com/app.html#game';
@@ -40,6 +41,7 @@ let _sgReady    = false;
 let _sgPlaying  = false;
 let _sgLimit    = 0;      // seconds to play this time
 let _sgStart    = null;   // where today's clip starts in the song (s), null until the duration is known
+let _sgPreroll  = false;  // playing muted, before the clip start
 let _sgRAF      = null;
 let _sgTimer    = null;   // countdown interval
 let _sgSaving   = false;
@@ -174,7 +176,7 @@ function _sgEnsurePlayer() {
       onStateChange: e => {
         if (e.data === YT.PlayerState.PLAYING && _sgPlaying) {
           // Duration was unknown when Play was pressed: jump to today's start now
-          if (_sgStart === null && _sgClipStart() !== null) _sgPlayer.seekTo(_sgStart, true);
+          if (_sgStart === null && _sgClipStart() !== null) _sgPlayer.seekTo(_sgPrerollAt(), true);
           _sgMediaReclaim();
           if (!_sgRAF) _sgLoop();
         }
@@ -199,8 +201,12 @@ function sgTogglePlay() {
   if (!_sgPlayer || !_sgReady || _sgState.done) return;
   _sgLimit   = SG_CLIPS[Math.min(_sgState.guesses.length, SG_CLIPS.length - 1)];
   _sgPlaying = true;
+  _sgPreroll = true;
   _sgMediaStart();
-  _sgPlayer.seekTo(_sgClipStart() || 0, true);
+  _sgClipStart();
+  // Start a moment early with YouTube muted; _sgLoop unmutes at the clip start
+  _sgPlayer.mute();
+  _sgPlayer.seekTo(_sgPrerollAt(), true);
   _sgPlayer.playVideo();
   _sgRenderPlayer();
 }
@@ -217,10 +223,18 @@ function _sgClipStart() {
   return _sgStart;
 }
 
+function _sgPrerollAt() { return Math.max(0, (_sgStart || 0) - SG_PREROLL); }
+
 function _sgLoop() {
   const step = () => {
     if (!_sgPlaying || !_sgPlayer) { _sgRAF = null; return; }
     const cur = _sgPlayer.getCurrentTime ? _sgPlayer.getCurrentTime() : 0;
+    // getCurrentTime() lags a little, so unmute just before the start
+    if (_sgPreroll && cur >= (_sgStart || 0) - 0.08) {
+      _sgPreroll = false;
+      try { _sgPlayer.unMute(); } catch(e) {}
+      _sgMediaUnmuted();
+    }
     const pos = Math.max(0, cur - (_sgStart || 0));
     _sgSetProgress(pos);
     if (pos >= _sgLimit) { _sgStop(); return; }
@@ -234,8 +248,9 @@ function _sgStop() {
   _sgRAF = null;
   const was = _sgPlaying;
   _sgPlaying = false;
+  _sgPreroll = false;
   if (was && _sgPlayer) {
-    try { _sgPlayer.pauseVideo(); _sgPlayer.seekTo(_sgStart || 0, true); } catch(e) {}
+    try { _sgPlayer.pauseVideo(); _sgPlayer.seekTo(_sgPrerollAt(), true); } catch(e) {}
   }
   if (was) _sgMediaPause();
   _sgSetProgress(0);
@@ -259,8 +274,11 @@ function _sgSetProgress(sec) {
 //     players shorter than 5 s (hence the 6 s loop).
 //   - Firefox/Zen shows the frame that most recently became *audible*, so the
 //     tone must not be pure silence and must (re)start after YouTube's audio
-//     really starts, which can be well after the PLAYING event. So the tone
-//     is restarted a few times while the clip plays (_sgMediaReclaim).
+//     starts. YouTube's audio starts at an unknown moment after playVideo(),
+//     which showed the title for ~0.2 s. So YouTube starts SG_PREROLL s
+//     early and *muted* (muted = not audible); the tone plays meanwhile, and
+//     right after the unmute the tone restarts (_sgMediaUnmuted) and keeps
+//     restarting every second (_sgMediaReclaim).
 //   - When the clip stops, the tone plays for a moment after YouTube pauses,
 //     so the paused session left in the OS is the page's, not the song's
 //     (tested in Firefox and Chromium with the Windows media controls).
@@ -278,11 +296,12 @@ function _sgQuietUrl() {
 }
 
 function _sgMediaStart() {
-  // Unlock the tone inside the click (autoplay rules); it really starts in _sgMediaReclaim
+  // Start the tone inside the click (autoplay rules) and keep it playing: while
+  // YouTube plays muted, the page must be the frame that plays (Chromium)
   try {
     if (!_sgSilence) { _sgSilence = new Audio(_sgQuietUrl()); _sgSilence.loop = true; }
     const p = _sgSilence.play();
-    if (p && p.then) p.then(() => _sgSilence.pause()).catch(() => {});
+    if (p && p.catch) p.catch(() => {});
   } catch(e) {}
   if (!('mediaSession' in navigator)) return;
   try {
@@ -312,8 +331,8 @@ function _sgToneRestart() {
   } catch(e) {}
 }
 
-// YouTube just started: restart the tone soon after, and keep doing it
-// every second while the clip plays (YouTube's audio may start late).
+// YouTube started (still muted): restart the tone every second while the
+// clip plays, in case YouTube became audible some other way.
 function _sgMediaReclaim() {
   _sgMediaTimersClear();
   const again = () => {
@@ -321,8 +340,15 @@ function _sgMediaReclaim() {
     _sgToneRestart();
     if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'playing';
   };
-  _sgMediaReclaim._t = [150, 450].map(ms => setTimeout(again, ms));
+  _sgMediaReclaim._t = [];
   _sgMediaReclaim._iv = setInterval(again, 1000);
+}
+
+// YouTube was just unmuted at the clip start: take the session back at once
+// (Firefox showed the title for ~30 ms with this, ~250 ms without the preroll)
+function _sgMediaUnmuted() {
+  const list = _sgMediaReclaim._t || (_sgMediaReclaim._t = []);
+  [15, 30, 50, 80, 150, 300].forEach(ms => list.push(setTimeout(() => { if (_sgPlaying) _sgToneRestart(); }, ms)));
 }
 
 function _sgMediaTimersClear() {
