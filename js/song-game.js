@@ -41,7 +41,7 @@ let _sgLimit    = 0;      // seconds to play this time
 let _sgRAF      = null;
 let _sgTimer    = null;   // countdown interval
 let _sgSaving   = false;
-let _sgSilence  = null;   // silent <audio> that owns the media session (see _sgMediaStart)
+let _sgSilence  = null;   // near-silent <audio> that owns the media session (see _sgMediaStart)
 
 // ── Day + song of the day ────────────────────────────────────
 function _sgToday() { return Math.floor(Date.now() / 864e5); }
@@ -169,7 +169,7 @@ function _sgEnsurePlayer() {
       onReady: () => { _sgReady = true; _sgRenderPlayer(); },
       onError: () => { _sgReady = false; _sgShowMsg(t('sg_yt_err'), 'err'); _sgRenderPlayer(); },
       onStateChange: e => {
-        if (e.data === YT.PlayerState.PLAYING && _sgPlaying && !_sgRAF) _sgLoop();
+        if (e.data === YT.PlayerState.PLAYING && _sgPlaying) { _sgMediaReclaim(); if (!_sgRAF) _sgLoop(); }
         if (e.data === YT.PlayerState.ENDED) _sgStop();
       },
     },
@@ -232,27 +232,32 @@ function _sgSetProgress(sec) {
 // The YouTube iframe publishes its track title ("MOVE - TAEMIN - Topic")
 // to the system media controls (Windows overlay, lock screen, phone
 // notification), which would give the answer away. The page publishes its
-// own neutral metadata instead and plays a silent loop while a clip plays:
-// browsers route the media session to the frame closest to the top that is
-// playing, and Chromium ignores players shorter than 5 s, hence the 6 s loop.
-function _sgSilentUrl() {
-  const rate = 8000, len = rate * 6;                 // 6 s, 8-bit mono
-  const buf = new ArrayBuffer(44 + len), v = new DataView(buf);
+// own neutral metadata and plays its own near-inaudible tone so the browser
+// shows the page's session instead of the iframe's:
+//   - Chromium routes to the playing frame closest to the top, and ignores
+//     players shorter than 5 s (hence the 6 s loop).
+//   - Firefox/Zen shows the frame that most recently became *audible*, so the
+//     tone must not be pure silence and must start after YouTube starts
+//     (_sgMediaReclaim, called from the PLAYING event).
+function _sgQuietUrl() {
+  const rate = 8000, n = rate * 6;                    // 6 s, 16-bit mono
+  const buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf);
   const str = (o, x) => { for (let i = 0; i < x.length; i++) v.setUint8(o + i, x.charCodeAt(i)); };
-  str(0, 'RIFF'); v.setUint32(4, 36 + len, true); str(8, 'WAVE');
+  str(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); str(8, 'WAVE');
   str(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
-  v.setUint32(24, rate, true); v.setUint32(28, rate, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true);
-  str(36, 'data'); v.setUint32(40, len, true);
-  new Uint8Array(buf, 44).fill(128);                  // 128 = silence for 8-bit PCM
+  v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+  str(36, 'data'); v.setUint32(40, n * 2, true);
+  // 60 Hz sine at about -54 dBFS: counts as audible for the browser, not for people
+  for (let i = 0; i < n; i++) v.setInt16(44 + i * 2, Math.round(65 * Math.sin(2 * Math.PI * 60 * i / rate)), true);
   return URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
 }
 
 function _sgMediaStart() {
+  // Unlock the tone inside the click (autoplay rules); it really starts in _sgMediaReclaim
   try {
-    if (!_sgSilence) { _sgSilence = new Audio(_sgSilentUrl()); _sgSilence.loop = true; }
-    _sgSilence.currentTime = 0;
+    if (!_sgSilence) { _sgSilence = new Audio(_sgQuietUrl()); _sgSilence.loop = true; }
     const p = _sgSilence.play();
-    if (p && p.catch) p.catch(() => {});
+    if (p && p.then) p.then(() => _sgSilence.pause()).catch(() => {});
   } catch(e) {}
   if (!('mediaSession' in navigator)) return;
   try {
@@ -271,7 +276,24 @@ function _sgMediaStart() {
   } catch(e) {}
 }
 
+// YouTube just started: start the tone a moment later so the page is the
+// most recent audible frame (Firefox) and keeps the media session.
+function _sgMediaReclaim() {
+  clearTimeout(_sgMediaReclaim._t);
+  _sgMediaReclaim._t = setTimeout(() => {
+    if (!_sgPlaying || !_sgSilence) return;
+    try {
+      _sgSilence.pause();
+      _sgSilence.currentTime = 0;
+      const p = _sgSilence.play();
+      if (p && p.catch) p.catch(() => {});
+      if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'playing';
+    } catch(e) {}
+  }, 150);
+}
+
 function _sgMediaPause() {
+  clearTimeout(_sgMediaReclaim._t);
   try { if (_sgSilence) _sgSilence.pause(); } catch(e) {}
   try { if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'paused'; } catch(e) {}
 }
