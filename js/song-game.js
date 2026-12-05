@@ -3,13 +3,14 @@
 //
 // HOW IT WORKS:
 //   - One song per day, the same for everyone. The day changes at 00:00 UTC.
-//   - You hear the first second; each wrong guess or skip unlocks a longer
-//     clip (1, 2, 4, 7, 11, 16 s). Six tries.
+//   - The clip starts at a random moment of the song (the same moment for
+//     everyone that day, see _sgClipStart). You hear 1 second; each wrong
+//     guess or skip unlocks a longer clip (1, 2, 4, 7, 11, 16 s). Six tries.
 //   - Points: 6 for the first try down to 1 for the sixth, 0 if you miss.
 //   - Anyone can play (progress kept in localStorage). Signed-in players
 //     also enter the global leaderboard.
 //
-// AUDIO: a hidden YouTube IFrame player (art tracks, start at 0:00).
+// AUDIO: a hidden YouTube IFrame player (art tracks, no intro video).
 //   The video is only shown once the game is over.
 //
 // FIRESTORE (rules must allow these, see CLAUDE.md):
@@ -38,6 +39,7 @@ let _sgPlayer   = null;   // hidden YT.Player
 let _sgReady    = false;
 let _sgPlaying  = false;
 let _sgLimit    = 0;      // seconds to play this time
+let _sgStart    = null;   // where today's clip starts in the song (s), null until the duration is known
 let _sgRAF      = null;
 let _sgTimer    = null;   // countdown interval
 let _sgSaving   = false;
@@ -113,6 +115,7 @@ function _sgEnter() {
     const saved = _sgLoadStore().game;
     _sgState = (saved && saved.day === day) ? saved : { day, guesses: [], done: false, won: false, saved: false };
     _sgSelected = null;
+    _sgStart    = null;
     _sgDestroyPlayer();
   }
   _sgRender();
@@ -169,7 +172,12 @@ function _sgEnsurePlayer() {
       onReady: () => { _sgReady = true; _sgRenderPlayer(); },
       onError: () => { _sgReady = false; _sgShowMsg(t('sg_yt_err'), 'err'); _sgRenderPlayer(); },
       onStateChange: e => {
-        if (e.data === YT.PlayerState.PLAYING && _sgPlaying) { _sgMediaReclaim(); if (!_sgRAF) _sgLoop(); }
+        if (e.data === YT.PlayerState.PLAYING && _sgPlaying) {
+          // Duration was unknown when Play was pressed: jump to today's start now
+          if (_sgStart === null && _sgClipStart() !== null) _sgPlayer.seekTo(_sgStart, true);
+          _sgMediaReclaim();
+          if (!_sgRAF) _sgLoop();
+        }
         if (e.data === YT.PlayerState.ENDED) _sgStop();
       },
     },
@@ -192,17 +200,30 @@ function sgTogglePlay() {
   _sgLimit   = SG_CLIPS[Math.min(_sgState.guesses.length, SG_CLIPS.length - 1)];
   _sgPlaying = true;
   _sgMediaStart();
-  _sgPlayer.seekTo(0, true);
+  _sgPlayer.seekTo(_sgClipStart() || 0, true);
   _sgPlayer.playVideo();
   _sgRenderPlayer();
+}
+
+// Today's clip start: a random moment of the song, the same for everyone
+// (seeded by the day). Leaves room for the longest clip before the end.
+function _sgClipStart() {
+  if (_sgStart !== null) return _sgStart;
+  const d = (_sgPlayer && _sgPlayer.getDuration) ? _sgPlayer.getDuration() : 0;
+  if (!d) return null;
+  const lo = Math.min(5, d / 4);
+  const hi = Math.max(lo, d - SG_MAX - 5);
+  _sgStart = Math.floor(lo + _sgRand(_sgDay * 2654435761)() * (hi - lo));
+  return _sgStart;
 }
 
 function _sgLoop() {
   const step = () => {
     if (!_sgPlaying || !_sgPlayer) { _sgRAF = null; return; }
     const cur = _sgPlayer.getCurrentTime ? _sgPlayer.getCurrentTime() : 0;
-    _sgSetProgress(cur);
-    if (cur >= _sgLimit) { _sgStop(); return; }
+    const pos = Math.max(0, cur - (_sgStart || 0));
+    _sgSetProgress(pos);
+    if (pos >= _sgLimit) { _sgStop(); return; }
     _sgRAF = requestAnimationFrame(step);
   };
   _sgRAF = requestAnimationFrame(step);
@@ -214,7 +235,7 @@ function _sgStop() {
   const was = _sgPlaying;
   _sgPlaying = false;
   if (was && _sgPlayer) {
-    try { _sgPlayer.pauseVideo(); _sgPlayer.seekTo(0, true); } catch(e) {}
+    try { _sgPlayer.pauseVideo(); _sgPlayer.seekTo(_sgStart || 0, true); } catch(e) {}
   }
   if (was) _sgMediaPause();
   _sgSetProgress(0);
@@ -237,8 +258,12 @@ function _sgSetProgress(sec) {
 //   - Chromium routes to the playing frame closest to the top, and ignores
 //     players shorter than 5 s (hence the 6 s loop).
 //   - Firefox/Zen shows the frame that most recently became *audible*, so the
-//     tone must not be pure silence and must start after YouTube starts
-//     (_sgMediaReclaim, called from the PLAYING event).
+//     tone must not be pure silence and must (re)start after YouTube's audio
+//     really starts, which can be well after the PLAYING event. So the tone
+//     is restarted a few times while the clip plays (_sgMediaReclaim).
+//   - When the clip stops, the tone plays for a moment after YouTube pauses,
+//     so the paused session left in the OS is the page's, not the song's
+//     (tested in Firefox and Chromium with the Windows media controls).
 function _sgQuietUrl() {
   const rate = 8000, n = rate * 6;                    // 6 s, 16-bit mono
   const buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf);
@@ -276,30 +301,50 @@ function _sgMediaStart() {
   } catch(e) {}
 }
 
-// YouTube just started: start the tone a moment later so the page is the
-// most recent audible frame (Firefox) and keeps the media session.
-function _sgMediaReclaim() {
-  clearTimeout(_sgMediaReclaim._t);
-  _sgMediaReclaim._t = setTimeout(() => {
-    if (!_sgPlaying || !_sgSilence) return;
-    try {
-      _sgSilence.pause();
-      _sgSilence.currentTime = 0;
-      const p = _sgSilence.play();
-      if (p && p.catch) p.catch(() => {});
-      if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'playing';
-    } catch(e) {}
-  }, 150);
+// Restart the tone so the page is again the most recent audible frame
+function _sgToneRestart() {
+  if (!_sgSilence) return;
+  try {
+    _sgSilence.pause();
+    _sgSilence.currentTime = 0;
+    const p = _sgSilence.play();
+    if (p && p.catch) p.catch(() => {});
+  } catch(e) {}
 }
 
+// YouTube just started: restart the tone soon after, and keep doing it
+// every second while the clip plays (YouTube's audio may start late).
+function _sgMediaReclaim() {
+  _sgMediaTimersClear();
+  const again = () => {
+    if (!_sgPlaying) return;
+    _sgToneRestart();
+    if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'playing';
+  };
+  _sgMediaReclaim._t = [150, 450].map(ms => setTimeout(again, ms));
+  _sgMediaReclaim._iv = setInterval(again, 1000);
+}
+
+function _sgMediaTimersClear() {
+  (_sgMediaReclaim._t || []).forEach(clearTimeout);
+  clearInterval(_sgMediaReclaim._iv);
+  clearTimeout(_sgMediaPause._t);
+}
+
+// Clip stopped: YouTube is already paused; play the tone a moment longer so
+// the page's session is the one left in the OS media controls.
 function _sgMediaPause() {
-  clearTimeout(_sgMediaReclaim._t);
-  try { if (_sgSilence) _sgSilence.pause(); } catch(e) {}
+  _sgMediaTimersClear();
+  if (_sgSilence) {
+    _sgToneRestart();
+    _sgMediaPause._t = setTimeout(() => { try { if (!_sgPlaying) _sgSilence.pause(); } catch(e) {} }, 600);
+  }
   try { if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'paused'; } catch(e) {}
 }
 
 function _sgMediaClear() {
-  _sgMediaPause();
+  _sgMediaTimersClear();
+  try { if (_sgSilence) _sgSilence.pause(); } catch(e) {}
   if (!('mediaSession' in navigator)) return;
   try {
     navigator.mediaSession.metadata = null;
