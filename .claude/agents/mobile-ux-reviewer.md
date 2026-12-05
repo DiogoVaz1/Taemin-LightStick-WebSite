@@ -42,7 +42,17 @@ Para cada vista afetada:
 
 ### Com sessão iniciada (conta de teste)
 
-Para testar o que precisa de sessão (guardar, os meus lightshows, likes, perfil, tickets), usa a **conta de teste**. Os dados dela estão em `.claude/test-account.local.json` (ficheiro local, fora do git). Inicia sessão pelo modal do site (`openSignInModal()`, preencher `#siEmail` e `#siPassword` e submeter) **só em localhost:5500**. Regras:
+Para testar o que precisa de sessão (guardar, os meus lightshows, likes, perfil, tickets), usa a **conta de teste**. Os dados dela estão em `.claude/test-account.local.json` (ficheiro local, fora do git). Inicia sessão pelo modal do site **só em localhost:5500**. No browser, o servidor local serve o ficheiro, por isso basta:
+
+```js
+const acc = await fetch('/.claude/test-account.local.json', { cache: 'no-store' }).then(r => r.json());
+openSignInModal();
+document.getElementById('siEmail').value = acc.email;
+document.getElementById('siPassword').value = acc.password;
+siSubmit();
+```
+
+Regras:
 
 - Nunca uses nem peças a conta do dono do site (é a de admin), e nunca mostres a password na resposta.
 - A Firebase é a mesma do site real: tudo o que criares é real. Apaga no fim o que criaste (lightshows, likes, tickets). Não publiques nada na Comunidade; se for preciso testar a publicação, retira-a logo a seguir.
