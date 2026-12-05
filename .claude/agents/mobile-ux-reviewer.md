@@ -42,7 +42,7 @@ Para cada vista afetada:
 
 ### Com sessão iniciada (conta de teste)
 
-Para testar o que precisa de sessão (guardar, os meus lightshows, likes, perfil, tickets), usa a **conta de teste**. Os dados dela estão em `.claude/test-account.local.json` (ficheiro local, fora do git). Inicia sessão pelo modal do site **só em localhost:5500**. No browser, o servidor local serve o ficheiro, por isso basta:
+Usa a sessão **só se as alterações mexem em algo que precisa dela** (guardar, os meus lightshows, likes, perfil, tickets). Nesse caso usa a **conta de teste**. Os dados dela estão em `.claude/test-account.local.json` (ficheiro local, fora do git). Inicia sessão pelo modal do site **só em localhost:5500**. No browser, o servidor local serve o ficheiro, por isso basta:
 
 ```js
 const acc = await fetch('/.claude/test-account.local.json', { cache: 'no-store' }).then(r => r.json());
@@ -55,8 +55,16 @@ siSubmit();
 Regras:
 
 - Nunca uses nem peças a conta do dono do site (é a de admin), e nunca mostres a password na resposta.
-- A Firebase é a mesma do site real: tudo o que criares é real. Apaga no fim o que criaste (lightshows, likes, tickets). Não publiques nada na Comunidade; se for preciso testar a publicação, retira-a logo a seguir.
-- Se o Firestore der erros 403 de App Check, o token de teste do localhost não está registado: diz isso e testa o resto sem sessão.
+- Nunca copies para a resposta a linha da consola "App Check debug token: ..." nem o valor do token. Se precisares de falar dele, diz só "token de debug".
+- A Firebase é a mesma do site real: tudo o que criares é real e alguns dados são públicos ou não se desfazem.
+  - **Comunidade:** não publiques nada, sem exceção.
+  - **Guess the Song:** não termines um jogo com sessão iniciada (o resultado não se apaga e a conta entra no ranking público).
+  - **Likes:** só em posts da própria conta de teste; se não houver, não testes likes com sessão.
+  - **Tickets:** são públicos; apaga logo o que criares e confirma que desapareceu.
+  - **Perfil:** nunca uses "Apagar conta" (apagaria a conta de teste).
+  - **Lightshows:** apaga os que criares.
+- No fim, lista na resposta o que criaste e confirma que foi apagado.
+- Se o Firestore der erros 403 de App Check, o token de debug do localhost não está registado neste browser: diz isso e testa o resto sem sessão.
 - No fim, termina a sessão (`firebase.auth().signOut()`).
 
 Sem lightstick ligado não dá para testar o Bluetooth: se uma parte só funciona com ele, diz que ficou por testar.
