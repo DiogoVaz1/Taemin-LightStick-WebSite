@@ -48,6 +48,8 @@ let _sgSaving   = false;
 let _sgSilence  = null;   // near-silent <audio> that owns the media session (see _sgMediaStart)
 let _sgHeardAt  = null;   // where the clip was when the winning guess was made (s)
 let _sgAutoplay = null;   // after a win: start second for the result video, used once
+let _sgPlayed   = false;  // the hidden player was started by a tap (Play)
+let _sgLive     = false;  // after a win: the hidden player is shown as the result video
 
 // ── Day + song of the day ────────────────────────────────────
 function _sgToday() { return Math.floor(Date.now() / 864e5); }
@@ -134,7 +136,8 @@ function _sgLeave() {
   _sgStop();
   _sgMediaClear();
   _sgAutoplay = null;
-  const vid = document.querySelector('#sgResult .sg-result-video iframe');
+  if (_sgLive) _sgDestroyPlayer();   // stops the music; the next render shows a paused embed
+  const vid = document.querySelector('#sgResultVideo iframe');
   if (vid) vid.remove();   // stops the music; the next render puts a paused one back
   clearInterval(_sgTimer);
   _sgTimer = null;
@@ -174,7 +177,8 @@ function _sgEnsurePlayer() {
   _sgPlayer = new YT.Player('sgYT', {
     videoId: _sgSong.id,
     width: '100%', height: '100%',
-    playerVars: { controls: 0, disablekb: 1, playsinline: 1, rel: 0, fs: 0, iv_load_policy: 3 },
+    // controls: 1 because after a win this player is shown with its pause button
+    playerVars: { controls: 1, disablekb: 1, playsinline: 1, rel: 0, fs: 0, iv_load_policy: 3 },
     events: {
       onReady: () => { _sgReady = true; _sgRenderPlayer(); },
       onError: () => { _sgReady = false; _sgShowMsg(t('sg_yt_err'), 'err'); _sgRenderPlayer(); },
@@ -196,9 +200,15 @@ function _sgDestroyPlayer() {
   try { if (_sgPlayer && _sgPlayer.destroy) _sgPlayer.destroy(); } catch(e) {}
   _sgPlayer = null;
   _sgReady  = false;
+  _sgPlayed = false;
+  _sgLive   = false;
   // YT replaces #sgYT with its iframe; put a fresh holder back
   const wrap = document.getElementById('sgYTWrap');
-  if (wrap) wrap.innerHTML = '<div id="sgYT"></div>';
+  if (wrap) {
+    wrap.innerHTML = '<div id="sgYT"></div>';
+    wrap.classList.remove('sg-yt-live');
+    wrap.setAttribute('aria-hidden', 'true');
+  }
 }
 
 function sgTogglePlay() {
@@ -207,6 +217,7 @@ function sgTogglePlay() {
   _sgLimit   = SG_CLIPS[Math.min(_sgState.guesses.length, SG_CLIPS.length - 1)];
   _sgPlaying = true;
   _sgPreroll = true;
+  _sgPlayed  = true;
   _sgMediaStart();
   _sgClipStart();
   // Start a moment early with YouTube muted; _sgLoop unmutes at the clip start
@@ -472,14 +483,21 @@ function _sgAddGuess(id) {
 
 function _sgFinish() {
   _sgRecordStats();
-  if (_sgState.won) {
-    // Carry on from where the clip was, never before today's clip start
-    // (a guess made during the muted pre-roll is still before the clip)
-    const clip = _sgStart != null ? _sgStart : _sgClipStart();
-    const at = Math.max(_sgHeardAt || 0, clip || 0);
-    _sgAutoplay = Math.max(0, Math.floor(at || 0));
+  // Carry on from where the clip was, never before today's clip start
+  // (a guess made during the muted pre-roll is still before the clip)
+  const clip = _sgStart != null ? _sgStart : _sgClipStart();
+  const at = Math.max(_sgHeardAt || 0, clip || 0);
+  if (_sgState.won && _sgPlayer && _sgReady && _sgPlayed) {
+    // Keep the hidden player and show it as the result video. iPhone only
+    // lets a player that a tap already started play sound again; a new
+    // embed with autoplay stays paused there.
+    _sgLive = true;
+    try { _sgPlayer.seekTo(at, true); _sgPlayer.unMute(); _sgPlayer.playVideo(); } catch(e) {}
+  } else {
+    // Never played (or a miss): a new embed, autoplaying after a win
+    if (_sgState.won) _sgAutoplay = Math.max(0, Math.floor(at || 0));
+    _sgDestroyPlayer();
   }
-  _sgDestroyPlayer();
   _sgMediaClear();
   _sgRender();
   _sgLightstick(_sgState.won);
@@ -695,30 +713,41 @@ function _sgEmojis() {
 }
 
 function _sgRenderResult() {
-  const box = document.getElementById('sgResult');
-  if (!box) return;
-  box.hidden = !_sgState.done;
-  if (!_sgState.done) return;
+  const box   = document.getElementById('sgResult');
+  const video = document.getElementById('sgResultVideo');
+  const foot  = document.getElementById('sgResultFoot');
+  const wrap  = document.getElementById('sgYTWrap');
+  if (!box || !video || !foot) return;
+  const done = _sgState.done;
+  const live = done && _sgLive;
+  box.hidden = foot.hidden = !done;
+  video.hidden = !done || live;
+  if (wrap) {
+    wrap.classList.toggle('sg-yt-live', live);
+    wrap.setAttribute('aria-hidden', String(!live));
+  }
+  if (!done) { video.textContent = ''; return; }
   const s = _sgSong;
   const head = _sgState.won
     ? t('sg_won').replace('{n}', _sgState.guesses.length)
     : t('sg_lost');
   const pts = _sgPoints();
-  // Three fixed blocks. The video block is left alone when it already holds
-  // today's song: taking an iframe out of the page reloads it, which would
-  // restart (or un-pause) the music on a language change or server sync.
-  if (!box.querySelector(`.sg-result-video iframe[data-id="${s.id}"]`)) {
-    box.innerHTML = '<div class="sg-result-info"></div><div class="sg-result-video"></div><div class="sg-result-foot"></div>';
-    box.querySelector('.sg-result-video').appendChild(_sgResultVideo(s));
+  // The video is left alone when it already holds today's song: taking an
+  // iframe out of the page reloads it, which would restart (or un-pause) the
+  // music on a language change or server sync.
+  if (live) video.textContent = '';
+  else if (!video.querySelector(`iframe[data-id="${s.id}"]`)) {
+    video.textContent = '';
+    video.appendChild(_sgResultVideo(s));
   }
-  box.querySelector('.sg-result-info').innerHTML = `
+  box.innerHTML = `
     <p class="sg-result-head ${_sgState.won ? 'sg-win' : 'sg-loss'}">${escapeHtml(head)}</p>
     <p class="sg-result-label">${escapeHtml(t('sg_answer'))}</p>
     <p class="sg-result-song">${escapeHtml(s.title)}${s.alt ? ` <span>${escapeHtml(s.alt)}</span>` : ''}</p>
     <p class="sg-result-album">${escapeHtml(s.album)}</p>
     <p class="sg-result-emoji" aria-hidden="true">${_sgEmojis()}</p>
     ${_sgState.won ? `<p class="sg-result-pts">${escapeHtml(t('sg_points').replace('{p}', pts))}</p>` : ''}`;
-  box.querySelector('.sg-result-foot').innerHTML = `
+  foot.innerHTML = `
     <div class="sg-result-actions">
       <button class="btn btn-primary" onclick="sgShare(this)">${escapeHtml(t('sg_share'))}</button>
     </div>
