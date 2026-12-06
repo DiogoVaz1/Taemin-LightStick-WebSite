@@ -119,4 +119,9 @@ const SONG_GAME_SONGS = [
   ['V33yN2ld3ew', 'Better Man',                     '',          'Taemin', 0],
   ['1pSni-MYs78', 'Final Dragon',                   '',          'Sayonara Hitori', 0],
   ['busu_9DoGik', 'Itsuka Kokode',                  'いつかここで', 'Flame Of Love', 0],
+  ['9g877ohLqXI', 'Steps',                          '발걸음',       'Prime Minister & I (Original Soundtrack)', 0],
+  ['xtuJkuoWUxg', 'Named (with JONGHYUN)',          '그 이름',      'Who Are You : School 2015 (Original Soundtrack), Pt. 6', 0],
+  ['07aFznODtVA', 'Pinocchio (with BewhY)',         '피노키오',      'The Call Project No.4', 0],
+  ['L-VxaSAic1k', 'My Choice (with UV)',            '니가 내 기준',   'The Call FINAL Project', 0],
+  ['YfAvjrHuZss', 'Bones',                          '',          'STAGE FIGHTER(STF) Original, Vol. 2.5', 0],
 ];
