@@ -136,6 +136,7 @@ function _sgLeave() {
   _sgStop();
   _sgMediaClear();
   _sgAutoplay = null;
+  _sgLightAbort();
   if (_sgLive) _sgDestroyPlayer();   // stops the music; the next render shows a paused embed
   const vid = document.querySelector('#sgResultVideo iframe');
   if (vid) vid.remove();   // stops the music; the next render puts a paused one back
@@ -478,7 +479,10 @@ function _sgAddGuess(id) {
   if (input) input.value = '';
   _sgPersist();
   if (_sgState.done) _sgFinish();
-  else _sgRender();
+  else {
+    if (id !== null) _sgLightshow('miss');
+    _sgRender();
+  }
 }
 
 function _sgFinish() {
@@ -500,19 +504,78 @@ function _sgFinish() {
   }
   _sgMediaClear();
   _sgRender();
-  _sgLightstick(_sgState.won);
+  _sgLightshow(_sgState.won ? 'win' : 'lose');
   _sgSaveScore();
 }
 
-// Lightstick reaction: green for a win, red for a miss (only if connected)
-function _sgLightstick(won) {
+// ── Lightstick reactions (only when one is connected) ────────
+//   'miss' (a wrong guess)    blinks red twice, then goes back to what the
+//                             Controller had
+//   'lose' (game over, lost)  blinks red twice and stays red
+//   'win'                     colour wave for ~5 s, then stays green
+// Each effect starts a new run and cancels the one before it (_sgLightRun).
+const SG_WAVE_MS   = 5000;   // length of the win wave
+const SG_WAVE_LAPS = 2;      // times it goes round the colour wheel
+const SG_BLINK_MS  = 250;    // red on / red off
+let _sgLightRun  = 0;
+let _sgLightBusy = false;
+
+function _sgLightConnected() {
+  return !!((typeof rxChar !== 'undefined' && rxChar) ||
+            (typeof _extraDevices !== 'undefined' && _extraDevices.some(d => d.rxChar)));
+}
+
+function _sgSleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+// Put the lightstick back to what the Controller page last set
+function _sgLightRestore() {
   try {
-    const connected = (typeof rxChar !== 'undefined' && rxChar) ||
-                      (typeof _extraDevices !== 'undefined' && _extraDevices.some(d => d.rxChar));
-    if (!connected) return;
-    sendPacket(0x15, [won ? 0x0A : 0x01, 0x01]);
-    sendPacket(0x13, [10]);
+    sendPacket(0x15, [typeof currentEffect !== 'undefined' ? currentEffect : 0, 0x01]);
+    sendPacket(0x13, [typeof currentBrightness !== 'undefined' ? currentBrightness : 8]);
   } catch(e) {}
+}
+
+// Leaving #game in the middle of an effect: stop it and restore the lightstick
+function _sgLightAbort() {
+  if (!_sgLightBusy) return;
+  _sgLightRun++;
+  _sgLightBusy = false;
+  if (_sgLightConnected()) _sgLightRestore();
+}
+
+async function _sgLightshow(kind) {
+  try {
+    if (!_sgLightConnected()) return;
+    const run = ++_sgLightRun;
+    const live = () => run === _sgLightRun;
+    const send = async (cmd, p) => { if (live()) await sendPacket(cmd, p); };
+    const colour = async id => { await send(0x15, [id, 0x01]); await send(0x13, [10]); };
+    _sgLightBusy = true;
+
+    if (kind === 'win') {
+      // Round the colour wheel (no white), at full brightness
+      const wheel = EFFECTS_BY_HUE.filter(e => e.id !== 0x00);
+      const step  = SG_WAVE_MS / (wheel.length * SG_WAVE_LAPS);
+      const t0 = Date.now();
+      let last = -1;
+      while (live() && Date.now() - t0 < SG_WAVE_MS) {
+        const i = Math.floor((Date.now() - t0) / step) % wheel.length;
+        if (i !== last) { last = i; await colour(wheel[i].id); }
+        await _sgSleep(15);
+      }
+      await colour(0x0A);
+    } else {
+      for (let i = 0; i < 2; i++) {
+        await colour(0x01);
+        await _sgSleep(SG_BLINK_MS);
+        await send(0x13, [0]);
+        await _sgSleep(SG_BLINK_MS);
+      }
+      if (kind === 'lose') await colour(0x01);
+      else if (live()) _sgLightRestore();
+    }
+    if (live()) _sgLightBusy = false;
+  } catch(e) { _sgLightBusy = false; }
 }
 
 function _sgTries() { return _sgState.won ? _sgState.guesses.length : 0; }
