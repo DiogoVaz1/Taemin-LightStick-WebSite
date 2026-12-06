@@ -4396,7 +4396,6 @@ body.sb-collapsed #mainWrapper { margin-left: 56px; }
 .sg-head { margin-bottom: 1.5rem; }
 .sg-title { font-size: clamp(1.8rem, 4vw, 2.6rem); font-weight: 700; line-height: 1.1; color: var(--text); }
 .sg-sub { margin-top: 0.4rem; font-weight: 600; color: var(--accent-hi); }
-.sg-how { margin-top: 0.5rem; color: var(--muted); max-width: 62ch; line-height: 1.55; font-size: 0.92rem; }
 
 .sg-layout { display: grid; gap: 1.25rem; align-items: start; }
 @media (min-width: 900px) { .sg-layout { grid-template-columns: minmax(0, 1fr) 340px; } }
