@@ -509,10 +509,10 @@ function _sgFinish() {
 }
 
 // ── Lightstick reactions (only when one is connected) ────────
-//   'miss' (a wrong guess)    blinks red twice, then goes back to what the
-//                             Controller had
-//   'lose' (game over, lost)  blinks red twice and stays red
-//   'win'                     colour wave for ~5 s, then stays green
+//   'miss' (a wrong guess)    blinks red twice
+//   'lose' (game over, lost)  blinks red twice
+//   'win'                     colour wave for ~5 s
+// Every effect ends with the light off (the Controller sets it again).
 // Each effect starts a new run and cancels the one before it (_sgLightRun).
 const SG_WAVE_MS   = 5000;   // length of the win wave
 const SG_WAVE_LAPS = 2;      // times it goes round the colour wheel
@@ -527,20 +527,17 @@ function _sgLightConnected() {
 
 function _sgSleep(ms) { return new Promise(r => setTimeout(r, ms)); }
 
-// Put the lightstick back to what the Controller page last set
-function _sgLightRestore() {
-  try {
-    sendPacket(0x15, [typeof currentEffect !== 'undefined' ? currentEffect : 0, 0x01]);
-    sendPacket(0x13, [typeof currentBrightness !== 'undefined' ? currentBrightness : 8]);
-  } catch(e) {}
+// Light off (same packet the Studio uses for a gap between segments)
+function _sgLightOff() {
+  try { sendPacket(0x12, []); } catch(e) {}
 }
 
-// Leaving #game in the middle of an effect: stop it and restore the lightstick
+// Leaving #game in the middle of an effect: stop it and turn the light off
 function _sgLightAbort() {
   if (!_sgLightBusy) return;
   _sgLightRun++;
   _sgLightBusy = false;
-  if (_sgLightConnected()) _sgLightRestore();
+  if (_sgLightConnected()) _sgLightOff();
 }
 
 async function _sgLightshow(kind) {
@@ -563,7 +560,7 @@ async function _sgLightshow(kind) {
         if (i !== last) { last = i; await colour(wheel[i].id); }
         await _sgSleep(15);
       }
-      await colour(0x0A);
+      if (live()) _sgLightOff();
     } else {
       for (let i = 0; i < 2; i++) {
         await colour(0x01);
@@ -571,8 +568,7 @@ async function _sgLightshow(kind) {
         await send(0x13, [0]);
         await _sgSleep(SG_BLINK_MS);
       }
-      if (kind === 'lose') await colour(0x01);
-      else if (live()) _sgLightRestore();
+      if (live()) _sgLightOff();
     }
     if (live()) _sgLightBusy = false;
   } catch(e) { _sgLightBusy = false; }
