@@ -80,8 +80,6 @@ function _sgSongForDay(day) {
   return order[n % pool.length];
 }
 
-function _sgNumber(day) { return day - SG_START_DAY + 1; }
-
 // ── Local storage ────────────────────────────────────────────
 // The key before the reset is no longer read: drop it
 try { localStorage.removeItem('lsw-songgame'); } catch(e) {}
@@ -328,7 +326,7 @@ function _sgMediaStart() {
   if (!('mediaSession' in navigator)) return;
   try {
     navigator.mediaSession.metadata = new MediaMetadata({
-      title:  t('sg_title') + ' #' + _sgNumber(_sgDay),
+      title:  t('sg_title'),
       artist: 'LightStickWaves',
       artwork: [{ src: '/favicon.png', sizes: '192x192', type: 'image/png' }],
     });
@@ -682,7 +680,7 @@ async function _sgLoadBoard() {
 function _sgRender() {
   if (!_sgState || !document.getElementById('view-game')) return;
   const sub = document.getElementById('sgSub');
-  if (sub) sub.textContent = t('sg_sub').replace('{n}', _sgNumber(_sgDay));
+  if (sub) sub.textContent = t('sg_sub');
   _sgRenderGuesses();
   _sgRenderPlayer();
   _sgRenderActions();
@@ -859,7 +857,7 @@ function _sgShowMsg(text, kind) {
 }
 
 async function sgShare(btn) {
-  const text = `LightStickWaves · ${t('sg_title')} #${_sgNumber(_sgDay)}\n🔊${_sgEmojis()}\n${SG_SITE_URL}`;
+  const text = `LightStickWaves · ${t('sg_title')}\n🔊${_sgEmojis()}\n${SG_SITE_URL}`;
   try {
     if (navigator.share && matchMedia('(pointer: coarse)').matches) {
       await navigator.share({ text });
