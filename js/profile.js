@@ -267,7 +267,7 @@ async function deleteMyAccount() {
     await _deleteMyData(user.uid);
     await user.delete();   // também termina a sessão
 
-    try { localStorage.removeItem('lsw-songgame'); } catch(e) {}
+    try { localStorage.removeItem('lsw-songgame'); localStorage.removeItem('lsw-songgame-v2'); } catch(e) {}
     SPA.navigate('home');
     siteAlert(t('profile_del_done'));
   } catch(e) {

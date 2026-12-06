@@ -498,7 +498,7 @@ const I18N = {
     // Guess the Song (song-game.js)
     sb_game:             'Guess the Song',
     sg_title:            'Guess the Song',
-    sg_sub:              'Song of the day #{n} · TAEMIN',
+    sg_sub:              'Song of the day · TAEMIN',
     sg_how:              "Listen to a clip from a random moment of today's TAEMIN song and guess which one it is. Each wrong answer or skip plays a longer clip. You have 6 tries.",
     sg_play:             'Play clip',
     sg_stop:             'Stop',
@@ -1018,7 +1018,7 @@ const I18N = {
     // Guess the Song (song-game.js)
     sb_game:             'Adivinha a Música',
     sg_title:            'Adivinha a Música',
-    sg_sub:              'Música do dia #{n} · TAEMIN',
+    sg_sub:              'Música do dia · TAEMIN',
     sg_how:              'Ouve um excerto de um momento aleatório da música do TAEMIN de hoje e adivinha qual é. Cada resposta errada ou salto toca um excerto mais longo. Tens 6 tentativas.',
     sg_play:             'Tocar excerto',
     sg_stop:             'Parar',
@@ -1538,7 +1538,7 @@ const I18N = {
     // Guess the Song (song-game.js)
     sb_game:             '노래 맞히기',
     sg_title:            '노래 맞히기',
-    sg_sub:              '오늘의 노래 #{n} · TAEMIN',
+    sg_sub:              '오늘의 노래 · TAEMIN',
     sg_how:              '오늘의 태민 노래 중 랜덤한 부분을 듣고 어떤 곡인지 맞혀 보세요. 틀리거나 건너뛸 때마다 더 긴 구간이 재생돼요. 기회는 6번이에요.',
     sg_play:             '구간 재생',
     sg_stop:             '정지',

@@ -25,8 +25,10 @@
 const SG_CLIPS      = [1, 2, 4, 7, 11, 16];          // seconds unlocked per try
 const SG_MAX        = SG_CLIPS[SG_CLIPS.length - 1];
 const SG_PREROLL    = 1;   // s played muted before the clip (hides the title, see _sgMediaStart)
-const SG_START_DAY  = Math.floor(Date.UTC(2026, 11, 5) / 864e5); // song #1
-const SG_STORE_KEY  = 'lsw-songgame';
+// Full reset on 2026-12-06 (the game was announced that day): song #1 is that
+// day, and the browser storage key changed so nobody keeps old progress.
+const SG_START_DAY  = Math.floor(Date.UTC(2026, 11, 6) / 864e5); // song #1
+const SG_STORE_KEY  = 'lsw-songgame-v2';
 const SG_SITE_URL   = 'https://lightstickwaves.com/app.html#game';
 
 const _sgSongs = SONG_GAME_SONGS.map(([id, title, alt, album, daily]) => ({ id, title, alt, album, daily: !!daily }));
@@ -78,9 +80,10 @@ function _sgSongForDay(day) {
   return order[n % pool.length];
 }
 
-function _sgNumber(day) { return day - SG_START_DAY + 1; }
-
 // ── Local storage ────────────────────────────────────────────
+// The key before the reset is no longer read: drop it
+try { localStorage.removeItem('lsw-songgame'); } catch(e) {}
+
 function _sgLoadStore() {
   try { return JSON.parse(localStorage.getItem(SG_STORE_KEY)) || {}; } catch(e) { return {}; }
 }
@@ -323,7 +326,7 @@ function _sgMediaStart() {
   if (!('mediaSession' in navigator)) return;
   try {
     navigator.mediaSession.metadata = new MediaMetadata({
-      title:  t('sg_title') + ' #' + _sgNumber(_sgDay),
+      title:  t('sg_title'),
       artist: 'LightStickWaves',
       artwork: [{ src: '/favicon.png', sizes: '192x192', type: 'image/png' }],
     });
@@ -677,7 +680,7 @@ async function _sgLoadBoard() {
 function _sgRender() {
   if (!_sgState || !document.getElementById('view-game')) return;
   const sub = document.getElementById('sgSub');
-  if (sub) sub.textContent = t('sg_sub').replace('{n}', _sgNumber(_sgDay));
+  if (sub) sub.textContent = t('sg_sub');
   _sgRenderGuesses();
   _sgRenderPlayer();
   _sgRenderActions();
@@ -854,7 +857,7 @@ function _sgShowMsg(text, kind) {
 }
 
 async function sgShare(btn) {
-  const text = `LightStickWaves · ${t('sg_title')} #${_sgNumber(_sgDay)}\n🔊${_sgEmojis()}\n${SG_SITE_URL}`;
+  const text = `LightStickWaves · ${t('sg_title')}\n🔊${_sgEmojis()}\n${SG_SITE_URL}`;
   try {
     if (navigator.share && matchMedia('(pointer: coarse)').matches) {
       await navigator.share({ text });
