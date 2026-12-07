@@ -363,6 +363,10 @@
       <span class="sb-icon" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></span>
       <span class="sb-label" data-i18n="sb_game">Guess the Song</span>
     </button>
+    <button class="sb-item" id="sb-concerts" onclick="SPA.navigate('concerts');closeSidebarMobile()">
+      <span class="sb-icon" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></span>
+      <span class="sb-label" data-i18n="sb_concerts">Concerts</span>
+    </button>
   </nav>
 
   <div class="sb-footer">
@@ -1695,6 +1699,24 @@
   </div>
 </div>
 
+<!-- ═══════════════════════════════════════════════════════════
+     VIEW: Concerts (upcoming TAEMIN concerts, data in js/concerts-data.js)
+     ═══════════════════════════════════════════════════════════ -->
+<div id="view-concerts" class="spa-view">
+  <div class="cc-page">
+    <header class="cc-head">
+      <h1 class="cc-title" data-i18n="cc_title">Upcoming concerts</h1>
+      <p class="cc-sub">
+        <a href="https://taemintour.com" target="_blank" rel="noopener" data-i18n="cc_official">Official tour site ↗</a>
+        <span class="cc-dot" aria-hidden="true">·</span>
+        <span id="ccChecked"></span>
+      </p>
+    </header>
+    <div id="ccList"></div>
+    <p class="cc-note" data-i18n="cc_note">Dates and tickets can change. Always check the official site before buying.</p>
+  </div>
+</div>
+
 <div id="view-lab" class="spa-view">
   <div class="lab-page">
 
@@ -1959,6 +1981,8 @@
 <script src="js/lab.js"></script>
 <script src="js/song-game-data.js"></script>
 <script src="js/song-game.js"></script>
+<script src="js/concerts-data.js"></script>
+<script src="js/concerts.js"></script>
 
 <!-- YouTube IFrame API (loaded once; both viewer and player use it) -->
 <script src="https://www.youtube.com/iframe_api"></script>

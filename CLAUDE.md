@@ -18,7 +18,7 @@
 - `js/themes.js` — theme system. Always update BOTH `style.css` `:root` AND `themes.js` when changing colors.
 
 ## SPA Views
-`#view-home`, `#view-controller` (BLE), `#view-studio` (editor), `#view-viewer`, `#view-lightshows`, `#view-community`, `#view-about`, `#view-help`, `#view-terms`, `#view-game` (Guess the Song)
+`#view-home`, `#view-controller` (BLE), `#view-studio` (editor), `#view-viewer`, `#view-lightshows`, `#view-community`, `#view-about`, `#view-help`, `#view-terms`, `#view-game` (Guess the Song), `#view-concerts` (upcoming TAEMIN concerts)
 
 ## LightShow Studio — State & Architecture
 - `playerKeyframes[]` — `{ t, effectId, duration, brightness?, animation? }`. `animation`: `undefined`=Solid, `'flicker'`, `'wave'`, `'fade-out'`, `'fade-in'`
@@ -70,6 +70,10 @@
 - Firestore: `songGameScores/{day}_{uid}` (create-only result) + `songGamePlayers/{uid}` (leaderboard totals), written together in one transaction. Rules live in the Firebase console, not in this repo. Players without an account keep progress in `localStorage[SG_STORE_KEY]` (`lsw-songgame-v2`) and do not enter the leaderboard.
 - Account deletion is self-service and runs in the browser (Spark plan, no Cloud Functions): Profile → Delete account → reauth with password → `_deleteMyData(uid)` in js/profile.js deletes likes (and decrements counts, same batch), community posts, tickets + messages (messages first) + `ticketContacts`, `songGamePlayers` then `songGameScores`, timelines and `users/{uid}`, then `user.delete()`. The Firestore rules (console) allow owners to delete exactly these. **Any new per-user data must be added to `_deleteMyData` and to the rules.**
 - A connected lightstick reacts through `_sgLightshow(kind)` (song-game.js): every **wrong guess** blinks red twice (`'miss'`; a skip does nothing), a lost game blinks red twice (`'lose'`), a **win** runs a ~5 s colour wave round the hue wheel (`EFFECTS_BY_HUE`, no white, `SG_WAVE_LAPS` laps) (`'win'`). Every effect ends with the light **off** (`0x12`, `_sgLightOff`); the Controller does not get its colour back. A new effect cancels the running one (`_sgLightRun`); leaving #game aborts it and turns the light off.
+
+## Concerts (`#view-concerts`)
+- `js/concerts-data.js` (`CONCERT_TOURS`, rows `[date, endDate, city, country, venue, status, ticketUrl]`) + `js/concerts.js` (render). Dates come only from the official tour site (`CONCERTS_SOURCE`, taemintour.com) or official accounts; update `CONCERTS_CHECKED` whenever they are checked. Past dates hide themselves (compared with the visitor's own day), so they can stay in the file.
+- Country = ISO code, names/months/weekdays come from `Intl` in the site language (no i18n keys). Use `''` for city-states (Singapore, Macau) so the city is not repeated. `status`: `on_sale` (ticket button, https links only) / `sold_out` / `soon`.
 
 ## Design Rules
 - No animated bg orbs (removed). Static `#bgTint` radial gradient only.
