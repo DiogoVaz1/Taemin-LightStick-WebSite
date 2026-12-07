@@ -4589,9 +4589,8 @@ body.sb-collapsed #mainWrapper { margin-left: 56px; }
 .cc-sub { margin-top: 0.5rem; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.25rem 0.5rem; color: var(--muted); font-size: 0.9rem; }
 .cc-sub a { color: var(--accent-hi); font-weight: 600; text-decoration: none; display: inline-flex; align-items: center; min-height: 44px; }
 .cc-sub a:hover { text-decoration: underline; }
-.cc-tour + .cc-tour { margin-top: 2rem; }
-.cc-tour-name { font-size: 1rem; font-weight: 700; color: var(--text); letter-spacing: 0.02em; margin-bottom: 0.25rem; }
 .cc-month { font-size: 0.8rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin: 1.25rem 0 0.5rem; }
+.cc-month:first-child { margin-top: 0; }
 .cc-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.5rem; }
 .cc-row {
   display: grid;
@@ -4615,6 +4614,7 @@ body.sb-collapsed #mainWrapper { margin-left: 56px; }
 .cc-mon { font-size: 0.75rem; font-weight: 700; text-transform: uppercase; color: var(--accent-hi); }
 .cc-wd  { font-size: 0.7rem; color: var(--muted); }
 .cc-info { min-width: 0; }
+.cc-event { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.02em; color: var(--accent-hi); margin-bottom: 0.15rem; }
 .cc-city { font-weight: 700; color: var(--text); font-size: 1.05rem; }
 .cc-country { font-weight: 500; color: var(--muted); }
 .cc-venue { color: var(--muted); font-size: 0.9rem; margin-top: 0.1rem; overflow-wrap: anywhere; }
@@ -4632,12 +4632,16 @@ body.sb-collapsed #mainWrapper { margin-left: 56px; }
   color: var(--muted);
 }
 .cc-badge-out { color: var(--text); background: rgba(var(--ink), 0.06); }
+.cc-badge-free { color: var(--accent-hi); border-color: var(--accent); }
+.cc-act { display: flex; flex-direction: column; align-items: flex-end; gap: 0.15rem; }
+.cc-more { color: var(--accent-hi); font-size: 0.85rem; font-weight: 600; text-decoration: none; display: inline-flex; align-items: center; min-height: 44px; padding: 0 0.25rem; }
+.cc-more:hover { text-decoration: underline; }
 .cc-empty { color: var(--muted); padding: 1rem 0; }
 .cc-note { margin-top: 1.5rem; font-size: 0.8rem; color: var(--muted); }
 @media (max-width: 600px) {
   .cc-page { padding-top: 1.25rem; }
   .cc-dot { display: none; }
   .cc-row { grid-template-columns: 56px 1fr; gap: 0.75rem; padding: 0.75rem; }
-  .cc-act { grid-column: 2; }
+  .cc-act { grid-column: 2; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: 0.25rem 0.75rem; }
   .cc-btn { width: 100%; }
 }

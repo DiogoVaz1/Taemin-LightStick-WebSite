@@ -48,7 +48,7 @@ function _ccUpcoming() {
   (typeof CONCERT_TOURS !== 'undefined' ? CONCERT_TOURS : []).forEach(tour => {
     tour.dates.forEach(([date, end, city, country, venue, status, url]) => {
       if ((end || date) < today) return;
-      out.push({ tour: tour.name, date, end, city, country, venue, status, url: _ccSafeUrl(url) });
+      out.push({ tour: tour.short || tour.name, date, end, city, country, venue, status, url: _ccSafeUrl(url) });
     });
   });
   return out.sort((a, b) => a.date.localeCompare(b.date));
@@ -78,14 +78,16 @@ function _ccRowHtml(c) {
     action = '<a class="btn btn-primary cc-btn" href="' + escapeHtml(c.url) + '" target="_blank" rel="noopener">' +
              escapeHtml(t('cc_tickets')) + ' ↗</a>';
   } else {
-    const key = c.status === 'sold_out' ? 'cc_sold_out' : c.status === 'on_sale' ? 'cc_on_sale' : 'cc_soon';
-    action = '<span class="cc-badge cc-badge-' + (c.status === 'sold_out' ? 'out' : 'soon') + '">' + escapeHtml(t(key)) + '</span>';
+    const key = { sold_out: 'cc_sold_out', on_sale: 'cc_on_sale', free: 'cc_free' }[c.status] || 'cc_soon';
+    action = '<span class="cc-badge cc-badge-' + (c.status === 'sold_out' ? 'out' : c.status === 'free' ? 'free' : 'soon') + '">' + escapeHtml(t(key)) + '</span>';
+    if (c.url) action += '<a class="cc-more" href="' + escapeHtml(c.url) + '" target="_blank" rel="noopener">' + escapeHtml(t('cc_info')) + ' ↗</a>';
   }
 
   return '<li class="cc-row' + (c.date <= _ccToday() ? ' cc-row-today' : '') + '">' +
     '<div class="cc-date" aria-hidden="true"><span class="cc-day">' + escapeHtml(day) + '</span>' +
       '<span class="cc-mon">' + escapeHtml(mon) + '</span><span class="cc-wd">' + escapeHtml(wd) + '</span></div>' +
     '<div class="cc-info">' +
+      '<div class="cc-event">' + escapeHtml(c.tour) + '</div>' +
       '<div class="cc-city">' + place + '</div>' +
       '<div class="cc-venue">' + escapeHtml(c.venue) + '</div>' +
       '<div class="cc-when"><time datetime="' + escapeHtml(c.date) + '">' +
@@ -110,23 +112,19 @@ function _ccRender() {
     return;
   }
 
-  // Group by tour, then by month
-  let html = '', tour = null, month = null;
+  // One list in date order (tours and other events mixed), grouped by month;
+  // each row shows the tour or event name
+  let html = '', month = null;
   items.forEach(c => {
-    if (c.tour !== tour) {
-      if (tour !== null) html += '</ol></section>';
-      tour = c.tour; month = null;
-      html += '<section class="cc-tour"><h2 class="cc-tour-name">' + escapeHtml(tour) + '</h2>';
-    }
     const m = c.date.slice(0, 7);
     if (m !== month) {
       if (month !== null) html += '</ol>';
       month = m;
-      html += '<h3 class="cc-month">' + escapeHtml(_ccFmt(c.date, { month: 'long', year: 'numeric' })) + '</h3><ol class="cc-list">';
+      html += '<h2 class="cc-month">' + escapeHtml(_ccFmt(c.date, { month: 'long', year: 'numeric' })) + '</h2><ol class="cc-list">';
     }
     html += _ccRowHtml(c);
   });
-  html += '</ol></section>';
+  html += '</ol>';
   list.innerHTML = html;
 }
 

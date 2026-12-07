@@ -1,16 +1,19 @@
 // ============================================================
 // concerts-data.js - TAEMIN concert dates (#concerts page)
 //
-// Source: the official tour site (CONCERTS_SOURCE). Only add dates
-// that are announced there or by the official accounts.
+// Tours come from the official tour site (CONCERTS_SOURCE). Other events
+// (festivals, countdown shows, fan meetings...) need an official account or
+// the organiser, or at least a reliable music outlet: put the link in url.
 // Past dates hide themselves on the page, so they can stay here.
 //
-// Row: [date, endDate, city, country, venue, status, ticketUrl]
+// Group: { name, short, dates }  - short is the label shown on each row
+// Row: [date, endDate, city, country, venue, status, url]
 //   date / endDate : 'YYYY-MM-DD' (endDate '' for a single day)
 //   country        : ISO 3166 code, translated by the browser
 //                    ('' for city-states: Singapore, Macau)
-//   status         : 'on_sale' | 'sold_out' | 'soon'
-//   ticketUrl      : https link, only shown while on sale ('' if none)
+//   status         : 'on_sale' | 'sold_out' | 'soon' | 'free'
+//   url            : https link ('' if none). 'on_sale' shows it as the
+//                    Tickets button, the others as a small "Info" link
 // ============================================================
 
 const CONCERTS_SOURCE  = 'https://taemintour.com';
@@ -18,7 +21,8 @@ const CONCERTS_CHECKED = '2026-12-07';   // last time the dates were checked
 
 const CONCERT_TOURS = [
   {
-    name: '2026-27 TAEMIN WORLD TOUR [LiMiNaL]',
+    name:  '2026-27 TAEMIN WORLD TOUR [LiMiNaL]',
+    short: 'LiMiNaL World Tour',
     dates: [
       ['2026-09-18', '2026-09-20', 'Seoul',        'KR', 'Jamsil Indoor Stadium',               'sold_out', ''],
       ['2026-10-28', '',           'Monterrey',    'MX', 'Arena Monterrey',                     'sold_out', ''],
@@ -44,6 +48,14 @@ const CONCERT_TOURS = [
       ['2027-02-28', '',           'Sydney',       'AU', 'TikTok Entertainment Centre',         'soon',     ''],
       ['2027-03-20', '',           'Bangkok',      'TH', 'BITEC Live',                          'soon',     ''],
       ['2027-03-27', '',           'Kuala Lumpur', 'MY', 'IDEA Live Arena',                     'soon',     ''],
+    ],
+  },
+  {
+    // New Year's Eve countdown show, free entry (Bandwagon, 2026-12-07)
+    name:  "Mediacorp Let's Celebrate 2027",
+    short: "Mediacorp Let's Celebrate 2027",
+    dates: [
+      ['2026-12-31', '',           'Singapore',    '',   'Siloso Beach, Sentosa',               'free',     'https://bandwagon.asia/articles/taemin-headlines-free-sentosa-nye-countdown-with-benjamin-kheng-shazza-micappella-whylucas-more'],
     ],
   },
 ];
