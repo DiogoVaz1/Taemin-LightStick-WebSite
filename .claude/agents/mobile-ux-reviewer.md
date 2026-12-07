@@ -38,7 +38,31 @@ Para cada vista afetada:
 3. Mede os alvos de toque visíveis com `getBoundingClientRect()` e lista os que têm menos de 44px de altura.
 4. Muda a língua com `setLang('ko')` e depois `setLang('pt')` e procura texto que ficou em inglês ou que não cabe (texto cortado, botões a partir em duas linhas).
 5. Muda o tema com `applyTheme('white')` e procura texto ilegível ou fundos escuros que ficaram.
-6. No fim, volta a pôr `resize_window` com `preset: "desktop"`, `setLang('en')` e `applyTheme('black')`.
+6. **Contraste (WCAG AA):** mede o texto que o branch acrescentou ou mudou de cor nos 5 temas (`black`, `white`, `wave`, `solar`, `liminal`). O mínimo é **4,5:1** para texto normal e **3:1** para texto grande (≥24px, ou ≥18,66px em negrito) e para bordas/ícones que são a única pista de um controlo. Texto desativado e decorativo não conta. Usa esta função com o seletor dos elementos novos (ela tem em conta a `opacity` dos pais e procura o primeiro fundo não transparente):
+
+   ```js
+   function contrastOf(sel) {
+     const rgb = s => (s.match(/[\d.]+/g) || []).map(Number);
+     const lum = ([r, g, b]) => { const f = c => (c /= 255) <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
+     const mix = (top, bot, a) => top.map((c, i) => c * a + bot[i] * (1 - a));
+     return [...document.querySelectorAll(sel)].filter(el => el.offsetParent && el.textContent.trim()).slice(0, 8).map(el => {
+       let bg = [255, 255, 255], chain = [];
+       for (let n = el; n; n = n.parentElement) chain.push(n);
+       for (const n of chain.reverse()) { const c = rgb(getComputedStyle(n).backgroundColor); if (c.length >= 3) bg = mix(c.slice(0, 3), bg, c[3] ?? 1); }
+       const cs = getComputedStyle(el); const fc = rgb(cs.color);
+       let op = 1; for (let n = el; n; n = n.parentElement) op *= +getComputedStyle(n).opacity;
+       const fg = mix(fc.slice(0, 3), bg, (fc[3] ?? 1) * op);
+       const [a, b] = [lum(fg), lum(bg)].sort((x, y) => y - x);
+       const size = parseFloat(cs.fontSize), large = size >= 24 || (size >= 18.66 && +cs.fontWeight >= 700);
+       const ratio = +((a + 0.05) / (b + 0.05)).toFixed(2);
+       return { text: el.textContent.trim().slice(0, 30), ratio, min: large ? 3 : 4.5, ok: ratio >= (large ? 3 : 4.5) };
+     });
+   }
+   for (const th of ['black', 'white', 'wave', 'solar', 'liminal']) { applyTheme(th); console.log(th, contrastOf('.o-teu-seletor')); }
+   ```
+
+   Reporta cada caso abaixo do mínimo com o tema, o rácio e a cor a mudar (normalmente subir de `--muted` para `--text`, ou tirar uma `opacity`). Fundos com imagem ou gradiente não são medidos por esta função: vê-os no ecrã.
+7. No fim, volta a pôr `resize_window` com `preset: "desktop"`, `setLang('en')` e `applyTheme('black')`.
 
 ### Com sessão iniciada (conta de teste)
 

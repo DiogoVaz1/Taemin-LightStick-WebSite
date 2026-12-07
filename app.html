@@ -363,6 +363,10 @@
       <span class="sb-icon" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></span>
       <span class="sb-label" data-i18n="sb_game">Guess the Song</span>
     </button>
+    <button class="sb-item" id="sb-concerts" onclick="SPA.navigate('concerts');closeSidebarMobile()">
+      <span class="sb-icon" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></span>
+      <span class="sb-label" data-i18n="sb_concerts">Concerts</span>
+    </button>
   </nav>
 
   <div class="sb-footer">
@@ -628,71 +632,36 @@
     <p class="hero-subtitle" data-i18n="hero_subtitle">Control your lightstick from the browser - no app needed.</p>
   </section>
 
-  <div class="announce-stack">
-    <div class="announce-banner announce-banner--game" role="status">
-      <span class="announce-badge" data-i18n="announce3_badge">NEW</span>
-      <div class="announce-text">
-        <strong class="announce-title" data-i18n="announce3_title">New daily game: Guess the Song</strong>
-        <span class="announce-body" data-i18n="announce3_body">Guess the TAEMIN song of the day from short clips. Sign in to enter the global leaderboard.</span>
-        <a class="announce-link" href="#game" onclick="event.preventDefault();SPA.navigate('game')" data-i18n="announce3_link">Play today's song →</a>
-      </div>
+  <!-- Today: song of the day (song-game.js _sgRenderHome) + next concert (concerts.js _ccRenderHome) -->
+  <section class="home-today" aria-labelledby="homeTodayTitle">
+    <h2 class="home-section-title" id="homeTodayTitle" data-i18n="home_today">Today</h2>
+    <div class="home-today-grid">
+      <article class="home-card">
+        <div class="home-card-label" data-i18n="home_game_title">Song of the day</div>
+        <p class="home-card-main" id="homeGameMain"></p>
+        <p class="home-card-emojis" id="homeGameEmojis" hidden></p>
+        <p class="home-card-sub" id="homeGameSub"></p>
+        <button class="btn btn-primary home-card-btn" id="homeGameBtn" onclick="SPA.navigate('game')"></button>
+      </article>
+      <article class="home-card">
+        <div class="home-card-label" data-i18n="home_concert_title">Next concert</div>
+        <p class="home-card-main" id="homeConcertMain"></p>
+        <p class="home-card-sub" id="homeConcertSub"></p>
+        <p class="home-card-tag" id="homeConcertTour"></p>
+        <button class="btn btn-ghost home-card-btn" onclick="SPA.navigate('concerts')" data-i18n="home_concert_all">All dates →</button>
+      </article>
     </div>
-    <div class="announce-banner" role="status">
-      <span class="announce-badge" data-i18n="announce_badge">NEW</span>
-      <div class="announce-text">
-        <strong class="announce-title" data-i18n="announce_title">The new TAEMIN lightstick (V2) now works!</strong>
-        <span class="announce-body" data-i18n="announce_body">Connect it from the Controller just like the first one. You can even connect both at the same time. If something looks off, tell us in Feedback.</span>
-      </div>
-    </div>
-    <div class="announce-banner announce-banner--theme" role="status">
-      <span class="announce-badge" data-i18n="announce2_badge">THEME</span>
-      <div class="announce-text">
-        <strong class="announce-title" data-i18n="announce2_title">New theme: LiMiNaL</strong>
-        <span class="announce-body" data-i18n="announce2_body">We added a colour theme inspired by TAEMIN's LiMiNaL World Tour. Pick it in the theme selector.</span>
-        <a class="announce-link" href="https://taemintour.com/" target="_blank" rel="noopener" data-i18n="announce2_link">World tour details →</a>
-      </div>
-    </div>
-  </div>
-
-  <div class="nav-tiles">
-    <button class="nav-tile nav-tile-primary" onclick="SPA.navigate('controller')">
-      <svg class="nav-tile-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2L10 4M10 16L10 18M2 10L4 10M16 10L18 10M4.93 4.93L6.34 6.34M13.66 13.66L15.07 15.07M4.93 15.07L6.34 13.66M13.66 6.34L15.07 4.93M10 7a3 3 0 100 6 3 3 0 000-6z"/></svg>
-      <div class="nav-tile-text">
-        <span class="nav-tile-title" data-i18n="feat_live_title">Controller</span>
-        <span class="nav-tile-desc" data-i18n="feat_live_desc">Live color &amp; effects via Web Bluetooth</span>
-      </div>
-    </button>
-    <button class="nav-tile" onclick="openCreateShowModal()">
-      <svg class="nav-tile-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="16" height="12" rx="2"/><path d="M8 8l4 2-4 2V8z" fill="currentColor" stroke="none"/></svg>
-      <div class="nav-tile-text">
-        <span class="nav-tile-title" data-i18n="feat_studio_title">Studio</span>
-        <span class="nav-tile-desc" data-i18n="feat_studio_desc">Sync lights to any YouTube video</span>
-      </div>
-    </button>
-    <button class="nav-tile" onclick="SPA.navigate('lightshows')">
-      <svg class="nav-tile-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h12v12H4z" rx="2"/><path d="M8 9h4M8 12h2"/></svg>
-      <div class="nav-tile-text">
-        <span class="nav-tile-title" data-i18n="feat_my_title">My Lightshows</span>
-        <span class="nav-tile-desc" data-i18n="feat_my_desc">Save &amp; manage your shows</span>
-      </div>
-    </button>
-    <button class="nav-tile" onclick="SPA.navigate('community')">
-      <svg class="nav-tile-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="10" r="8"/><path d="M2 10h16M10 2a14 14 0 010 16M10 2a14 14 0 000 16"/></svg>
-      <div class="nav-tile-text">
-        <span class="nav-tile-title" data-i18n="feat_comm_title">Community</span>
-        <span class="nav-tile-desc" data-i18n="feat_comm_desc">Browse fan-made lightshows</span>
-      </div>
-    </button>
-    <button class="nav-tile nav-tile-wide" onclick="SPA.navigate('game')">
-      <svg class="nav-tile-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
-      <div class="nav-tile-text">
-        <span class="nav-tile-title" data-i18n="feat_game_title">Guess the Song</span>
-        <span class="nav-tile-desc" data-i18n="feat_game_desc">Daily TAEMIN song quiz with a global leaderboard</span>
-      </div>
-    </button>
-  </div>
+  </section>
 
   <section class="home-preview-section" id="homePreviewSection" style="display:none">
+    <div class="home-preview-block">
+      <div class="home-preview-header">
+        <h2 class="home-preview-title" data-i18n="preview_community_title">Community</h2>
+        <a href="#" onclick="event.preventDefault();SPA.navigate('community')"
+           class="home-preview-link" data-i18n="preview_see_all">See all →</a>
+      </div>
+      <div class="home-preview-grid home-preview-community" id="homeCommunityGrid"></div>
+    </div>
     <div class="home-preview-block">
       <div class="home-preview-header">
         <h2 class="home-preview-title" data-i18n="preview_my_title">My Lightshows</h2>
@@ -708,13 +677,54 @@
       </div>
       <div class="home-preview-grid" id="homeMyShowsGrid"></div>
     </div>
-    <div class="home-preview-block">
-      <div class="home-preview-header">
-        <h2 class="home-preview-title" data-i18n="preview_community_title">Community</h2>
-        <a href="#" onclick="event.preventDefault();SPA.navigate('community')"
-           class="home-preview-link" data-i18n="preview_see_all">See all →</a>
-      </div>
-      <div class="home-preview-grid home-preview-community" id="homeCommunityGrid"></div>
+  </section>
+
+  <!-- Explore: every part of the site (on phones this is the main menu) -->
+  <section class="home-explore" aria-labelledby="homeExploreTitle">
+    <h2 class="home-section-title" id="homeExploreTitle" data-i18n="home_explore">Explore the site</h2>
+    <div class="nav-tiles">
+      <button class="nav-tile nav-tile-primary" onclick="SPA.navigate('controller')">
+        <svg class="nav-tile-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2L10 4M10 16L10 18M2 10L4 10M16 10L18 10M4.93 4.93L6.34 6.34M13.66 13.66L15.07 15.07M4.93 15.07L6.34 13.66M13.66 6.34L15.07 4.93M10 7a3 3 0 100 6 3 3 0 000-6z"/></svg>
+        <div class="nav-tile-text">
+          <span class="nav-tile-title" data-i18n="feat_live_title">Controller</span>
+          <span class="nav-tile-desc" data-i18n="feat_live_desc">Live color &amp; effects via Web Bluetooth</span>
+        </div>
+      </button>
+      <button class="nav-tile" onclick="openCreateShowModal()">
+        <svg class="nav-tile-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="16" height="12" rx="2"/><path d="M8 8l4 2-4 2V8z" fill="currentColor" stroke="none"/></svg>
+        <div class="nav-tile-text">
+          <span class="nav-tile-title" data-i18n="feat_studio_title">Studio</span>
+          <span class="nav-tile-desc" data-i18n="feat_studio_desc">Sync lights to any YouTube video</span>
+        </div>
+      </button>
+      <button class="nav-tile" onclick="SPA.navigate('lightshows')">
+        <svg class="nav-tile-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h12v12H4z" rx="2"/><path d="M8 9h4M8 12h2"/></svg>
+        <div class="nav-tile-text">
+          <span class="nav-tile-title" data-i18n="feat_my_title">My Lightshows</span>
+          <span class="nav-tile-desc" data-i18n="feat_my_desc">Save &amp; manage your shows</span>
+        </div>
+      </button>
+      <button class="nav-tile" onclick="SPA.navigate('community')">
+        <svg class="nav-tile-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="10" r="8"/><path d="M2 10h16M10 2a14 14 0 010 16M10 2a14 14 0 000 16"/></svg>
+        <div class="nav-tile-text">
+          <span class="nav-tile-title" data-i18n="feat_comm_title">Community</span>
+          <span class="nav-tile-desc" data-i18n="feat_comm_desc">Browse fan-made lightshows</span>
+        </div>
+      </button>
+      <button class="nav-tile" onclick="SPA.navigate('game')">
+        <svg class="nav-tile-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+        <div class="nav-tile-text">
+          <span class="nav-tile-title" data-i18n="feat_game_title">Guess the Song</span>
+          <span class="nav-tile-desc" data-i18n="feat_game_desc">Daily TAEMIN song quiz with a global leaderboard</span>
+        </div>
+      </button>
+      <button class="nav-tile" onclick="SPA.navigate('concerts')">
+        <svg class="nav-tile-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        <div class="nav-tile-text">
+          <span class="nav-tile-title" data-i18n="sb_concerts">Concerts</span>
+          <span class="nav-tile-desc" data-i18n="feat_concerts_desc">Upcoming TAEMIN concerts and events</span>
+        </div>
+      </button>
     </div>
   </section>
 
@@ -1695,6 +1705,29 @@
   </div>
 </div>
 
+<!-- ═══════════════════════════════════════════════════════════
+     VIEW: Concerts (upcoming TAEMIN concerts, data in js/concerts-data.js)
+     ═══════════════════════════════════════════════════════════ -->
+<div id="view-concerts" class="spa-view">
+  <div class="cc-page">
+    <header class="cc-head">
+      <h1 class="cc-title" data-i18n="cc_title">Upcoming concerts</h1>
+      <p class="cc-sub">
+        <a href="https://taemintour.com" target="_blank" rel="noopener" data-i18n="cc_official">Official tour site ↗</a>
+        <span class="cc-dot" aria-hidden="true">·</span>
+        <span id="ccChecked"></span>
+      </p>
+    </header>
+    <div id="ccFilters" class="cc-filters" role="group" data-i18n-title="cc_filter_lbl" title="Region" hidden></div>
+    <div id="ccList"></div>
+    <div class="cc-suggest">
+      <p data-i18n="cc_suggest_q">Know about a TAEMIN concert or event that is not here?</p>
+      <button class="btn btn-ghost cc-suggest-btn" onclick="ccSuggestEvent()" data-i18n="cc_suggest_btn">Suggest an event</button>
+    </div>
+    <p class="cc-note" data-i18n="cc_note">Dates and tickets can change. Always check the official site before buying.</p>
+  </div>
+</div>
+
 <div id="view-lab" class="spa-view">
   <div class="lab-page">
 
@@ -1959,6 +1992,8 @@
 <script src="js/lab.js"></script>
 <script src="js/song-game-data.js"></script>
 <script src="js/song-game.js"></script>
+<script src="js/concerts-data.js"></script>
+<script src="js/concerts.js"></script>
 
 <!-- YouTube IFrame API (loaded once; both viewer and player use it) -->
 <script src="https://www.youtube.com/iframe_api"></script>

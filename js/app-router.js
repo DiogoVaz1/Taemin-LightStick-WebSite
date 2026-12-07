@@ -17,7 +17,7 @@
 const SPA = (() => {
   // Lista de todas as views disponíveis.
   // Cada uma corresponde a um elemento #view-{nome} no HTML.
-  const VIEWS = ['home', 'lightshows', 'studio', 'viewer', 'controller', 'community', 'profile', 'about', 'help', 'terms', 'admin', 'tickets', 'lab', 'game'];
+  const VIEWS = ['home', 'lightshows', 'studio', 'viewer', 'controller', 'community', 'profile', 'about', 'help', 'terms', 'admin', 'tickets', 'lab', 'game', 'concerts'];
 
   let _current = null;  // view actualmente visível
   let _params  = {};    // parâmetros da view (ex: { tl: 'abc123' })
@@ -56,7 +56,7 @@ const SPA = (() => {
     _onLeave(prev);
 
     // Actualiza o título da aba do browser
-    const titles = { home: 'Home', lightshows: 'My Lightshows', viewer: 'Viewer', studio: 'LightShow Studio', controller: 'Controller', community: 'Community', lab: 'Lightstick Lab', game: 'Guess the Song', tickets: 'Tickets', profile: 'Profile', about: 'About', help: 'Help', terms: 'Terms of Use' };
+    const titles = { home: 'Home', lightshows: 'My Lightshows', viewer: 'Viewer', studio: 'LightShow Studio', controller: 'Controller', community: 'Community', lab: 'Lightstick Lab', game: 'Guess the Song', concerts: 'Concerts', tickets: 'Tickets', profile: 'Profile', about: 'About', help: 'Help', terms: 'Terms of Use' };
     document.title = 'LightStickWaves - ' + (titles[view] || 'LightStickWaves');
 
     // Actualiza o URL sem recarregar a página
@@ -139,6 +139,8 @@ const SPA = (() => {
       if (typeof _labEnter === 'function') _labEnter();
     } else if (view === 'game') {
       if (typeof _sgEnter === 'function') _sgEnter();
+    } else if (view === 'concerts') {
+      if (typeof _ccEnter === 'function') _ccEnter();
     }
   }
 
@@ -289,6 +291,11 @@ function _refreshDynamicI18n() {
   if (typeof updateSelectionHint === 'function') updateSelectionHint();
   if (typeof renderPlayerTimeline === 'function' && SPA.current() === 'studio') renderPlayerTimeline();
   if (typeof renderThemePanel === 'function') renderThemePanel();
+  if (typeof _ccRender === 'function' && SPA.current() === 'concerts') _ccRender();
+  if (SPA.current() === 'home') {
+    if (typeof _ccRenderHome === 'function') _ccRenderHome();
+    if (typeof _sgRenderHome === 'function') _sgRenderHome();
+  }
 }
 
 // ============================================================
@@ -474,6 +481,8 @@ function _homeEnter() {
   var commGrid = document.getElementById('homeCommunityGrid');
   if (commGrid) { commGrid.dataset.built = ''; commGrid.innerHTML = ''; }
   if (typeof _homeOnAuthReady === 'function') _homeOnAuthReady(user);
+  if (typeof _ccRenderHome === 'function') _ccRenderHome();
+  if (typeof _sgRenderHome === 'function') _sgRenderHome();
 }
 
 // Community: carrega o feed de lightshows públicos
@@ -603,6 +612,7 @@ var _sbMap = {
   tickets:    'sb-tickets',
   lab:        'sb-lab',
   game:       'sb-game',
+  concerts:   'sb-concerts',
 };
 
 function setSidebarActive(view) {

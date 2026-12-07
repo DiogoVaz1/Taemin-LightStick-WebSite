@@ -27,6 +27,7 @@ function setupAuth() {
     if (user) {
       await ensureUserDoc(user);   // carrega foto + username do Firestore
       renderNavAuth(user);         // re-render com foto e nome corretos
+      if (typeof _fbAfterSignIn === 'function') _fbAfterSignIn(user);
     }
     if (typeof updateAdminSidebarLink === 'function') updateAdminSidebarLink(user);
     if (typeof onAuthReady === 'function') onAuthReady(user);
@@ -49,6 +50,8 @@ function openSignInModal() {
 function closeSignInModal() {
   const modal = document.getElementById('signInModal');
   if (modal) modal.style.display = 'none';
+  // closed without signing in: the feedback form should not pop up later
+  if (!currentUser && typeof _fbAfterSignIn === 'function') _fbAfterSignIn(null);
 }
 
 // Modo: Entrar (email + password)

@@ -18,7 +18,7 @@
 - `js/themes.js` — theme system. Always update BOTH `style.css` `:root` AND `themes.js` when changing colors.
 
 ## SPA Views
-`#view-home`, `#view-controller` (BLE), `#view-studio` (editor), `#view-viewer`, `#view-lightshows`, `#view-community`, `#view-about`, `#view-help`, `#view-terms`, `#view-game` (Guess the Song)
+`#view-home`, `#view-controller` (BLE), `#view-studio` (editor), `#view-viewer`, `#view-lightshows`, `#view-community`, `#view-about`, `#view-help`, `#view-terms`, `#view-game` (Guess the Song), `#view-concerts` (upcoming TAEMIN concerts)
 
 ## LightShow Studio — State & Architecture
 - `playerKeyframes[]` — `{ t, effectId, duration, brightness?, animation? }`. `animation`: `undefined`=Solid, `'flicker'`, `'wave'`, `'fade-out'`, `'fade-in'`
@@ -58,6 +58,9 @@
 ## Themes
 - 5 themes in `js/themes.js`: `black` (default, pure `#000` bg), `white` (pure `#fff` bg, the only light theme), `wave` (SHINee), `solar` (Taemin), `liminal`. Each sets `--bg/--card/--text/--muted/--accent*` plus `--tint-a/--tint-b` (the `#bgTint` page glow; `transparent` on black). `applyTheme()` also sets `--surface` and `--card-solid` from `--card` and the `theme-color` meta, so never hardcode navy/purple greys in CSS. Every theme must set `--ink` (`255,255,255` on dark themes via `DARK_BASE`, `0,0,0` on white), `--kofi` and the `--shadow-*` vars, because `applyTheme` only overwrites what the theme sets. For hover/border/fill overlays use `rgba(var(--ink), a)`, never `rgba(255,255,255,a)`; for text on accent use `var(--accent-fg)`, not `#fff`. The theme menu swatch is the theme's own `--bg` with an `--accent` chip (no hex codes shown).
 
+## Home (`#view-home`)
+- Dashboard order: hero → **Today** (two cards: "Song of the day" by `_sgRenderHome` in song-game.js, read-only from `localStorage[SG_STORE_KEY]`; "Next concert" by `_ccRenderHome`) → Community → My Lightshows (`#homePreviewSection`, index-preview.js) → **Explore the site** (the `.nav-tiles`, one per part of the site; on phones they are the main menu, so keep every section there). Both cards render from `_homeEnter` and on a language change (`_refreshDynamicI18n`).
+
 ## Wide screens (≥1000px)
 - Home, Community and My Lightshows use the whole content area (`max-width: none`, side padding `clamp(1.5rem, 3.5vw, 4rem)`); the Controller is capped at 1200px. About/Help/Terms (reading), Profile (form) and Tickets stay narrow on purpose. Studio and Viewer are fixed to the viewport and were not changed.
 - `.comm-page` is styled in the inline `<style>` of `app.html` (it loads after `style.css`), so overrides for it go there.
@@ -70,6 +73,11 @@
 - Firestore: `songGameScores/{day}_{uid}` (create-only result) + `songGamePlayers/{uid}` (leaderboard totals), written together in one transaction. Rules live in the Firebase console, not in this repo. Players without an account keep progress in `localStorage[SG_STORE_KEY]` (`lsw-songgame-v2`) and do not enter the leaderboard.
 - Account deletion is self-service and runs in the browser (Spark plan, no Cloud Functions): Profile → Delete account → reauth with password → `_deleteMyData(uid)` in js/profile.js deletes likes (and decrements counts, same batch), community posts, tickets + messages (messages first) + `ticketContacts`, `songGamePlayers` then `songGameScores`, timelines and `users/{uid}`, then `user.delete()`. The Firestore rules (console) allow owners to delete exactly these. **Any new per-user data must be added to `_deleteMyData` and to the rules.**
 - A connected lightstick reacts through `_sgLightshow(kind)` (song-game.js): every **wrong guess** blinks red twice (`'miss'`; a skip does nothing), a lost game blinks red twice (`'lose'`), a **win** runs a ~5 s colour wave round the hue wheel (`EFFECTS_BY_HUE`, no white, `SG_WAVE_LAPS` laps) (`'win'`). Every effect ends with the light **off** (`0x12`, `_sgLightOff`); the Controller does not get its colour back. A new effect cancels the running one (`_sgLightRun`); leaving #game aborts it and turns the light off.
+
+## Concerts (`#view-concerts`)
+- `js/concerts-data.js` (`CONCERT_TOURS`: groups `{ name, short, dates }`, one group per tour or per one-off event such as a festival/countdown show; rows `[date, endDate, city, country, venue, status, url]`) + `js/concerts.js` (one list in date order, grouped by month, each row labelled with the group's `short`). Tour dates come from the official tour site (`CONCERTS_SOURCE`, taemintour.com); other events from official accounts, the organiser, or at least a reliable music outlet (link in `url`). Update `CONCERTS_CHECKED` whenever they are checked. Dates that have passed (compared with the visitor's own day) move to the "Past concerts" section (`<details>`, most recent first), so they stay in the file. Region chips (All/Asia/Europe/Americas/Oceania, only the regions that have dates) filter both lists. The Home "Next concert" card is filled by `_ccRenderHome`.
+- Country = ISO code, names/months/weekdays come from `Intl` in the site language (no i18n keys). City-states (`_CC_CITY_STATES`: SG, MO, HK) show only the city, in the site language (`_CC_CITY_STATE_NAMES`); other cities keep the name in the data. The country also sets the region filter (`_CC_REGION_OF` in concerts.js): **a new country must be added there**, or it only shows under "All". `status`: `on_sale` (url = ticket button) / `sold_out` / `soon` / `free`; for the others a url shows as a small "Info" link. https links only.
+- "Suggest an event" (`ccSuggestEvent`) opens the normal feedback form as a `suggestion` prefilled with `cc_suggest_tpl` (`openFeedbackModal({ type, message })`), so it is a normal public ticket and needs no new Firestore rules. Check those tickets before adding an event.
 
 ## Design Rules
 - No animated bg orbs (removed). Static `#bgTint` radial gradient only.

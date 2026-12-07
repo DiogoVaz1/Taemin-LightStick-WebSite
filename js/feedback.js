@@ -9,7 +9,13 @@ function _fbAccountName() {
          (currentUser.email ? currentUser.email.split('@')[0] : 'User');
 }
 
-function openFeedbackModal() {
+// opts (optional): { type, message } to open the form prefilled,
+// e.g. the "Suggest an event" button on the Concerts page
+// Set when the form asked a logged-out visitor to sign in: the form opens
+// again with the same prefill once the sign-in finishes (_fbAfterSignIn)
+let _fbPending = null;
+
+function openFeedbackModal(opts) {
   const form   = document.getElementById('feedbackForm');
   const signin = document.getElementById('feedbackSignin');
   document.getElementById('feedbackSuccess').style.display = 'none';
@@ -17,11 +23,13 @@ function openFeedbackModal() {
 
   // Logged out → require an account to submit
   if (!currentUser) {
+    _fbPending = { opts: opts || null, reopen: false };
     form.style.display   = 'none';
     signin.style.display = '';
     document.getElementById('feedbackModal').style.display = 'flex';
     return;
   }
+  _fbPending = null;
 
   // Logged in → prefill identity from the account, only ask type + message
   signin.style.display = 'none';
@@ -36,8 +44,9 @@ function openFeedbackModal() {
                      (email ? ` · ${escapeHtml(email)}` : '');
   }
 
-  document.getElementById('fbMessage').value = '';
-  document.getElementById('fbType').value    = 'bug';
+  const pre = opts || {};
+  document.getElementById('fbMessage').value = pre.message || '';
+  document.getElementById('fbType').value    = TICKET_TYPES.includes(pre.type) ? pre.type : 'bug';
   const btn = document.getElementById('fbSubmitBtn');
   if (btn) { btn.disabled = false; btn.textContent = t('fb_send') || 'Send'; }
   document.getElementById('feedbackModal').style.display = 'flex';
@@ -49,8 +58,19 @@ function closeFeedbackModal() {
 
 // From the sign-in-required state → open the auth modal
 function feedbackGoSignIn() {
+  const pending = _fbPending;
   closeFeedbackModal();
+  _fbPending = pending ? { ...pending, reopen: true } : { opts: null, reopen: true };
   if (typeof openSignInModal === 'function') openSignInModal();
+}
+
+// Called by auth.js when someone signs in, and with null when the sign-in
+// modal is closed without signing in (then nothing reopens later)
+function _fbAfterSignIn(user) {
+  const p = _fbPending;
+  if (!p || !p.reopen) return;
+  _fbPending = null;
+  if (user) openFeedbackModal(p.opts || undefined);
 }
 
 async function submitFeedback() {
