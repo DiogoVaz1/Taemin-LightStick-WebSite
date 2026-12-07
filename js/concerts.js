@@ -13,6 +13,12 @@ const _CC_LOCALE = { en: 'en-GB', pt: 'pt-PT', ko: 'ko-KR' };
 
 // City-states: the city already says it all, so the country is not shown
 const _CC_CITY_STATES = ['SG', 'MO', 'HK'];
+// ...and their names in the site language (others keep the data's name)
+const _CC_CITY_STATE_NAMES = {
+  SG: { pt: 'Singapura', ko: '싱가포르' },
+  MO: { pt: 'Macau',     ko: '마카오' },
+  HK: { pt: 'Hong Kong', ko: '홍콩' },
+};
 
 // Country -> region for the filter. A country that is missing falls in 'other'.
 const _CC_REGIONS = ['asia', 'europe', 'americas', 'oceania'];
@@ -59,6 +65,12 @@ function _ccCountry(code) {
   } catch (e) { return code; }
 }
 
+function _ccCity(c) {
+  const names = _CC_CITY_STATE_NAMES[c.country];
+  const lang  = typeof _lang !== 'undefined' ? _lang : 'en';
+  return (names && names[lang]) || c.city;
+}
+
 function _ccSafeUrl(u) {
   return /^https:\/\/[^\s"'<>]+$/.test(u || '') ? u : '';
 }
@@ -90,8 +102,9 @@ function _ccWhen(c) {
 
 function _ccPlace(c) {
   const country = _ccCountry(c.country);
-  return escapeHtml(c.city) +
-    (country && country !== c.city ? '<span class="cc-country">, ' + escapeHtml(country) + '</span>' : '');
+  const city    = _ccCity(c);
+  return escapeHtml(city) +
+    (country && country !== city ? '<span class="cc-country">, ' + escapeHtml(country) + '</span>' : '');
 }
 
 function _ccRowHtml(c, past) {
@@ -115,7 +128,7 @@ function _ccRowHtml(c, past) {
 
   const cls = 'cc-row' + (past ? ' cc-row-past' : '') + (!past && c.date <= _ccToday() ? ' cc-row-today' : '');
   return '<li class="' + cls + '">' +
-    '<div class="cc-date" aria-hidden="true"><span class="cc-day">' + escapeHtml(day) + '</span>' +
+    '<div class="cc-date" aria-hidden="true"><span class="cc-day' + (c.end ? ' cc-day-range' : '') + '">' + escapeHtml(day) + '</span>' +
       '<span class="cc-mon">' + escapeHtml(mon) + '</span><span class="cc-wd">' + escapeHtml(wd) + '</span></div>' +
     '<div class="cc-info">' +
       '<div class="cc-event">' + escapeHtml(c.tour) + '</div>' +
@@ -208,7 +221,8 @@ function _ccRenderHome() {
     return;
   }
   const country = _ccCountry(next.country);
-  main.textContent = next.city + (country && country !== next.city ? ', ' + country : '');
+  const city    = _ccCity(next);
+  main.textContent = city + (country && country !== city ? ', ' + country : '');
   sub.textContent  = _ccFmt(next.date, { weekday: 'long', day: 'numeric', month: 'long' }) + ' · ' + _ccWhen(next);
   tour.textContent = next.tour;
 }
