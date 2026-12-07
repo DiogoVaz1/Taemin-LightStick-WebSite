@@ -9,8 +9,10 @@
 // Group: { name, short, dates }  - short is the label shown on each row
 // Row: [date, endDate, city, country, venue, status, url]
 //   date / endDate : 'YYYY-MM-DD' (endDate '' for a single day)
-//   country        : ISO 3166 code, translated by the browser
-//                    ('' for city-states: Singapore, Macau)
+//   country        : ISO 3166 code, translated by the browser. It also sets
+//                    the region filter (_CC_REGION_OF in concerts.js: add
+//                    new countries there). City-states (SG, MO, HK) show
+//                    only the city.
 //   status         : 'on_sale' | 'sold_out' | 'soon' | 'free'
 //   url            : https link ('' if none). 'on_sale' shows it as the
 //                    Tickets button, the others as a small "Info" link
@@ -41,8 +43,8 @@ const CONCERT_TOURS = [
       ['2026-12-03', '',           'Madrid',       'ES', 'Palacio Vistalegre',                  'sold_out', ''],
       ['2026-12-06', '',           'Almaty',       'KZ', 'Almaty Arena',                        'on_sale',  'https://parklive.world/shows/taemin-almaty'],
       ['2026-12-09', '',           'Tbilisi',      'GE', 'Palace of Sports',                    'on_sale',  'https://parklive.world/shows/taemin-tbilisi'],
-      ['2027-01-23', '',           'Singapore',    '',   'Arena @ EXPO',                        'soon',     ''],
-      ['2027-01-30', '',           'Macau',        '',   'Studio City Event Center',            'soon',     ''],
+      ['2027-01-23', '',           'Singapore',    'SG', 'Arena @ EXPO',                        'soon',     ''],
+      ['2027-01-30', '',           'Macau',        'MO', 'Studio City Event Center',            'soon',     ''],
       ['2027-02-09', '',           'Taipei',       'TW', 'Taipei Arena',                        'soon',     ''],
       ['2027-02-26', '',           'Melbourne',    'AU', 'The Plenary, MCEC',                   'soon',     ''],
       ['2027-02-28', '',           'Sydney',       'AU', 'TikTok Entertainment Centre',         'soon',     ''],
@@ -55,7 +57,7 @@ const CONCERT_TOURS = [
     name:  "Mediacorp Let's Celebrate 2027",
     short: "Mediacorp Let's Celebrate 2027",
     dates: [
-      ['2026-12-31', '',           'Singapore',    '',   'Siloso Beach, Sentosa',               'free',     'https://bandwagon.asia/articles/taemin-headlines-free-sentosa-nye-countdown-with-benjamin-kheng-shazza-micappella-whylucas-more'],
+      ['2026-12-31', '',           'Singapore',    'SG', 'Siloso Beach, Sentosa',               'free',     'https://bandwagon.asia/articles/taemin-headlines-free-sentosa-nye-countdown-with-benjamin-kheng-shazza-micappella-whylucas-more'],
     ],
   },
 ];

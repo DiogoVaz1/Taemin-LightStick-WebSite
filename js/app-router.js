@@ -292,6 +292,7 @@ function _refreshDynamicI18n() {
   if (typeof renderPlayerTimeline === 'function' && SPA.current() === 'studio') renderPlayerTimeline();
   if (typeof renderThemePanel === 'function') renderThemePanel();
   if (typeof _ccRender === 'function' && SPA.current() === 'concerts') _ccRender();
+  if (typeof _ccRenderHome === 'function' && SPA.current() === 'home') _ccRenderHome();
 }
 
 // ============================================================
@@ -477,6 +478,7 @@ function _homeEnter() {
   var commGrid = document.getElementById('homeCommunityGrid');
   if (commGrid) { commGrid.dataset.built = ''; commGrid.innerHTML = ''; }
   if (typeof _homeOnAuthReady === 'function') _homeOnAuthReady(user);
+  if (typeof _ccRenderHome === 'function') _ccRenderHome();
 }
 
 // Community: carrega o feed de lightshows públicos

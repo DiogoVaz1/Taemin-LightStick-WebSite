@@ -4591,6 +4591,39 @@ body.sb-collapsed #mainWrapper { margin-left: 56px; }
 .cc-sub a:hover { text-decoration: underline; }
 .cc-month { font-size: 0.8rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin: 1.25rem 0 0.5rem; }
 .cc-month:first-child { margin-top: 0; }
+.cc-filters { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1.25rem; }
+.cc-filters[hidden] { display: none; }
+.cc-chip {
+  min-height: 44px;
+  padding: 0 1rem;
+  border-radius: 99px;
+  border: 1px solid var(--border-hi);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.cc-chip:hover { background: rgba(var(--ink), 0.06); }
+.cc-chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+.cc-chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.cc-past { margin-top: 1.75rem; }
+.cc-past > summary {
+  min-height: 44px;
+  display: flex; align-items: center; gap: 0.5rem;
+  cursor: pointer;
+  font-weight: 700;
+  color: var(--muted);
+  list-style: none;
+}
+.cc-past > summary::-webkit-details-marker { display: none; }
+.cc-past > summary::before { content: '▸'; transition: transform 0.15s; }
+.cc-past[open] > summary::before { transform: rotate(90deg); }
+.cc-past > summary:hover { color: var(--text); }
+.cc-row-past { opacity: 0.6; }
+.cc-row-past .cc-mon { color: var(--muted); }
+#homeNextConcert[hidden] { display: none; }
 .cc-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.5rem; }
 .cc-row {
   display: grid;
@@ -4655,4 +4688,8 @@ body.sb-collapsed #mainWrapper { margin-left: 56px; }
   .cc-act { grid-column: 2; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: 0.25rem 0.75rem; }
   .cc-btn { width: 100%; }
   .cc-suggest-btn { width: 100%; justify-content: center; }
+  /* one row of chips that scrolls sideways instead of wrapping */
+  .cc-filters { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: -1rem; padding-inline: 1rem; }
+  .cc-filters::-webkit-scrollbar { display: none; }
+  .cc-chip { flex-shrink: 0; padding: 0 0.9rem; }
 }
