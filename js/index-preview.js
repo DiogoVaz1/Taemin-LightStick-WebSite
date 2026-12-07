@@ -32,9 +32,6 @@ function _homeOnAuthReady(user) {
   if (section) section.style.display = '';
 }
 
-// Modo standalone (index.html sem SPA): regista como callback global
-if (typeof SPA === 'undefined') window.onAuthReady = _homeOnAuthReady;
-
 // ── Preview dos meus lightshows ───────────────────────────────
 // Carrega os últimos 4 lightshows e renderiza cards na home
 async function loadHomeMyShows(user) {
@@ -191,11 +188,7 @@ function buildPreviewCard(tl, idx) {
   playBtn.className = 'btn btn-success btn-sm';
   playBtn.style.cssText = 'flex:1;';
   playBtn.textContent = t('btn_play');
-  if (typeof SPA !== 'undefined') {
-    playBtn.onclick = (e) => { e.stopPropagation(); SPA.navigate('viewer', { tl: tl.id }); };
-  } else {
-    playBtn.onclick = (e) => { e.stopPropagation(); SPA.navigate('viewer', { tl: tl.id }); };
-  }
+  playBtn.onclick = (e) => { e.stopPropagation(); SPA.navigate('viewer', { tl: tl.id }); };
   actions.appendChild(playBtn);
 
   // Edit → studio
@@ -203,11 +196,7 @@ function buildPreviewCard(tl, idx) {
   editBtn.className = 'btn btn-primary btn-sm';
   editBtn.style.cssText = 'flex:1;';
   editBtn.textContent = t('btn_edit');
-  if (typeof SPA !== 'undefined') {
-    editBtn.onclick = (e) => { e.stopPropagation(); SPA.navigate('studio', { tl: tl.id }); };
-  } else {
-    editBtn.onclick = (e) => { e.stopPropagation(); SPA.navigate('studio', { tl: tl.id }); };
-  }
+  editBtn.onclick = (e) => { e.stopPropagation(); SPA.navigate('studio', { tl: tl.id }); };
   actions.appendChild(editBtn);
 
   card.appendChild(actions);

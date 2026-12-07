@@ -212,8 +212,19 @@ const SPA = (() => {
     // Suporte para os botões Anterior/Seguinte do browser
     // A primeira entrada também guarda a view, para o Anterior voltar a ela
     try { history.replaceState({ view: _current, params: params }, '', location.href); } catch(e) {}
+    // Chegou-se aqui: a marca anti-ciclo do app.html já não é precisa
+    try { sessionStorage.removeItem('lsw-app-redirect'); } catch(e) {}
     window.addEventListener('popstate', function(e) {
-      if (e.state && e.state.view) navigate(e.state.view, e.state.params || {}, true);
+      if (e.state && e.state.view) { navigate(e.state.view, e.state.params || {}, true); return; }
+      // Sem estado: o URL mudou só no # (link /#game colado ou clicado na
+      // mesma página). Lê a view do próprio URL. Um "#" sozinho não conta.
+      if (/#$/.test(location.href)) return;
+      const view = (location.hash || '').replace('#', '') || 'home';
+      if (!VIEWS.includes(view)) return;
+      const q = new URLSearchParams(location.search), p = {};
+      if (q.get('tl'))   p.tl   = q.get('tl');
+      if (q.get('post')) p.post = q.get('post');
+      navigate(view, p, true);
     });
 
     _onEnter(_current, params, null);
