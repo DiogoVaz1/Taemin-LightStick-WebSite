@@ -836,10 +836,10 @@
                 onclick="viewerToggleLike()" style="display:none" title="Like">🤍 0</button>
         <a class="vp-edit-btn" id="viewerEditBtn" href="#" style="display:none"
            data-i18n="viewer_edit">✏️ Edit</a>
-        <button class="vp-connect-btn" id="viewerConnectBtn" onclick="viewerToggleConnect()">
+        <div class="vp-ble-status" id="viewerBleStatus">
           <span id="viewerStatusDot" class="viewer-connect-status"></span>
-          <span data-i18n="viewer_connect">Connect Lightstick</span>
-        </button>
+          <span data-ble-text>Not connected</span>
+        </div>
       </div>
     </div>
 

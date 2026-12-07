@@ -265,21 +265,12 @@ function setStatus(state, text) {
     if (state === 'connecting') fab.classList.add('ble-connecting');  // pisca amarelo
   }
 
-  // Botão de conectar específico do viewer
+  // Status dot of the viewer (the text is a data-ble-text label)
   const vDot = document.getElementById('viewerStatusDot');
-  const vBtn = document.getElementById('viewerConnectBtn');
   if (vDot) {
     vDot.className = 'viewer-connect-status';
     if (state === 'connected')  vDot.classList.add('viewer-status-connected');
     if (state === 'connecting') vDot.classList.add('viewer-status-connecting');
-  }
-  if (vBtn) {
-    const label = (typeof t === 'function')
-      ? (state === 'connected' ? t('viewer_disconnect') : t('viewer_connect'))
-      : (state === 'connected' ? 'Disconnect' : 'Connect Lightstick');
-    const dotEl = vBtn.querySelector('.viewer-connect-status');
-    vBtn.textContent = label;
-    if (dotEl) vBtn.prepend(dotEl);
   }
 }
 

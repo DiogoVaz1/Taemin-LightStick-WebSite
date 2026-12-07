@@ -565,11 +565,6 @@ function movePlayhead(t) {
   cur.style.left    = pct + '%';
 }
 
-// ── Botão de conectar BLE no viewer ──────────────────────────
-async function viewerToggleConnect() {
-  if (typeof toggleConnect === 'function') await toggleConnect();
-}
-
 // ── Botão de visibilidade (Público/Privado) ───────────────────
 
 // Actualiza o aspecto do botão de visibilidade
