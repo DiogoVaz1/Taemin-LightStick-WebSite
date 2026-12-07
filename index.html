@@ -262,7 +262,7 @@
 
 /* Like buttons (community feed + viewer) */
 .comm-like-btn { white-space: nowrap; }
-.comm-like-btn.liked { color: #f43f5e; }
+.comm-like-btn.liked { color: color-mix(in srgb, #f43f5e 75%, var(--text)); } /* red that keeps contrast on light and dark themes */
 
 /* Connecting state */
 #bleFab.ble-connecting {
@@ -831,7 +831,7 @@
       <div class="vp-right">
         <button class="btn btn-sm vis-toggle-btn vis-private" id="viewerVisibilityBtn"
                 onclick="viewerToggleVisibility()" style="display:none" title="Private">🔒</button>
-        <button class="btn btn-sm comm-like-btn viewer-like-btn" id="viewerLikeBtn"
+        <button class="btn btn-ghost btn-sm comm-like-btn viewer-like-btn" id="viewerLikeBtn"
                 onclick="viewerToggleLike()" style="display:none" title="Like">🤍 0</button>
         <a class="vp-edit-btn" id="viewerEditBtn" href="#" style="display:none"
            data-i18n="viewer_edit">✏️ Edit</a>

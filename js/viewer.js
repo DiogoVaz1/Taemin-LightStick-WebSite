@@ -741,7 +741,7 @@ function _viewerSetLikeBtn(btn, liked, count) {
   btn.dataset.liked = liked ? '1' : '0';
   btn.dataset.count = count;
   btn.textContent   = (liked ? '❤️' : '🤍') + ' ' + count;
-  btn.className     = 'btn btn-sm comm-like-btn viewer-like-btn' + (liked ? ' liked' : '');
+  btn.className     = 'btn btn-ghost btn-sm comm-like-btn viewer-like-btn' + (liked ? ' liked' : '');
   btn.title         = liked ? t('viewer_liked') : t('viewer_like');
 }
 

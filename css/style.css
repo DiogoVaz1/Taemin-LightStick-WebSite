@@ -2225,7 +2225,7 @@ header {
 
 /* ── Player bar ─────────────────────────────────────────────── */
 .vp-bar {
-  background: rgba(6,5,16,0.85);
+  background: color-mix(in srgb, var(--card) 90%, transparent);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
   border: 1px solid rgba(var(--ink), 0.07);
@@ -2260,8 +2260,8 @@ header {
   display: flex; align-items: center; justify-content: center;
   transition: transform 0.1s, opacity 0.15s;
 }
-.vp-btn-play  { background: #fff; color: #000; }
-.vp-btn-stop  { background: #2a2a3a; color: var(--text); }
+.vp-btn-play  { background: var(--text); color: var(--bg); }
+.vp-btn-stop  { background: rgba(var(--ink), 0.12); color: var(--text); }
 .vp-btn-play:hover,
 .vp-btn-stop:hover { transform: scale(1.08); }
 
@@ -2286,15 +2286,15 @@ header {
 }
 .vp-edit-btn {
   font-size: 0.78rem;
-  color: var(--accent);
+  color: var(--accent-hi);
   text-decoration: none;
   padding: 0.3rem 0.7rem;
-  border: 1px solid rgba(139,92,246,0.35);
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
   border-radius: 20px;
   transition: background 0.15s;
   white-space: nowrap;
 }
-.vp-edit-btn:hover { background: rgba(139,92,246,0.12); }
+.vp-edit-btn:hover { background: color-mix(in srgb, var(--accent) 12%, transparent); }
 
 .vp-ble-status {
   display: flex;
