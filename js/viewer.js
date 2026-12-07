@@ -114,6 +114,10 @@ async function loadViewerShow(user, id) {
     _viewerSetVisibilityBtn(data.isPublic || false);
     document.getElementById('viewerVisibilityBtn').style.display = '';
 
+    // ── Like ──────────────────────────────────────────────────
+    // Only when the show is public (it has a post in the Community)
+    _viewerLoadOwnLike(id, (data.isPublic && data.communityPostId) || null);
+
     // Mostra o conteúdo e esconde o loading
     document.getElementById('viewerLoading').style.display = 'none';
     document.getElementById('viewerContent').style.display = '';
@@ -589,6 +593,7 @@ async function viewerToggleVisibility() {
   try {
     await setShowVisibility(tlId, !isPublic); // definida em db.js
     _viewerSetVisibilityBtn(!isPublic);
+    _viewerLoadOwnLike(tlId);
   } catch(e) { siteAlert(t('err_prefix') + e.message); }
   btn.disabled = false;
 }
@@ -697,24 +702,7 @@ async function loadCommunityViewerPost(postId) {
     }
 
     // Botão Like
-    const likeBtn = document.getElementById('viewerLikeBtn');
-    if (likeBtn) {
-      likeBtn.dataset.postId = postId;
-      likeBtn.dataset.count  = data.likesCount || 0;
-      let liked = false;
-      let _cu = null;
-      try { _cu = firebase.auth().currentUser; } catch(e) {}
-      if (_cu) {
-        try {
-          const likeDoc = await firebase.firestore()
-            .collection('users').doc(_cu.uid)
-            .collection('communityLikes').doc(postId).get();
-          liked = likeDoc.exists;
-        } catch(e) {}
-      }
-      _viewerSetLikeBtn(likeBtn, liked, data.likesCount || 0);
-      likeBtn.style.display = '';
-    }
+    _viewerShowLikeBtn(postId, data.likesCount || 0);
 
     // Mostra conteúdo
     document.getElementById('viewerLoading').style.display = 'none';
@@ -755,6 +743,50 @@ function _viewerSetLikeBtn(btn, liked, count) {
   btn.textContent   = (liked ? '❤️' : '🤍') + ' ' + count;
   btn.className     = 'btn btn-sm comm-like-btn viewer-like-btn' + (liked ? ' liked' : '');
   btn.title         = liked ? t('viewer_liked') : t('viewer_like');
+}
+
+// Shows the like button for a Community post with the user's like state.
+// postId null hides it.
+async function _viewerShowLikeBtn(postId, count) {
+  const btn = document.getElementById('viewerLikeBtn');
+  if (!btn) return;
+  if (!postId) { btn.style.display = 'none'; delete btn.dataset.postId; return; }
+  btn.dataset.postId = postId;
+  let liked = false;
+  let _cu = null;
+  try { _cu = firebase.auth().currentUser; } catch(e) {}
+  if (_cu) {
+    try {
+      const likeDoc = await firebase.firestore()
+        .collection('users').doc(_cu.uid)
+        .collection('communityLikes').doc(postId).get();
+      liked = likeDoc.exists;
+    } catch(e) {}
+  }
+  if (btn.dataset.postId !== postId) return; // another show was opened meanwhile
+  _viewerSetLikeBtn(btn, liked, count || 0);
+  btn.style.display = '';
+}
+
+// Like button for one of the user's own shows: shown only while the show is
+// public. postId is the timeline's communityPostId (read again if not given,
+// e.g. right after the visibility changed).
+async function _viewerLoadOwnLike(tlId, postId) {
+  const btn = document.getElementById('viewerLikeBtn');
+  if (btn) { btn.style.display = 'none'; delete btn.dataset.postId; }
+  try {
+    const user = firebase.auth().currentUser;
+    if (!user) return;
+    if (postId === undefined) {
+      const tlDoc = await firebase.firestore()
+        .collection('users').doc(user.uid).collection('timelines').doc(tlId).get();
+      postId = tlDoc.exists ? tlDoc.data().communityPostId : null;
+    }
+    if (!postId) return;
+    const post = await firebase.firestore().collection('community').doc(postId).get();
+    if (!post.exists || SPA.params().tl !== tlId) return;
+    _viewerShowLikeBtn(postId, post.data().likesCount || 0);
+  } catch(e) { /* no like button if it can't be read */ }
 }
 
 // Chamado pelo onclick do #viewerLikeBtn
