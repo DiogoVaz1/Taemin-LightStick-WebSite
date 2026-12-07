@@ -669,7 +669,6 @@ header {
 .announce-link:hover { opacity: 0.7; text-decoration: underline; }
 
 /* Theme announcement — accent-coloured edge to echo the active theme */
-.announce-banner--theme { border-left-color: var(--accent); }
 
 /* Guess the Song announcement - full row when the stack is a 2-column grid */
 .announce-banner--game { border-left-color: var(--accent); grid-column: 1 / -1; }

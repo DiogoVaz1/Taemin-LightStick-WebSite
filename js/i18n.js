@@ -142,13 +142,6 @@ const I18N = {
     hero_community:     '🌐 Community',
 
     // Index - Announcement banner
-    announce_badge: 'NEW',
-    announce_title: 'The new TAEMIN lightstick (V2) now works!',
-    announce_body:  'Connect it from the Controller just like the first one. You can even connect both at the same time. If something looks off, tell us in Feedback.',
-    announce2_badge: 'THEME',
-    announce2_title: 'New theme: LiMiNaL',
-    announce2_body:  'We added a colour theme inspired by TAEMIN\'s LiMiNaL World Tour. Pick it in the theme selector.',
-    announce2_link:  'World tour details →',
     announce3_badge: 'NEW',
     announce3_title: 'New daily game: Guess the Song',
     announce3_body:  'Guess the TAEMIN song of the day from short clips. Sign in to enter the global leaderboard.',
@@ -697,13 +690,6 @@ const I18N = {
     hero_community:     '🌐 Comunidade',
 
     // Index - Banner de anúncio
-    announce_badge: 'NOVO',
-    announce_title: 'O novo lightstick do TAEMIN (V2) já funciona!',
-    announce_body:  'Liga-o no Controller, tal como o primeiro. Podes até ligar os dois ao mesmo tempo. Se algo não parecer certo, diz-nos em Feedback.',
-    announce2_badge: 'TEMA',
-    announce2_title: 'Novo tema: LiMiNaL',
-    announce2_body:  'Adicionámos um tema de cores inspirado na LiMiNaL World Tour do TAEMIN. Escolhe-o no seletor de temas.',
-    announce2_link:  'Detalhes da world tour →',
     announce3_badge: 'NOVO',
     announce3_title: 'Novo jogo diário: Adivinha a Música',
     announce3_body:  'Adivinha a música do TAEMIN do dia a partir de pequenos excertos. Inicia sessão para entrar na tabela de pontuações global.',
@@ -1244,13 +1230,6 @@ const I18N = {
     hero_community:     '🌐 커뮤니티',
 
     // Index - 공지 배너
-    announce_badge: '새 소식',
-    announce_title: '새로운 태민 라이트스틱(V2)을 사용할 수 있습니다!',
-    announce_body:  '첫 번째 모델과 똑같이 컨트롤러에서 연결하세요. 두 개를 동시에 연결할 수도 있습니다. 이상한 점이 있으면 피드백으로 알려주세요.',
-    announce2_badge: '테마',
-    announce2_title: '새 테마: LiMiNaL',
-    announce2_body:  '태민의 LiMiNaL 월드투어에서 영감을 받은 색상 테마를 추가했습니다. 테마 선택기에서 선택하세요.',
-    announce2_link:  '월드투어 상세 정보 →',
     announce3_badge: '새 소식',
     announce3_title: '새 데일리 게임: 노래 맞히기',
     announce3_body:  '짧은 구간을 듣고 오늘의 태민 노래를 맞혀 보세요. 로그인하면 글로벌 순위표에 오를 수 있어요.',
