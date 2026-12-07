@@ -194,20 +194,23 @@ function _ccRender() {
   list.innerHTML = html;
 }
 
-// Home page: wide tile with the next date, hidden when there is none
+// Home page card "Next concert"
 function _ccRenderHome() {
-  const tile = document.getElementById('homeNextConcert');
-  if (!tile) return;
+  const main = document.getElementById('homeConcertMain');
+  if (!main) return;
+  const sub  = document.getElementById('homeConcertSub');
+  const tour = document.getElementById('homeConcertTour');
   const today = _ccToday();
   const next  = _ccAll().find(c => _ccIsUpcoming(c, today));
-  if (!next) { tile.hidden = true; return; }
-
+  if (!next) {
+    main.textContent = t('cc_empty');
+    sub.textContent = tour.textContent = '';
+    return;
+  }
   const country = _ccCountry(next.country);
-  const place   = next.city + (country && country !== next.city ? ', ' + country : '');
-  document.getElementById('homeNextConcertTitle').textContent = t('cc_home_next').replace('{city}', place);
-  document.getElementById('homeNextConcertDesc').textContent =
-    _ccFmt(next.date, { day: 'numeric', month: 'long' }) + ' · ' + _ccWhen(next) + ' · ' + next.tour;
-  tile.hidden = false;
+  main.textContent = next.city + (country && country !== next.city ? ', ' + country : '');
+  sub.textContent  = _ccFmt(next.date, { weekday: 'long', day: 'numeric', month: 'long' }) + ' · ' + _ccWhen(next);
+  tour.textContent = next.tour;
 }
 
 // Opens the feedback form as a suggestion with a template to fill in

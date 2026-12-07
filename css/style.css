@@ -758,6 +758,32 @@ header {
 }
 
 /* ── Home preview sections ───────────────────────────────── */
+/* ── Home dashboard: Today cards + Explore tiles ── */
+.home-today, .home-explore { width: 100%; }
+.home-section-title { font-size: 1.1rem; font-weight: 700; color: var(--text); margin: 0 0 0.85rem; }
+.home-today-grid { display: grid; grid-template-columns: 1fr; gap: 0.85rem; }
+@media (min-width: 700px) {
+  .home-today-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.home-card {
+  display: flex; flex-direction: column; gap: 0.3rem;
+  padding: 1.1rem 1.2rem;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg, 14px);
+  text-align: left;
+}
+.home-card-label { font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--accent-hi); }
+.home-card-main { font-size: 1.3rem; font-weight: 700; line-height: 1.25; color: var(--text); margin: 0; }
+.home-card-emojis { font-size: 1.15rem; letter-spacing: 2px; margin: 0.15rem 0 0; }
+.home-card-sub { font-size: 0.9rem; color: var(--muted); margin: 0; }
+.home-card-tag { font-size: 0.8rem; font-weight: 600; color: var(--muted); margin: 0; }
+.home-card-btn { margin-top: auto; align-self: flex-start; min-height: 44px; }
+.home-card-sub:last-of-type, .home-card-tag { margin-bottom: 0.75rem; }
+@media (max-width: 600px) {
+  .home-card-btn { align-self: stretch; justify-content: center; }
+}
+
 .home-preview-section {
   width: 100%;
   display: flex;
@@ -4372,8 +4398,8 @@ body.sb-collapsed #mainWrapper { margin-left: 56px; }
   .announce-banner { height: 100%; }
   .home-preview-grid { grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
 }
-@media (min-width: 1400px) {
-  .nav-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (min-width: 1000px) {
+  .nav-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 
 /* ============================================================
@@ -4622,7 +4648,6 @@ body.sb-collapsed #mainWrapper { margin-left: 56px; }
 .cc-past > summary:hover { color: var(--text); }
 .cc-row-past { opacity: 0.6; }
 .cc-row-past .cc-mon { color: var(--muted); }
-#homeNextConcert[hidden] { display: none; }
 .cc-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.5rem; }
 .cc-row {
   display: grid;

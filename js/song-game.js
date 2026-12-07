@@ -766,6 +766,47 @@ function _sgRenderSuggest(items) {
   if (input) input.setAttribute('aria-expanded', 'true');
 }
 
+// Home page card "Song of the day": read-only, from the saved game of today
+function _sgRenderHome() {
+  const main = document.getElementById('homeGameMain');
+  if (!main) return;
+  const sub = document.getElementById('homeGameSub');
+  const emo = document.getElementById('homeGameEmojis');
+  const btn = document.getElementById('homeGameBtn');
+
+  const today = _sgToday();
+  const store = _sgLoadStore();
+  const g     = store.game && store.game.day === today ? store.game : null;
+  const st    = store.stats || {};
+  const streak = (st.lastDay === today || st.lastDay === today - 1) ? (st.streak || 0) : 0;
+  const tries = g ? g.guesses.length : 0;
+  const state = !g || (!g.done && !tries) ? 'new' : !g.done ? 'mid' : g.won ? 'won' : 'lost';
+
+  if (state === 'new') {
+    main.textContent = t('home_game_q');
+    sub.textContent  = streak ? t('home_game_keep').replace('{n}', streak) : t('home_game_new');
+    btn.textContent  = t('home_game_play');
+  } else if (state === 'mid') {
+    main.textContent = t('home_game_mid').replace('{n}', tries).replace('{max}', SG_CLIPS.length);
+    sub.textContent  = '';
+    btn.textContent  = t('home_game_continue');
+  } else {
+    main.textContent = state === 'won' ? t('home_game_won').replace('{n}', tries) : t('home_game_lost');
+    sub.textContent  = state === 'won' ? (streak ? t('home_game_streak').replace('{n}', streak) : '') : t('home_game_tomorrow');
+    btn.textContent  = t('home_game_result');
+  }
+  sub.hidden = !sub.textContent;
+
+  // Same squares as the share text (the last guess of a win is the right one)
+  if (g && g.done) {
+    emo.textContent = Array.from({ length: SG_CLIPS.length }, (_, i) =>
+      i >= tries ? '⬜' : g.guesses[i] === null ? '⬛' : (g.won && i === tries - 1) ? '🟩' : '🟥').join('');
+    emo.hidden = false;
+  } else {
+    emo.hidden = true;
+  }
+}
+
 function _sgEmojis() {
   return Array.from({ length: SG_CLIPS.length }, (_, i) => {
     if (i >= _sgState.guesses.length) return '⬜';
