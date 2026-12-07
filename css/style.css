@@ -4459,20 +4459,18 @@ body.sb-collapsed #mainWrapper { margin-left: 56px; }
 
 /* ============================================================
    Other pages on wide screens: every app page fills the content area
-   like Home, with the same side padding. Only the reading pages (About,
-   Help, Terms) and the Profile form stay narrow, for line length.
+   like Home, with the same side padding. The reading pages (About,
+   Help, Terms), the Profile form and Guess the Song (1100px, or the
+   result video gets far too big) stay narrow on purpose.
    ============================================================ */
 @media (min-width: 1000px) {
   .ls-page,
   #view-controller .container,
-  #view-game .sg-page,
   #view-concerts .cc-page,
   .tickets-page { max-width: none; padding-inline: clamp(1.5rem, 3.5vw, 4rem); }
   .ls-grid { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
-  /* (#view-… prefixes: the base .sg-*/.cc-* rules come later in this file) */
-  /* Game: wider side column so the main column doesn't get too long */
-  #view-game .sg-layout { grid-template-columns: minmax(0, 1fr) minmax(340px, 28%); }
-  /* Concerts: the rows of each month become cards in columns */
+  /* Concerts: the rows of each month become cards in columns
+     (#view-concerts prefix: the base concert rules come later in this file) */
   #view-concerts .cc-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); }
 }
 

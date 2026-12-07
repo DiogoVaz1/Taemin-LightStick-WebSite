@@ -65,7 +65,7 @@
 - Dashboard order: hero → **Today** (two cards: "Song of the day" by `_sgRenderHome` in song-game.js, read-only from `localStorage[SG_STORE_KEY]`; "Next concert" by `_ccRenderHome`) → Community → My Lightshows (`#homePreviewSection`, index-preview.js) → **Explore the site** (the `.nav-tiles`, one per part of the site; on phones they are the main menu, so keep every section there). Both cards render from `_homeEnter` and on a language change (`_refreshDynamicI18n`).
 
 ## Wide screens (≥1000px)
-- Every app page uses the whole content area (`max-width: none`, side padding `clamp(1.5rem, 3.5vw, 4rem)`): Home, Community, My Lightshows, Controller, Guess the Song, Concerts (each month's rows become a grid of cards) and Tickets. Studio and Viewer also fill the area (padding `clamp(0.75rem, 2vw, 2rem)`). Only About/Help/Terms (reading, line length) and Profile (form) stay narrow on purpose.
+- Every app page uses the whole content area (`max-width: none`, side padding `clamp(1.5rem, 3.5vw, 4rem)`): Home, Community, My Lightshows, Controller, Concerts (each month's rows become a grid of cards) and Tickets. Studio and Viewer also fill the area (padding `clamp(0.75rem, 2vw, 2rem)`). About/Help/Terms (reading, line length), Profile (form) and Guess the Song (`.sg-page` 1100px: at full width the result video is far too big) stay narrow on purpose.
 - `.comm-page` is styled in the inline `<style>` of `index.html` (it loads after `style.css`), so overrides for it go there.
 
 ## Guess the Song (`#view-game`)
