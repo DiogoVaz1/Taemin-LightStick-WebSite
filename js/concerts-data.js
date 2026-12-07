@@ -4,7 +4,7 @@
 // Tours come from the official tour site (CONCERTS_SOURCE). Other events
 // (festivals, countdown shows, fan meetings...) need an official account or
 // the organiser, or at least a reliable music outlet: put the link in url.
-// Past dates hide themselves on the page, so they can stay here.
+// Past dates move to the "Past concerts" section, so they stay here.
 //
 // Group: { name, short, dates }  - short is the label shown on each row
 // Row: [date, endDate, city, country, venue, status, url]
