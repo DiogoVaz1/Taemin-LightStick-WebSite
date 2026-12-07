@@ -22,9 +22,15 @@ const SPA = (() => {
   let _current = null;  // view actualmente visível
   let _params  = {};    // parâmetros da view (ex: { tl: 'abc123' })
 
+  // Parte do URL depois do #: a Home fica sem # (lightstickwaves.com/)
+  function _hashFor(view) { return view === 'home' ? '' : view; }
+
   // ── Navegar para uma view ──────────────────────────────────
   // Chamado em qualquer sítio com: SPA.navigate('studio', { tl: id })
-  function navigate(view, params) {
+  // Nunca recarrega a página: a ligação Bluetooth mantém-se.
+  // fromHistory = true quando vem dos botões Anterior/Seguinte do browser
+  // (aí o URL já mudou, não se acrescenta outra entrada ao histórico).
+  function navigate(view, params, fromHistory) {
     if (!VIEWS.includes(view)) view = 'lightshows'; // fallback seguro
     params = params || {};
     _params  = params;
@@ -60,15 +66,17 @@ const SPA = (() => {
     document.title = 'LightStickWaves - ' + (titles[view] || 'LightStickWaves');
 
     // Actualiza o URL sem recarregar a página
-    // Ex: app.html?tl=abc123#studio
+    // Ex: /?tl=abc123#studio
     try {
       const url = new URL(location.href);
-      url.hash = view;
+      url.hash = _hashFor(view);
       if (params.tl)   url.searchParams.set('tl',   params.tl);
       else             url.searchParams.delete('tl');
       if (params.post) url.searchParams.set('post', params.post);
       else             url.searchParams.delete('post');
-      history.pushState({ view: view, params: params }, '', url.toString());
+      const state = { view: view, params: params };
+      if (fromHistory) history.replaceState(state, '', url.toString());
+      else             history.pushState(state, '', url.toString());
     } catch(e) {}
 
     _onEnter(view, params, prev);
@@ -86,7 +94,7 @@ const SPA = (() => {
       const url = new URL(location.href);
       if (value) url.searchParams.set(key, value);
       else       url.searchParams.delete(key);
-      url.hash = _current || 'lightshows';
+      url.hash = _hashFor(_current || 'lightshows');
       history.replaceState({ view: _current, params: _params }, '', url.toString());
     } catch(e) {}
   }
@@ -202,8 +210,10 @@ const SPA = (() => {
     _injectFooter(_current);
 
     // Suporte para os botões Anterior/Seguinte do browser
+    // A primeira entrada também guarda a view, para o Anterior voltar a ela
+    try { history.replaceState({ view: _current, params: params }, '', location.href); } catch(e) {}
     window.addEventListener('popstate', function(e) {
-      if (e.state && e.state.view) navigate(e.state.view, e.state.params || {});
+      if (e.state && e.state.view) navigate(e.state.view, e.state.params || {}, true);
     });
 
     _onEnter(_current, params, null);

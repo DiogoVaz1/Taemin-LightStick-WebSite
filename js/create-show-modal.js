@@ -185,12 +185,8 @@
           updatedAt:  firebase.firestore.FieldValue.serverTimestamp(),
         });
 
-      if (typeof SPA !== 'undefined') {
-        closeModal();
-        SPA.navigate('studio', { tl: ref.id });
-      } else {
-        location.href = `app.html?tl=${ref.id}#studio`;
-      }
+      closeModal();
+      SPA.navigate('studio', { tl: ref.id });
     } catch (e) {
       _setError(t('csm_err_create') + e.message);
       _setLoading(false);

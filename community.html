@@ -6,7 +6,9 @@
 <title>Community - LightStickWaves</title>
 <link rel="icon" type="image/png" href="favicon.png">
 <meta name="theme-color" content="#8b5cf6">
-<script>location.replace('app.html#community');</script>
+<meta name="robots" content="noindex">
+<!-- Old standalone page: everything now lives in the SPA (index.html, served at /). Keeps ?post= links working. -->
+<script>location.replace('/' + location.search + '#community');</script>
 </head>
 <body></body>
 </html>

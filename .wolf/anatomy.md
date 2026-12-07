@@ -6,13 +6,13 @@
 - Dev server: Python `http.server` on port 5500 via `.claude/launch.json`
 
 ## Key Files
-- `app.html` — SPA shell (1600+ lines). All views live here, JS shows/hides via `display:none/block`. Never reloads.
+- `index.html` — SPA shell (1600+ lines), served at `/`. All views live here, JS shows/hides via `display:none/block`. Never reloads.
 - `css/style.css` — ~3300 line design system. `:root` tokens are fallbacks; `js/themes.js` overrides at runtime.
 - `js/themes.js` — Theme system. `applyTheme(key)` writes CSS vars on `documentElement.style`. Always update both files together.
-- `index.html` — Immediate redirect to `app.html#home`
+- `app.html` — Old address: redirect to `/` (keeps `?tl=`/`?post=` and `#view`)
 - `PRODUCT.md` — Product register, brand personality, design principles
 
-## SPA Views (in app.html)
+## SPA Views (in index.html)
 - `#view-home` — Landing with hero + nav-tiles + home-preview-section
 - `#view-controller` — BLE lightstick controller
 - `#view-studio` — LightShow Studio (YouTube sync)

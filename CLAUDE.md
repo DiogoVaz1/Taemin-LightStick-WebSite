@@ -1,12 +1,12 @@
 # LightStickWaves — Claude Context
 
 ## Stack
-- Framework-free static SPA (`app.html`). No npm/bundler. Firebase Auth + Firestore + AppCheck. Vercel deploy.
+- Framework-free static SPA (`index.html`, served at `/`). No npm/bundler. Firebase Auth + Firestore + AppCheck. Vercel deploy.
 - Dev server: Python `http.server` port 5500 via `.claude/launch.json`
 - Font: Space Grotesk. Design tokens in `css/style.css` `:root` + overridden at runtime by `js/themes.js`
 
 ## Key Files
-- `app.html` — SPA shell (1600+ lines). All views here, shown/hidden via `display`.
+- `index.html` — SPA shell (1600+ lines). All views here, shown/hidden via `display`. Address: `lightstickwaves.com/` for Home, `/#concerts`, `/?tl=…#viewer` etc. (`_hashFor` in app-router.js: Home has no `#`).
 - `css/style.css` — ~3300 line design system
 - `js/player.js` — LightShow Studio logic (keyframes, BLE sync, timeline)
 - `js/db.js` — Firestore CRUD (save/load lightshows)
@@ -42,7 +42,8 @@
 - Everything written by users (titles, names, messages, URLs, ticket fields) goes through `escapeHtml` before `innerHTML`. Ids placed inside `onclick="fn('id')"` must be validated first (entity escaping does not protect JS inside an attribute): tickets are filtered with `_ticketSafe` and the type with `_ticketType` (admin.js). `extractVideoId` only returns a valid 11-char id, so never build a thumbnail/embed from anything else.
 - Admin = Firebase Auth UID: `ADMIN_UID` in js/admin.js (`isAdmin(user)`) and `isAdmin()` in the Firestore rules. Change both together.
 - Firestore rules live in the Firebase console (not in the repo, Vercel would serve the file). Main points: `users/{uid}/**` owner only; tickets (`feedback`) are public, so the author's email is in `ticketContacts/{ticketId}` (admin + author only), written in the same batch as the ticket; messages enforce `isAdmin == (sender is admin)`; `likesCount` only moves ±1 in the same batch as the user's `communityLikes` doc (so like/unlike code must use a batch). Any new field on a validated doc must also be added to its `keys().hasOnly([...])` rule.
-- `viewer.html`, `player.html`, `my-lightshows.html`, `controller.html`, `community.html` and `index.html` are only redirects to `app.html` (keep `location.search` so old `?tl=`/`?post=` links work). Do not put code back in them.
+- `app.html` (the old address of the SPA), `viewer.html`, `player.html`, `my-lightshows.html`, `controller.html` and `community.html` are only redirects to `/` (keep `location.search` and the `#view` so old `?tl=`/`?post=` links work). Do not put code back in them.
+- **Bluetooth must stay connected across views:** moving between views must never reload the page. Use `SPA.navigate(view, { tl })`, never `location.href = ...` to an internal address (`tools/check.js` flags it). The browser Back/Forward buttons go through `navigate(..., fromHistory = true)`.
 
 ## db.js Rules
 - `applyTimeline(tl)` and `importKf()` must map keyframes as `{ ...k, duration: k.duration ?? 2 }` — never pick only `{ t, effectId, duration }` or `animation`/`brightness` is lost.
@@ -63,7 +64,7 @@
 
 ## Wide screens (≥1000px)
 - Home, Community and My Lightshows use the whole content area (`max-width: none`, side padding `clamp(1.5rem, 3.5vw, 4rem)`); the Controller is capped at 1200px. About/Help/Terms (reading), Profile (form) and Tickets stay narrow on purpose. Studio and Viewer are fixed to the viewport and were not changed.
-- `.comm-page` is styled in the inline `<style>` of `app.html` (it loads after `style.css`), so overrides for it go there.
+- `.comm-page` is styled in the inline `<style>` of `index.html` (it loads after `style.css`), so overrides for it go there.
 
 ## Guess the Song (`#view-game`)
 - `js/song-game.js` (logic) + `js/song-game-data.js` (`SONG_GAME_SONGS`: `[youtubeId, title, altTitle, album, daily]`). One song per day for everyone, day = `floor(Date.now()/864e5)` (UTC). Song #1 = 2026-12-06 (the number is not shown anywhere in the UI; full reset that day, the game had just been announced: `SG_START_DAY` moved, the browser key became `lsw-songgame-v2`, and the Firestore collections `songGameScores` and `songGamePlayers` were emptied in the console). To reset again: change both constants and empty both collections.
@@ -88,8 +89,8 @@
 ## DELETED — Do Not Re-Add
 - `playerFades` array and entire fade track system (removed Jun 2026). Fade In/Out now live as `kf.animation` on keyframes.
 - `renderFadeTrack`, `showFadePicker`, `hideFadePicker`, `confirmFade`, `selectedFadeIdx`, `_ctxIsFade`, `_ctxFadeIdx`, `_pendingFadeType` — all gone.
-- `ctx-fade-items` menu section in app.html — gone.
-- `fadePickerOverlay` in app.html — gone.
+- `ctx-fade-items` menu section in index.html — gone.
+- `fadePickerOverlay` in index.html — gone.
 - Second timeline zone (`.player-fade-band`) — gone.
 - Duplicate helpers: `fmtTime` (viewer.js), `_escapeHtml` (viewer.js), `_escHtml` (auth.js), `_esc` (admin.js), `colorStrip` (my-lightshows.js), `_commExtractId` (community.js), `_pvExtractId`/`_pvEsc` (index-preview.js), `_extractVideoId` (create-show-modal.js), `extractVid` (viewer.js), `_tEsc` (tickets.js) — all removed. Use globals from app-router.js.
 - `_renderNavbarAuth` (auth.js, the nav of the old standalone pages) — gone.

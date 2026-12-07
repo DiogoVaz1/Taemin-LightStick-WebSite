@@ -72,7 +72,7 @@ const useRes = [
   /data-i18n(?:-html|-ph|-title)?="([a-z0-9_]+)"/g,
   /\bt\('([a-z0-9_]+)'\)/g,
 ];
-for (const f of ['app.html', ...jsFiles]) {
+for (const f of ['index.html', ...jsFiles]) {
   eachLine(f, (l, n) => {
     for (const re of useRes) for (const m of l.matchAll(re)) if (!used.has(m[1])) used.set(m[1], `${f}:${n}`);
   });
@@ -106,9 +106,17 @@ for (const f of jsFiles) {
 
 // ── 5. Estado do Bluetooth ────────────────────────────────────
 // data-i18n num [data-ble-text] apagava o "Ligado" ao mudar de língua
-eachLine('app.html', (l, n) => {
-  if (/data-ble-text/.test(l) && /data-i18n=/.test(l)) err('bluetooth', `app.html:${n} tem data-i18n num [data-ble-text]`);
+eachLine('index.html', (l, n) => {
+  if (/data-ble-text/.test(l) && /data-i18n=/.test(l)) err('bluetooth', `index.html:${n} tem data-i18n num [data-ble-text]`);
 });
+// Mudar de vista recarregando a página desliga o lightstick: usa SPA.navigate
+for (const f of jsFiles) {
+  eachLine(f, (l, n) => {
+    if (/^\s*\/\//.test(l)) return;
+    if (/location\.(href\s*=|assign\(|replace\()\s*[`'"](\/|\?|#|index\.html|app\.html)/.test(l))
+      err('bluetooth', `${f}:${n} recarrega a página (desliga o lightstick): usa SPA.navigate`);
+  });
+}
 
 // ── 6. Funções apagadas que não podem voltar ──────────────────
 // Lista vem da secção "DELETED" do CLAUDE.md
@@ -119,7 +127,7 @@ const banned = [
   '_pvEsc', '_extractVideoId', 'extractVid', '_tEsc', '_renderNavbarAuth',
 ];
 const bannedRe = new RegExp('\\b(' + banned.join('|') + ')\\b');
-for (const f of ['app.html', ...jsFiles]) {
+for (const f of ['index.html', ...jsFiles]) {
   eachLine(f, (l, n) => {
     const m = l.match(bannedRe);
     if (m) err('apagado', `${f}:${n} usa "${m[1]}", que foi removido de propósito (ver CLAUDE.md)`);
@@ -136,7 +144,7 @@ for (const f of jsFiles) {
 // ── 7. Fins de linha CRLF ─────────────────────────────────────
 // O projeto usa CRLF (Windows). Linhas só com LF aparecem como
 // alteradas no git e estragam os scripts de patch.
-const textFiles = ['app.html', 'CLAUDE.md', ...jsFiles,
+const textFiles = ['index.html', 'CLAUDE.md', ...jsFiles,
   ...fs.readdirSync('css').filter(f => f.endsWith('.css')).map(f => 'css/' + f)];
 for (const f of textFiles) {
   const lf = (read(f).match(/(?<!\r)\n/g) || []).length;

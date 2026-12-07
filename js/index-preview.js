@@ -155,8 +155,7 @@ function buildPreviewCard(tl, idx) {
 
   // Clicar em qualquer parte do card → viewer
   card.addEventListener('click', () => {
-    if (typeof SPA !== 'undefined') SPA.navigate('viewer', { tl: tl.id });
-    else location.href = `app.html?tl=${tl.id}#viewer`;
+    SPA.navigate('viewer', { tl: tl.id });
   });
 
   const videoId   = extractVideoId(tl.videoUrl || '');
@@ -195,7 +194,7 @@ function buildPreviewCard(tl, idx) {
   if (typeof SPA !== 'undefined') {
     playBtn.onclick = (e) => { e.stopPropagation(); SPA.navigate('viewer', { tl: tl.id }); };
   } else {
-    playBtn.onclick = (e) => { e.stopPropagation(); location.href = `app.html?tl=${tl.id}#viewer`; };
+    playBtn.onclick = (e) => { e.stopPropagation(); SPA.navigate('viewer', { tl: tl.id }); };
   }
   actions.appendChild(playBtn);
 
@@ -207,7 +206,7 @@ function buildPreviewCard(tl, idx) {
   if (typeof SPA !== 'undefined') {
     editBtn.onclick = (e) => { e.stopPropagation(); SPA.navigate('studio', { tl: tl.id }); };
   } else {
-    editBtn.onclick = (e) => { e.stopPropagation(); location.href = `app.html?tl=${tl.id}#studio`; };
+    editBtn.onclick = (e) => { e.stopPropagation(); SPA.navigate('studio', { tl: tl.id }); };
   }
   actions.appendChild(editBtn);
 

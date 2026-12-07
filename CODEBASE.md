@@ -12,7 +12,7 @@ LightStickWaves is a static single-page web app (SPA) for Taemin/SHINee fans. It
 
 ### SPA Routing
 
-`app.html` is the sole HTML file. All views exist in the DOM simultaneously, shown/hidden by `display` style. Navigation never reloads the page — this preserves the active BLE connection.
+`index.html` (served at `/`) is the SPA; `app.html` and the other `.html` files are only redirects to it. All views exist in the DOM simultaneously, shown/hidden by `display` style. Navigation never reloads the page — this preserves the active BLE connection.
 
 **Router:** `js/app-router.js` → `SPA.navigate(view, params)`
 
@@ -28,7 +28,7 @@ LightStickWaves is a static single-page web app (SPA) for Taemin/SHINee fans. It
 | `#view-profile` | User settings |
 | `#view-admin` | Admin feedback inbox |
 | `#view-tickets` | Public feedback status |
-| `#view-lab` | Lightstick Lab: test bench to compare lightsticks side by side (`app.html#lab`; sidebar link is admin-only) |
+| `#view-lab` | Lightstick Lab: test bench to compare lightsticks side by side (`/#lab`; sidebar link is admin-only) |
 
 ### Script Load Order
 

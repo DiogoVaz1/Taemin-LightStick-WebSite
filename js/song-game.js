@@ -29,7 +29,7 @@ const SG_PREROLL    = 1;   // s played muted before the clip (hides the title, s
 // day, and the browser storage key changed so nobody keeps old progress.
 const SG_START_DAY  = Math.floor(Date.UTC(2026, 11, 6) / 864e5); // song #1
 const SG_STORE_KEY  = 'lsw-songgame-v2';
-const SG_SITE_URL   = 'https://lightstickwaves.com/app.html#game';
+const SG_SITE_URL   = 'https://lightstickwaves.com/#game';
 
 const _sgSongs = SONG_GAME_SONGS.map(([id, title, alt, album, daily]) => ({ id, title, alt, album, daily: !!daily }));
 const _sgById  = Object.fromEntries(_sgSongs.map(s => [s.id, s]));

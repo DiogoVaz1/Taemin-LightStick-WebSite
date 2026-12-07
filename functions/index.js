@@ -53,7 +53,7 @@ function layout(inner) {
   </div>`;
 }
 function btn(label) {
-  return `<p style="margin-top:20px"><a href="${SITE_URL}/app.html" style="background:#0891b2;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none">${label}</a></p>`;
+  return `<p style="margin-top:20px"><a href="${SITE_URL}/" style="background:#0891b2;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none">${label}</a></p>`;
 }
 function quote(text) {
   return `<blockquote style="margin:0;padding:12px 16px;background:#f1f5f9;border-radius:8px">${nl2br(text)}</blockquote>`;
