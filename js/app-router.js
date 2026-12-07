@@ -311,6 +311,8 @@ function _refreshDynamicI18n() {
   if (typeof updateManagerUI === 'function') updateManagerUI();
   if (typeof updateSelectionHint === 'function') updateSelectionHint();
   if (typeof renderPlayerTimeline === 'function' && SPA.current() === 'studio') renderPlayerTimeline();
+  var visBtn = document.getElementById('studioVisibilityBtn');
+  if (visBtn && visBtn.dataset.pub && typeof _studioSetVisibilityBtn === 'function') _studioSetVisibilityBtn(visBtn.dataset.pub === '1');
   if (typeof renderThemePanel === 'function') renderThemePanel();
   if (typeof _ccRender === 'function' && SPA.current() === 'concerts') _ccRender();
   if (SPA.current() === 'home') {

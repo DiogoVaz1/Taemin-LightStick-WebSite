@@ -1565,6 +1565,57 @@ header {
 }
 .ctx-menu-item:hover { background: color-mix(in srgb, var(--accent) 15%, transparent); }
 .ctx-menu-separator { height: 1px; background: var(--border); margin: 3px 8px; }
+/* Segment menu: the segment's current animation, and the Wave/Flicker settings */
+.ctx-menu-item-active { background: color-mix(in srgb, var(--accent) 18%, transparent); font-weight: 600; }
+.ctx-menu-item-active::after { content: '✓'; margin-left: auto; color: var(--accent-hi); }
+#playerContextMenu { min-width: 280px; }
+.ctx-anim-opts { display: flex; flex-direction: column; padding: 2px 12px 6px; }
+.ctx-range-row { display: grid; grid-template-columns: 6.5rem 1fr 2.6rem; align-items: center; gap: 8px; min-height: 36px; font-size: 0.8rem; color: var(--muted); }
+.ctx-range { width: 100%; min-width: 80px; accent-color: var(--accent); cursor: pointer; }
+.ctx-range-val { text-align: right; color: var(--text); font-variant-numeric: tabular-nums; }
+@media (max-width: 600px) {
+  .ctx-menu-item { min-height: 44px; }
+  .ctx-range-row { min-height: 44px; }
+  .ctx-range { height: 32px; }
+}
+
+/* Studio File menu (export / import), opens upwards from the bottom bar */
+.peb-menu { position: relative; }
+.peb-menu > summary { list-style: none; cursor: pointer; }
+.peb-menu > summary::-webkit-details-marker { display: none; }
+.peb-menu-list {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  right: 0;
+  z-index: 50;
+  min-width: 180px;
+  padding: 4px;
+  background: var(--card-solid);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  box-shadow: var(--shadow-lift);
+}
+.peb-menu-item {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 40px;
+  padding: 0 12px;
+  background: none;
+  border: none;
+  border-radius: 6px;
+  color: var(--text);
+  font-size: 0.875rem;
+  text-align: left;
+  cursor: pointer;
+}
+.peb-menu-item:hover { background: rgba(var(--ink), 0.07); }
+@media (max-width: 600px) {
+  .peb-menu-item, .peb-menu-btn { min-height: 44px; }
+  /* Player bar buttons (Studio + Controller): 44px touch targets */
+  #sharedPlayerBar .peb-row .btn, #playPauseBtn { min-height: 44px; }
+  #playPauseBtn, #sharedPlayerBar .zoom-btn { min-width: 44px; }
+}
 
 /* ── Color Picker + Fade Picker Overlays ───────────────────── */
 .ctx-overlay {
@@ -4407,14 +4458,22 @@ body.sb-collapsed #mainWrapper { margin-left: 56px; }
 }
 
 /* ============================================================
-   Other pages on wide screens: My Lightshows fills the area like Home,
-   the Controller gets a wider two-column layout. Reading pages (About,
-   Help, Terms), Profile and Tickets stay narrow on purpose.
+   Other pages on wide screens: every app page fills the content area
+   like Home, with the same side padding. Only the reading pages (About,
+   Help, Terms) and the Profile form stay narrow, for line length.
    ============================================================ */
 @media (min-width: 1000px) {
-  .ls-page { max-width: none; padding-inline: clamp(1.5rem, 3.5vw, 4rem); }
+  .ls-page,
+  #view-controller .container,
+  #view-game .sg-page,
+  #view-concerts .cc-page,
+  .tickets-page { max-width: none; padding-inline: clamp(1.5rem, 3.5vw, 4rem); }
   .ls-grid { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
-  #view-controller .container { max-width: 1200px; }
+  /* (#view-… prefixes: the base .sg-*/.cc-* rules come later in this file) */
+  /* Game: wider side column so the main column doesn't get too long */
+  #view-game .sg-layout { grid-template-columns: minmax(0, 1fr) minmax(340px, 28%); }
+  /* Concerts: the rows of each month become cards in columns */
+  #view-concerts .cc-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); }
 }
 
 /* ============================================================

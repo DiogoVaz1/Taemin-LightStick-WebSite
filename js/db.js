@@ -198,7 +198,7 @@ async function setShowVisibility(tlId, makePublic) {
 function _studioSetVisibilityBtn(isPublic) {
   const btn = document.getElementById('studioVisibilityBtn');
   if (!btn) return;
-  btn.textContent = isPublic ? '🌐' : '🔒';
+  btn.textContent = t(isPublic ? 'vis_public' : 'vis_private');
   btn.title       = isPublic
     ? (typeof t === 'function' ? t('vis_public_tip')  : 'Public - click to make private')
     : (typeof t === 'function' ? t('vis_private_tip') : 'Private - click to make public');

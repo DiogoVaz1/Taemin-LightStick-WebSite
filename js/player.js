@@ -112,9 +112,10 @@ function toggleVideoPlay() {
 // ============================================================
 // Timeline - keyframes
 // ============================================================
-// Each kf: { t, effectId, duration, brightness?, animation? }
-//   brightness: 0-10 (undefined = use global)
-//   animation: null | 'flicker' | 'wave'
+// Each kf: { t, effectId, duration, brightness?, animation?, animSpeed?, animMin? }
+//   brightness: 0-10 (undefined = use global; the highest level for wave/flicker)
+//   animation: undefined | 'flicker' | 'wave' | 'fade-out' | 'fade-in'
+//   animSpeed / animMin: wave/flicker only (see animBrightness)
 let playerKeyframes = [];
 let syncTimer          = null;
 let lastSentKfIdx      = -1;
@@ -125,8 +126,6 @@ let _clipboard         = { kfs: [] }; // copy/paste
 // Context menu state
 let _ctxKfIdx   = -1;    // index do keyframe que foi right-clicked
 let _ctxIsKf    = false; // true quando o menu é para um keyframe
-// Animation state
-let _animPhase = 0;     // incrementa a cada syncTick (para flicker/wave)
 
 // View / zoom state
 let viewStart  = 0;   // first visible second in the track
@@ -173,13 +172,6 @@ function recalcKfDurations() {
     const gap = playerKeyframes[i + 1].t - playerKeyframes[i].t;
     if ((playerKeyframes[i].duration ?? 2) > gap) playerKeyframes[i].duration = gap;
   }
-}
-
-function addKeyframeAtCurrentTime() {
-  const t = getPlayerCurrentTime();
-  // Duração: 1 beat se BPM conhecido, senão 2s
-  const defaultDur = bpm > 0 ? parseFloat((60 / bpm).toFixed(2)) : 2;
-  addPlayerKf(t, currentEffect, defaultDur);
 }
 
 function addPlayerKf(t, effectId, duration) {
@@ -287,9 +279,86 @@ function updateSelectionHint() {
   }
 }
 
-function clearPlayerTimeline() {
-  playerKeyframes = [];
-  renderPlayerTimeline();
+function _studioDur() {
+  return parseFloat(document.getElementById('playerDuration')?.value) || 60;
+}
+
+// ── Auto-scroll at the timeline edges ────────────────────────
+// While a segment is dragged or resized, a pointer near (or past) the left/
+// right edge of the track pans the view slowly, faster the closer it gets.
+// onScroll(x) re-applies the drag with the last pointer position.
+const EDGE_ZONE_PX   = 48;    // distance from the edge where scrolling starts
+const EDGE_MAX_SPEED = 0.4;   // view widths per second at (or past) the edge
+
+function _edgeAutoScroll(onScroll) {
+  let lastX = null, timer = null, lastTs = 0;
+  function speedAt(x) {
+    const r = document.getElementById('playerTrack').getBoundingClientRect();
+    const zone = Math.min(EDGE_ZONE_PX, r.width / 6);
+    if (x < r.left + zone)  return -Math.min(1, (r.left + zone - x) / zone);
+    if (x > r.right - zone) return  Math.min(1, (x - (r.right - zone)) / zone);
+    return 0;
+  }
+  function stopTimer() { if (timer) clearInterval(timer); timer = null; }
+  function step() {
+    const s = lastX === null ? 0 : speedAt(lastX);
+    if (!s) { stopTimer(); return; }
+    const now = performance.now();
+    const dt  = Math.min(0.1, (now - lastTs) / 1000);
+    lastTs = now;
+    const dur    = _studioDur();
+    const before = viewStart;
+    viewStart = Math.max(0, Math.min(Math.max(0, dur - viewWindow), viewStart + s * EDGE_MAX_SPEED * viewWindow * dt));
+    if (viewStart !== before) {
+      onScroll(lastX);
+      renderBeatGrid(); renderTimeRuler(); updatePlayerScrubberThumb(dur);
+      updateCursor();
+    }
+  }
+  return {
+    update(x) {
+      lastX = x;
+      if (!timer && speedAt(x)) { lastTs = performance.now(); timer = setInterval(step, 30); }
+    },
+    stop() { lastX = null; stopTimer(); },
+  };
+}
+
+// ── Wave / Flicker settings ──────────────────────────────────
+// kf.brightness = highest light (default 10), kf.animMin = lowest (default 0),
+// kf.animSpeed  = speed (default 1: wave = 1 cycle per second, flicker =
+// 2.5 flashes per second). Used by the Studio and the Viewer, so a show plays
+// the same for everyone. Speeds above 1.5 are too fast for flicker: the light
+// gets a new level only every 100 ms.
+const ANIM_SPEEDS      = [0.25, 0.5, 1, 1.5, 2];
+const ANIM_SPEEDS_FLICKER_MAX = 1.5;
+
+function animIsAdjustable(kf) { return kf && (kf.animation === 'wave' || kf.animation === 'flicker'); }
+
+// Light level (0-10) of a wave/flicker segment, `elapsed` seconds after it starts
+function animBrightness(kf, elapsed) {
+  const hi    = kf.brightness ?? 10;
+  const lo    = Math.min(kf.animMin ?? 0, hi);
+  const speed = kf.animSpeed ?? 1;
+  if (kf.animation === 'flicker') return Math.floor(elapsed * speed * 5) % 2 === 0 ? hi : lo;
+  return Math.round(lo + (hi - lo) * (1 + Math.sin(elapsed * speed * 2 * Math.PI)) / 2);
+}
+
+function _fmtSpeed(s) {
+  const loc = { en: 'en-GB', pt: 'pt-PT', ko: 'ko-KR' }[typeof _lang !== 'undefined' ? _lang : 'en'] || 'en-GB';
+  return s.toLocaleString(loc) + '×';
+}
+
+// Badge on a segment: animation icon (+ speed if not 1×) and light level(s)
+function bandBadgeText(kf) {
+  const a    = kf.animation;
+  const icon = a === 'flicker' ? '⚡' : a === 'wave' ? '🌊' : a === 'fade-out' ? '🌅' : a === 'fade-in' ? '🌄' : '';
+  const adj  = animIsAdjustable(kf);
+  const speed = adj && (kf.animSpeed ?? 1) !== 1 ? _fmtSpeed(kf.animSpeed) : '';
+  let light = '';
+  if (adj && (kf.animMin ?? 0) > 0) light = '💡' + kf.animMin + '–' + (kf.brightness ?? 10);
+  else if (kf.brightness !== undefined) light = '💡' + kf.brightness;
+  return [icon + speed, light].filter(Boolean).join(' ');
 }
 
 function renderPlayerTimeline() {
@@ -325,10 +394,7 @@ function renderPlayerTimeline() {
 
     // Badge de brilho + animação (canto inferior direito)
     {
-      const animIcon  = kf.animation === 'flicker' ? '⚡' : kf.animation === 'wave' ? '🌊' : kf.animation === 'fade-out' ? '🌅' : kf.animation === 'fade-in' ? '🌄' : '';
-      // Só mostra o brilho se estiver explicitamente definido no keyframe
-      const brightTxt = kf.brightness !== undefined ? '💡' + kf.brightness : '';
-      const label     = [animIcon, brightTxt].filter(Boolean).join(' ');
+      const label = bandBadgeText(kf);
       if (label) {
         const badge = document.createElement('span');
         badge.className   = 'band-brightness-badge';
@@ -340,35 +406,41 @@ function renderPlayerTimeline() {
     // Right-click → context menu (não apaga imediatamente)
     band.addEventListener('contextmenu', ev => {
       ev.preventDefault(); ev.stopPropagation();
-      _ctxKfIdx = idx; _ctxIsKf = true;
-      _ctxTime  = kf.t; // para caso de mudar cor via picker
-      _updateContextMenuItems(true);
-      // Mostra o brilho atual deste keyframe na barra
-      _setBrightnessBar(kf.brightness ?? playerBrightness);
-      showContextMenu(ev.clientX, ev.clientY, kf.t);
+      _openKfMenu(idx, ev.clientX, ev.clientY);
     });
 
     // Indicador visual de animação
     if (kf.animation) band.classList.add('player-band-anim-' + kf.animation);
 
-    // Drag body → move whole segment (keep duration); short click → select
+    // Drag body → move whole segment (keep duration); short click → select.
+    // Near the left/right edge of the track the view scrolls slowly
+    // (_edgeAutoScroll), so a segment can be taken past what is visible.
     function _startBandDrag(startClientX, kfRef) {
-      const startX   = startClientX;
-      const startT   = kfRef.t;
-      const rect2    = track.getBoundingClientRect();
-      const secPerPx = viewWindow / rect2.width;
-      let   dragged  = false;
+      const startX    = startClientX;
+      const startT    = kfRef.t;
+      const startView = viewStart;
+      const rect2     = track.getBoundingClientRect();
+      const secPerPx  = viewWindow / rect2.width;
+      let   dragged   = false;
+      let   lastFree  = false;
+      const edge      = _edgeAutoScroll(x => apply(x, lastFree));
+      function apply(clientX, freeMove) {
+        kfRef.t = Math.max(0, startT + (clientX - startX) * secPerPx + (viewStart - startView));
+        playerKeyframes.sort((a, b) => a.t - b.t);
+        selectedKfIdx = playerKeyframes.indexOf(kfRef);
+        if (!freeMove) snapKf(kfRef); // hold Ctrl to move freely (no snap/clip)
+        renderPlayerTimeline();
+        updateSelectionHint();
+      }
       return {
         move(clientX, freeMove) {
           if (!dragged && Math.abs(clientX - startX) > 5) dragged = true;
           if (!dragged) return;
-          kfRef.t = Math.max(0, startT + (clientX - startX) * secPerPx);
-          playerKeyframes.sort((a, b) => a.t - b.t);
-          selectedKfIdx = playerKeyframes.indexOf(kfRef);
-          if (!freeMove) snapKf(kfRef); // hold Ctrl to move freely (no snap/clip)
-          renderPlayerTimeline();
-          updateSelectionHint();
+          lastFree = freeMove;
+          apply(clientX, freeMove);
+          edge.update(clientX);
         },
+        end() { edge.stop(); },
         wasDragged() { return dragged; },
       };
     }
@@ -381,6 +453,7 @@ function renderPlayerTimeline() {
       const drag = _startBandDrag(ev.clientX, kf);
       function onMove(mv) { drag.move(mv.clientX, mv.ctrlKey || mv.metaKey); }
       function onUp() {
+        drag.end();
         document.removeEventListener('mousemove', onMove);
         document.removeEventListener('mouseup', onUp);
         if (!drag.wasDragged()) {
@@ -403,12 +476,7 @@ function renderPlayerTimeline() {
       // Long-press → open context menu (mobile right-click equivalent)
       let longPressTimer = setTimeout(() => {
         longPressTimer = null;
-        _ctxKfIdx = playerKeyframes.indexOf(kf);
-        _ctxIsKf  = true;
-        _ctxTime  = kf.t;
-        _updateContextMenuItems(true);
-        _setBrightnessBar(kf.brightness ?? playerBrightness);
-        showContextMenu(touch0.clientX, touch0.clientY, kf.t);
+        _openKfMenu(playerKeyframes.indexOf(kf), touch0.clientX, touch0.clientY);
       }, 500);
 
       function onMove(mv) {
@@ -418,6 +486,7 @@ function renderPlayerTimeline() {
       }
       function onEnd() {
         if (longPressTimer) { clearTimeout(longPressTimer); longPressTimer = null; }
+        drag.end();
         band.removeEventListener('touchmove',   onMove);
         band.removeEventListener('touchend',    onEnd);
         band.removeEventListener('touchcancel', onEnd);
@@ -428,60 +497,76 @@ function renderPlayerTimeline() {
       band.addEventListener('touchcancel', onEnd,  { passive: true });
     }, { passive: false });
 
-    // LEFT handle - move start time
+    // Resize handles (mouse + touch). makeApply() runs when the drag starts
+    // and returns a function that gets the time under the pointer.
+    function _handleDrag(handle, makeApply) {
+      function begin(ev, isTouch) {
+        ev.stopPropagation(); ev.preventDefault();
+        const rect    = track.getBoundingClientRect();
+        const timeAt  = x => viewStart + Math.max(0, Math.min(1, (x - rect.left) / rect.width)) * viewWindow;
+        const applyAt = makeApply();
+        const edge    = _edgeAutoScroll(x => applyAt(timeAt(x)));
+        // Touch events keep going to the handle even after a re-render takes
+        // it out of the page, so touch listeners go on the handle itself.
+        const tgt     = isTouch ? handle : document;
+        const moveEv  = isTouch ? 'touchmove' : 'mousemove';
+        const endEvs  = isTouch ? ['touchend', 'touchcancel'] : ['mouseup'];
+        function onMove(mv) {
+          if (isTouch) mv.preventDefault();
+          const x = isTouch ? mv.touches[0]?.clientX : mv.clientX;
+          if (x === undefined) return;
+          applyAt(timeAt(x));
+          edge.update(x);
+        }
+        function onEnd() {
+          edge.stop();
+          tgt.removeEventListener(moveEv, onMove);
+          endEvs.forEach(n => tgt.removeEventListener(n, onEnd));
+        }
+        tgt.addEventListener(moveEv, onMove, isTouch ? { passive: false } : undefined);
+        endEvs.forEach(n => tgt.addEventListener(n, onEnd));
+      }
+      handle.addEventListener('mousedown',  ev => { if (ev.button === 0) begin(ev, false); });
+      handle.addEventListener('touchstart', ev => { if (ev.touches.length === 1) begin(ev, true); }, { passive: false });
+    }
+
+    // LEFT handle - move start time (the end stays where it is)
     if (kf.t >= viewStart - 0.01) {
       const lh = document.createElement('div');
       lh.className = 'player-band-handle';
       lh.title = t('studio_handle_start');
-      lh.addEventListener('mousedown', ev => {
-        ev.stopPropagation(); ev.preventDefault();
-        const rect    = track.getBoundingClientRect();
-        const origEnd = kf.t + kf.duration;
-        function onMove(mv) {
-          const pct  = Math.max(0, Math.min(1, (mv.clientX - rect.left) / rect.width));
-          const newT = viewStart + pct * viewWindow;
-          // Manter o fim fixo; ajustar início e duração
+      _handleDrag(lh, () => {
+        const origEnd = kf.t + (kf.duration ?? 2);
+        return newT => {
           kf.duration = Math.max(0.1, origEnd - newT);
           kf.t        = origEnd - kf.duration;
-          // Prevenir overlap com anterior
-          const idx2  = playerKeyframes.indexOf(kf);
-          const prev2 = playerKeyframes[idx2 - 1];
+          // No overlap with the previous segment
+          const prev2 = playerKeyframes[playerKeyframes.indexOf(kf) - 1];
           if (prev2) {
             const prevEnd = prev2.t + (prev2.duration ?? 0);
             if (kf.t < prevEnd) { kf.t = prevEnd; kf.duration = origEnd - kf.t; }
           }
-          kf.t = Math.max(0, kf.t);
+          if (kf.t < 0) { kf.t = 0; kf.duration = origEnd; }
           renderPlayerTimeline();
-        }
-        function onUp() { document.removeEventListener('mousemove', onMove); document.removeEventListener('mouseup', onUp); }
-        document.addEventListener('mousemove', onMove);
-        document.addEventListener('mouseup', onUp);
+          updateSelectionHint();
+        };
       });
       band.appendChild(lh);
     }
 
-    // RIGHT handle - resize duration
+    // RIGHT handle - resize duration (up to the next segment / the end)
     if (endT <= viewEnd + 0.01) {
       const rh = document.createElement('div');
       rh.className = 'player-band-handle player-band-handle-right';
       rh.title = t('studio_handle_end');
-      rh.addEventListener('mousedown', ev => {
-        ev.stopPropagation(); ev.preventDefault();
-        const rect   = track.getBoundingClientRect();
-        const kfIdx2 = playerKeyframes.indexOf(kf);
-        const nextKf = playerKeyframes[kfIdx2 + 1];
-        const maxEnd = nextKf ? nextKf.t : (parseFloat(document.getElementById('playerDuration')?.value) || 60);
-        function onMove(mv) {
-          const pct    = Math.max(0, Math.min(1, (mv.clientX - rect.left) / rect.width));
-          const newEnd = viewStart + pct * viewWindow;
-          // Clamp ao início do próximo - sem overlap
+      _handleDrag(rh, () => {
+        const nextKf = playerKeyframes[playerKeyframes.indexOf(kf) + 1];
+        const maxEnd = nextKf ? nextKf.t : _studioDur();
+        return newEnd => {
           kf.duration = Math.max(0.1, Math.min(newEnd - kf.t, maxEnd - kf.t));
           renderPlayerTimeline();
           updateSelectionHint();
-        }
-        function onUp() { document.removeEventListener('mousemove', onMove); document.removeEventListener('mouseup', onUp); }
-        document.addEventListener('mousemove', onMove);
-        document.addEventListener('mouseup', onUp);
+        };
       });
       band.appendChild(rh);
     }
@@ -621,7 +706,6 @@ function startSyncTick() {
   if (syncTimer) return;
   lastSentKfIdx      = -1;
   lastSentBrightness = -1;
-  _animPhase         = 0;
   syncTimer = setInterval(syncTick, 100);
 }
 
@@ -664,7 +748,6 @@ async function syncTick() {
   // ── Keyframe change → envia cor e brilho base ────────────────
   if (activeIdx !== lastSentKfIdx) {
     lastSentKfIdx = activeIdx;
-    _animPhase    = 0;  // reseta fase de animação
     if (activeIdx !== -1) {
       const kf = playerKeyframes[activeIdx];
       log(`▶ ${formatTime(t)} → mode ${kf.effectId} (${(kf.duration ?? 2).toFixed(1)}s)`, 'send');
@@ -690,17 +773,8 @@ async function syncTick() {
   if (activeIdx !== -1) {
     // ── Animações (flicker / wave) ──────────────────────────────
     const kf = playerKeyframes[activeIdx];
-    if (kf.animation === 'flicker' || kf.animation === 'wave') {
-      _animPhase++;
-      let bright;
-      if (kf.animation === 'flicker') {
-        // % 4 → 200ms on / 200ms off = 2.5 Hz (antes era 5 Hz, demasiado rápido)
-        bright = (_animPhase % 4 < 2) ? (kf.brightness ?? 10) : 0;
-      } else {
-        // período 10 ticks × 100ms = 1s por ciclo (antes era 2s, demasiado lento)
-        const base = kf.brightness ?? 10;
-        bright = Math.max(0, Math.min(10, Math.round((base / 2) * (1 + Math.sin(_animPhase * Math.PI / 5)))));
-      }
+    if (animIsAdjustable(kf)) {
+      const bright = animBrightness(kf, t - kf.t);
       if (bright !== lastSentBrightness) {
         lastSentBrightness = bright;
         await sendPacket(0x13, [bright]);
@@ -1110,8 +1184,14 @@ function showContextMenu(x, y, timeAtClick) {
   const vw = window.innerWidth, vh = window.innerHeight;
   // Usa a altura real do menu (depois de torná-lo visível) para o clamp
   const mh = menu.offsetHeight || 220;
-  menu.style.left = Math.min(x + 2, vw - 190) + 'px';
+  menu.style.left = Math.max(8, Math.min(x + 2, vw - (menu.offsetWidth || 190) - 8)) + 'px';
   menu.style.top  = Math.min(y + 2, vh - mh - 8) + 'px';
+  _clampContextMenu();
+}
+
+function studioFileMenuClose() {
+  const m = document.getElementById('studioFileMenu');
+  if (m) m.open = false;
 }
 
 function hideContextMenu() {
@@ -1147,11 +1227,85 @@ function ctxKfChangeColor() {
   showColorPicker(true); // true = editar cor de kf existente
 }
 
+// Opens the segment menu (right-click, or long-press on a phone)
+function _openKfMenu(idx, x, y) {
+  const kf = playerKeyframes[idx];
+  if (!kf) return;
+  _ctxKfIdx = idx; _ctxIsKf = true;
+  _ctxTime  = kf.t; // para caso de mudar cor via picker
+  _updateContextMenuItems(true);
+  _setBrightnessBar(kf.brightness ?? playerBrightness);
+  _syncCtxAnim();
+  showContextMenu(x, y, kf.t);
+}
+
+// Marks the segment's animation in the menu and shows the Wave/Flicker settings
+function _syncCtxAnim() {
+  const kf = playerKeyframes[_ctxKfIdx];
+  if (!kf) return;
+  document.querySelectorAll('#ctx-kf-items [data-anim]').forEach(b => {
+    b.classList.toggle('ctx-menu-item-active', (b.dataset.anim || undefined) === kf.animation);
+  });
+  const adj  = animIsAdjustable(kf);
+  const opts = document.getElementById('ctxAnimOpts');
+  const row  = document.getElementById('ctxBrightRow');
+  if (opts) opts.style.display = adj ? '' : 'none';
+  if (row)  row.style.display  = adj ? 'none' : '';
+  if (!adj) return;
+  const speeds = kf.animation === 'flicker' ? ANIM_SPEEDS.filter(s => s <= ANIM_SPEEDS_FLICKER_MAX) : ANIM_SPEEDS;
+  const sp  = document.getElementById('ctxAnimSpeed');
+  const idx = Math.max(0, speeds.indexOf(kf.animSpeed ?? 1));
+  sp.max   = speeds.length - 1;
+  sp.value = idx;
+  document.getElementById('ctxAnimSpeedVal').textContent = _fmtSpeed(speeds[idx]);
+  document.getElementById('ctxAnimMin').value = kf.animMin ?? 0;
+  document.getElementById('ctxAnimMinVal').textContent = kf.animMin ?? 0;
+  document.getElementById('ctxAnimMax').value = kf.brightness ?? 10;
+  document.getElementById('ctxAnimMaxVal').textContent = kf.brightness ?? 10;
+}
+
+// Keeps the open menu inside the window (it grows when the settings appear)
+function _clampContextMenu() {
+  const menu = document.getElementById('playerContextMenu');
+  if (!menu || menu.style.display === 'none') return;
+  const w = menu.offsetWidth, h = menu.offsetHeight;
+  const left = parseFloat(menu.style.left) || 0, top = parseFloat(menu.style.top) || 0;
+  menu.style.left = Math.max(8, Math.min(left, window.innerWidth  - w - 8)) + 'px';
+  menu.style.top  = Math.max(8, Math.min(top,  window.innerHeight - h - 8)) + 'px';
+}
+
 function ctxKfSetAnimation(type) {
-  hideContextMenu();
-  if (_ctxKfIdx === -1 || !playerKeyframes[_ctxKfIdx]) return;
-  playerKeyframes[_ctxKfIdx].animation = type || undefined;
+  const kf = playerKeyframes[_ctxKfIdx];
+  if (_ctxKfIdx === -1 || !kf) { hideContextMenu(); return; }
+  kf.animation = type || undefined;
+  if (!animIsAdjustable(kf)) { delete kf.animSpeed; delete kf.animMin; }
+  else if (kf.animation === 'flicker' && (kf.animSpeed ?? 1) > ANIM_SPEEDS_FLICKER_MAX) kf.animSpeed = ANIM_SPEEDS_FLICKER_MAX;
   log(`Keyframe #${_ctxKfIdx + 1} → ${type || 'solid'}`, 'info');
+  renderPlayerTimeline();
+  if (selectedKfIdx === _ctxKfIdx) updateSelectionHint();
+  // Wave / Flicker: keep the menu open so their settings can be adjusted
+  if (animIsAdjustable(kf)) { _syncCtxAnim(); _clampContextMenu(); }
+  else hideContextMenu();
+}
+
+// Wave / Flicker settings: kind = 'speed' (slider index) | 'min' | 'max' (0-10)
+function ctxAnimOpt(kind, value) {
+  const kf = playerKeyframes[_ctxKfIdx];
+  if (!animIsAdjustable(kf)) return;
+  const v = Number(value);
+  if (kind === 'speed') {
+    const speeds = kf.animation === 'flicker' ? ANIM_SPEEDS.filter(s => s <= ANIM_SPEEDS_FLICKER_MAX) : ANIM_SPEEDS;
+    kf.animSpeed = speeds[v] ?? 1;
+  } else if (kind === 'min') {
+    kf.animMin = v;
+    if ((kf.brightness ?? 10) < v) kf.brightness = v;
+  } else if (kind === 'max') {
+    kf.brightness = v;
+    if ((kf.animMin ?? 0) > v) kf.animMin = v;
+  }
+  if (kf.animSpeed === 1) delete kf.animSpeed;
+  if (kf.animMin === 0)   delete kf.animMin;
+  _syncCtxAnim();
   renderPlayerTimeline();
   if (selectedKfIdx === _ctxKfIdx) updateSelectionHint();
 }
@@ -1253,10 +1407,12 @@ document.addEventListener('DOMContentLoaded', () => {
   renderTimeRuler();
   initPlayerScrubberDrag();
 
-  // Close context menu when clicking anywhere outside it
+  // Close context menu (and the File menu) when clicking anywhere outside it
   document.addEventListener('click', e => {
     const menu = document.getElementById('playerContextMenu');
     if (menu && !menu.contains(e.target)) hideContextMenu();
+    const file = document.getElementById('studioFileMenu');
+    if (file && file.open && !file.contains(e.target)) file.open = false;
   });
 
   // YouTube IFrame API is loaded by the HTML page (app.html or player.html)
@@ -1388,7 +1544,8 @@ document.addEventListener('DOMContentLoaded', () => {
       const firstT   = playerKeyframes[indices[0]].t;
       _clipboard.kfs = indices.map(i => {
         const kf = playerKeyframes[i];
-        return { effectId: kf.effectId, duration: kf.duration ?? 2, brightness: kf.brightness, animation: kf.animation, relOffset: kf.t - firstT };
+        const { t: kfT, ...rest } = kf;
+        return { ...rest, duration: kf.duration ?? 2, relOffset: kfT - firstT };
       });
       log(`Copiado ${_clipboard.kfs.length} segmento(s)`, 'info');
       return;
@@ -1399,10 +1556,8 @@ document.addEventListener('DOMContentLoaded', () => {
       if (!_clipboard.kfs.length) return;
       const baseT = getPlayerCurrentTime();
       _clipboard.kfs.forEach(entry => {
-        const newKf = { t: baseT + entry.relOffset, effectId: entry.effectId, duration: entry.duration };
-        if (entry.brightness !== undefined) newKf.brightness = entry.brightness;
-        if (entry.animation)               newKf.animation  = entry.animation;
-        playerKeyframes.push(newKf);
+        const { relOffset, ...rest } = entry;
+        playerKeyframes.push({ ...rest, t: baseT + relOffset });
       });
       playerKeyframes.sort((a, b) => a.t - b.t);
       // Select pasted kfs

@@ -21,13 +21,15 @@
 `#view-home`, `#view-controller` (BLE), `#view-studio` (editor), `#view-viewer`, `#view-lightshows`, `#view-community`, `#view-about`, `#view-help`, `#view-terms`, `#view-game` (Guess the Song), `#view-concerts` (upcoming TAEMIN concerts)
 
 ## LightShow Studio — State & Architecture
-- `playerKeyframes[]` — `{ t, effectId, duration, brightness?, animation? }`. `animation`: `undefined`=Solid, `'flicker'`, `'wave'`, `'fade-out'`, `'fade-in'`
+- `playerKeyframes[]` — `{ t, effectId, duration, brightness?, animation? }`. `animation`: `undefined`=Solid, `'flicker'`, `'wave'`, `'fade-out'`, `'fade-in'`. Wave/flicker can also have `animSpeed` (×, default 1; flicker max 1.5 because BLE ticks every 100 ms) and `animMin` (0–10, default 0); `brightness` is the maximum. Brightness over time = `animBrightness(kf, elapsed)` (player.js, also used by viewer.js); badge text = `bandBadgeText(kf)`. Defaults are deleted, not stored.
 - `_selectedKfSet` (Set) — multi-select. `selectedKfIdx` — last touched.
 - `_clipboard = { kfs: [] }` — copy/paste
 - `#playerTrack` — single-zone timeline (56px desktop / 65px mobile). `contextmenu`=add/edit; `mousedown`=seek/pan/drag
 - `#playerRuler` — draggable (mouse + touch): drag=pan, click/tap=seek. Handler: `onRulerMouseDown`.
 - `updateCursor(t)` — updates cursor + `#playerTimeDisplay` (even when paused)
 - `syncTick()` — 100ms BLE loop. Handles all `kf.animation` types incl. fade-in/out brightness interpolation
+- Dragging a segment or its handles near the timeline edge scrolls the view slowly (`_edgeAutoScroll`, `setInterval` not rAF so it keeps going in background tabs).
+- Player bar buttons: ▶, 🌐/🔒 visibility pill (`#studioVisibilityBtn`, shown when a saved show is open), zoom, Tap/BPM, ✕ Beat, 📁 File menu (`#studioFileMenu`: Export/Import), 💾 Save. Mark, Clear and Manager were removed (the BLE fab connects the lightstick). The bar is shared with the Controller.
 - Mobile toolbars: `.mobile-add-bar` (always visible ≤600px) + `#mobileKfBar` (JS-toggled when kf selected)
 - Band touch events MUST be `{ passive: false }` + `preventDefault()` — prevents browser scroll hijack
 - **Mobile band interaction**: short tap = select (mobileKfBar); long-press 500ms = context menu (color/effects/delete)
@@ -63,7 +65,7 @@
 - Dashboard order: hero → **Today** (two cards: "Song of the day" by `_sgRenderHome` in song-game.js, read-only from `localStorage[SG_STORE_KEY]`; "Next concert" by `_ccRenderHome`) → Community → My Lightshows (`#homePreviewSection`, index-preview.js) → **Explore the site** (the `.nav-tiles`, one per part of the site; on phones they are the main menu, so keep every section there). Both cards render from `_homeEnter` and on a language change (`_refreshDynamicI18n`).
 
 ## Wide screens (≥1000px)
-- Home, Community and My Lightshows use the whole content area (`max-width: none`, side padding `clamp(1.5rem, 3.5vw, 4rem)`); the Controller is capped at 1200px. About/Help/Terms (reading), Profile (form) and Tickets stay narrow on purpose. Studio and Viewer are fixed to the viewport and were not changed.
+- Every app page uses the whole content area (`max-width: none`, side padding `clamp(1.5rem, 3.5vw, 4rem)`): Home, Community, My Lightshows, Controller, Guess the Song, Concerts (each month's rows become a grid of cards) and Tickets. Studio and Viewer also fill the area (padding `clamp(0.75rem, 2vw, 2rem)`). Only About/Help/Terms (reading, line length) and Profile (form) stay narrow on purpose.
 - `.comm-page` is styled in the inline `<style>` of `index.html` (it loads after `style.css`), so overrides for it go there.
 
 ## Guess the Song (`#view-game`)

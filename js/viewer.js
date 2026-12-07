@@ -68,8 +68,7 @@ async function loadViewerShow(user, id) {
 
     // Processa e ordena os keyframes por tempo (preserva brightness e animation)
     viewerKeyframes = (data.keyframes || [])
-      .map(k => ({ t: k.t, effectId: k.effectId, duration: k.duration ?? 2,
-                   brightness: k.brightness, animation: k.animation }))
+      .map(k => ({ ...k, duration: k.duration ?? 2 }))
       .sort((a, b) => a.t - b.t);
 
     // Processa e ordena os fades por tempo (preserva type: 'in'|'out')
@@ -265,9 +264,7 @@ function renderViewerTrack() {
     if (kf.animation) band.classList.add('player-band-anim-' + kf.animation);
 
     // Badge de animação + brilho (só se o brilho estiver explicitamente definido)
-    const animIcon  = kf.animation === 'flicker' ? '⚡' : kf.animation === 'wave' ? '🌊' : kf.animation === 'fade-out' ? '🌅' : kf.animation === 'fade-in' ? '🌄' : '';
-    const brightTxt = kf.brightness !== undefined ? '💡' + kf.brightness : '';
-    const label     = [animIcon, brightTxt].filter(Boolean).join(' ');
+    const label     = bandBadgeText(kf);
     if (label) {
       const badge = document.createElement('span');
       badge.className   = 'band-brightness-badge';
@@ -512,14 +509,12 @@ function vpStop() {
 // ── Sincronização BLE (100ms) ─────────────────────────────────
 // A cada 100ms verifica qual keyframe está activo e, se mudou,
 // envia o novo efeito ao lightstick via BLE.
-let _vAnimPhase = 0;
 let _vWasFading = false;
 
 function startViewerSync() {
   if (viewerSyncTimer) return;
   viewerLastKfIdx      = -1;
   viewerLastFadeBright = -1;
-  _vAnimPhase          = 0;
   _vWasFading          = false;
   viewerSyncTimer = setInterval(viewerSyncTick, 100);
 }
@@ -552,7 +547,6 @@ async function viewerSyncTick() {
   // ── Keyframe change ───────────────────────────────────────────
   if (activeIdx !== viewerLastKfIdx) {
     viewerLastKfIdx = activeIdx;
-    _vAnimPhase     = 0;
     if (activeIdx !== -1 && sp) {
       const kf = viewerKeyframes[activeIdx];
       await sendPacket(0x15, [kf.effectId, 0x01]);
@@ -601,15 +595,8 @@ async function viewerSyncTick() {
   } else if (activeIdx !== -1 && !activeFade) {
     // ── Animações ──────────────────────────────────────────────
     const kf = viewerKeyframes[activeIdx];
-    if ((kf.animation === 'flicker' || kf.animation === 'wave') && sp) {
-      _vAnimPhase++;
-      let bright;
-      if (kf.animation === 'flicker') {
-        bright = (_vAnimPhase % 4 < 2) ? (kf.brightness ?? 10) : 0;
-      } else {
-        const base = kf.brightness ?? 10;
-        bright = Math.max(0, Math.min(10, Math.round((base / 2) * (1 + Math.sin(_vAnimPhase * Math.PI / 5)))));
-      }
+    if (animIsAdjustable(kf) && sp) {
+      const bright = animBrightness(kf, t - kf.t);
       if (bright !== viewerLastFadeBright) {
         viewerLastFadeBright = bright;
         await sendPacket(0x13, [bright]);
@@ -756,8 +743,7 @@ async function loadCommunityViewerPost(postId) {
 
     // Processa keyframes (preserva brightness e animation)
     viewerKeyframes = (data.keyframes || [])
-      .map(k => ({ t: k.t, effectId: k.effectId, duration: k.duration ?? 2,
-                   brightness: k.brightness, animation: k.animation }))
+      .map(k => ({ ...k, duration: k.duration ?? 2 }))
       .sort((a, b) => a.t - b.t);
 
     // Processa fades (preserva type: 'in'|'out')
