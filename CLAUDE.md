@@ -74,6 +74,7 @@
 ## Concerts (`#view-concerts`)
 - `js/concerts-data.js` (`CONCERT_TOURS`: groups `{ name, short, dates }`, one group per tour or per one-off event such as a festival/countdown show; rows `[date, endDate, city, country, venue, status, url]`) + `js/concerts.js` (one list in date order, grouped by month, each row labelled with the group's `short`). Tour dates come from the official tour site (`CONCERTS_SOURCE`, taemintour.com); other events from official accounts, the organiser, or at least a reliable music outlet (link in `url`). Update `CONCERTS_CHECKED` whenever they are checked. Past dates hide themselves (compared with the visitor's own day), so they can stay in the file.
 - Country = ISO code, names/months/weekdays come from `Intl` in the site language (no i18n keys). Use `''` for city-states (Singapore, Macau) so the city is not repeated. `status`: `on_sale` (url = ticket button) / `sold_out` / `soon` / `free`; for the others a url shows as a small "Info" link. https links only.
+- "Suggest an event" (`ccSuggestEvent`) opens the normal feedback form as a `suggestion` prefilled with `cc_suggest_tpl` (`openFeedbackModal({ type, message })`), so it is a normal public ticket and needs no new Firestore rules. Check those tickets before adding an event.
 
 ## Design Rules
 - No animated bg orbs (removed). Static `#bgTint` radial gradient only.

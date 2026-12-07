@@ -128,6 +128,13 @@ function _ccRender() {
   list.innerHTML = html;
 }
 
+// Opens the feedback form as a suggestion with a template to fill in
+// (same public ticket as any other suggestion, so no new Firestore rules)
+function ccSuggestEvent() {
+  if (typeof openFeedbackModal !== 'function') return;
+  openFeedbackModal({ type: 'suggestion', message: t('cc_suggest_tpl') });
+}
+
 function _ccEnter() {
   _ccRender();
 }

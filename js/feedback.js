@@ -9,7 +9,9 @@ function _fbAccountName() {
          (currentUser.email ? currentUser.email.split('@')[0] : 'User');
 }
 
-function openFeedbackModal() {
+// opts (optional): { type, message } to open the form prefilled,
+// e.g. the "Suggest an event" button on the Concerts page
+function openFeedbackModal(opts) {
   const form   = document.getElementById('feedbackForm');
   const signin = document.getElementById('feedbackSignin');
   document.getElementById('feedbackSuccess').style.display = 'none';
@@ -36,8 +38,9 @@ function openFeedbackModal() {
                      (email ? ` · ${escapeHtml(email)}` : '');
   }
 
-  document.getElementById('fbMessage').value = '';
-  document.getElementById('fbType').value    = 'bug';
+  const pre = opts || {};
+  document.getElementById('fbMessage').value = pre.message || '';
+  document.getElementById('fbType').value    = TICKET_TYPES.includes(pre.type) ? pre.type : 'bug';
   const btn = document.getElementById('fbSubmitBtn');
   if (btn) { btn.disabled = false; btn.textContent = t('fb_send') || 'Send'; }
   document.getElementById('feedbackModal').style.display = 'flex';
