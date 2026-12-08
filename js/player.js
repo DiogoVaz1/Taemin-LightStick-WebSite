@@ -348,8 +348,14 @@ function animBrightness(kf, elapsed) {
 // default duration and keeps the light values in range. A show edited by hand
 // could otherwise send bad bytes to the lightstick or flash it very fast.
 const KF_ANIMATIONS = ['flicker', 'wave', 'fade-out', 'fade-in'];
+// A keyframe worth loading at all: an object with a numeric time
+function isKfLike(k) { return !!k && typeof k === 'object' && Number.isFinite(k.t); }
 function cleanKf(k) {
-  const kf  = { ...k, duration: k.duration ?? 2 };
+  const kf  = { ...k };
+  const d   = Number(k.duration ?? 2);
+  kf.duration = Number.isFinite(d) && d > 0 ? d : 2;
+  // effectId is the mode byte sent to the lightstick: only the known colours
+  if (!(Number.isInteger(kf.effectId) && kf.effectId >= 0 && kf.effectId < EFFECT_COUNT)) kf.effectId = 0;
   const fit = (key, lo, hi, round) => {
     if (kf[key] === undefined) return;
     let v = Number(kf[key]);
@@ -486,8 +492,8 @@ function renderPlayerTimeline() {
     });
 
     // On a narrow segment the two handles would cover it all, so a touch on a
-    // handle selects the segment instead (once selected, the handles resize it)
-    const handleTakesTouch = () => isSelected || band.offsetWidth >= 42;
+    // handle goes to the segment (select, move, long-press menu); zoom in to resize it
+    const handleTakesTouch = () => band.offsetWidth >= 42;
 
     band.addEventListener('touchstart', ev => {
       if (ev.target.classList.contains('player-band-handle') && handleTakesTouch()) return;
@@ -936,7 +942,7 @@ function importKf() {
 
       // Add default duration for old-format keyframes that don't have it
       playerKeyframes = kfs
-        .filter(k => typeof k.t === 'number' && typeof k.effectId === 'number')
+        .filter(k => isKfLike(k) && typeof k.effectId === 'number')
         .map(cleanKf);
       playerKeyframes.sort((a, b) => a.t - b.t);
       recalcKfDurations(); // clip to edges ao importar
@@ -1444,6 +1450,18 @@ document.addEventListener('DOMContentLoaded', () => {
     if (menu && !menu.contains(e.target)) hideContextMenu();
     const file = document.getElementById('studioFileMenu');
     if (file && file.open && !file.contains(e.target)) file.open = false;
+  });
+
+  // File menu: the list opens towards the side with room (on phones the
+  // button can be at either end of a row, depending on width and language)
+  const fileMenu = document.getElementById('studioFileMenu');
+  if (fileMenu) fileMenu.addEventListener('toggle', () => {
+    if (!fileMenu.open) return;
+    const list = fileMenu.querySelector('.peb-menu-list');
+    const btn  = fileMenu.getBoundingClientRect();
+    list.style.left = list.style.right = '';
+    const roomRight = window.innerWidth - btn.left - 8;
+    if (list.offsetWidth > btn.right - 8 && list.offsetWidth <= roomRight) { list.style.left = '0'; list.style.right = 'auto'; }
   });
 
   // YouTube IFrame API is loaded by the HTML page (app.html or player.html)

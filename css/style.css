@@ -1286,7 +1286,6 @@ header {
   color: var(--muted);
   white-space: nowrap;
   user-select: none;
-  opacity: 0.85;
 }
 .ruler-label::before {
   content: '';
@@ -1620,8 +1619,6 @@ body.ctx-menu-open #bleFab { display: none; }
 .peb-menu-item:hover { background: rgba(var(--ink), 0.07); }
 @media (max-width: 600px) {
   .peb-menu-item, .peb-menu-btn { min-height: 44px; }
-  /* The File button starts a row on phones, so its list opens to the right */
-  .peb-menu-list { left: 0; right: auto; }
   /* Player bar buttons (Studio + Controller): 44px touch targets */
   #sharedPlayerBar .peb-row .btn, #playPauseBtn { min-height: 44px; }
   #playPauseBtn, #sharedPlayerBar .zoom-btn { min-width: 44px; }

@@ -96,6 +96,11 @@
   .view-back-bar { padding-left: calc(0.6rem + 36px + 0.5rem); }
   .view-back-btn { min-height: 44px; }
 }
+/* ≤600px the body has 0.5rem padding: pull the bar up so the back button
+   lines up with the menu button */
+@media (max-width: 600px) {
+  .view-back-bar { margin-top: -0.5rem; }
+}
 
 /* Studio: flex column so video grows and editor bar stays fixed at bottom */
 #view-studio .player-page {

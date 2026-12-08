@@ -104,6 +104,7 @@ const SPA = (() => {
   // o utilizador muda para outra view.
   function _onLeave(prev) {
     if (prev === 'studio') {
+      if (typeof hideContextMenu === 'function') hideContextMenu(); // or the Bluetooth fab stays hidden
       try { if (typeof ytPlayer !== 'undefined' && ytPlayer && ytPlayer.pauseVideo) ytPlayer.pauseVideo(); } catch(e) {}
     }
     if (prev === 'viewer') {

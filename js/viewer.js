@@ -68,12 +68,12 @@ async function loadViewerShow(user, id) {
 
     // Processa e ordena os keyframes por tempo (preserva brightness e animation)
     viewerKeyframes = (data.keyframes || [])
-      .map(cleanKf)
+      .filter(isKfLike).map(cleanKf)
       .sort((a, b) => a.t - b.t);
 
     // Processa e ordena os fades por tempo (preserva type: 'in'|'out')
     viewerFades = (data.fades || [])
-      .filter(f => typeof f.t === 'number' && typeof f.effectId === 'number' && typeof f.duration === 'number')
+      .filter(f => Number.isFinite(f.t) && Number.isInteger(f.effectId) && f.effectId >= 0 && f.effectId < EFFECT_COUNT && Number.isFinite(f.duration))
       .map(f => ({ ...f, type: f.type || 'out' }))
       .sort((a, b) => a.t - b.t);
 
@@ -659,12 +659,12 @@ async function loadCommunityViewerPost(postId) {
 
     // Processa keyframes (preserva brightness e animation)
     viewerKeyframes = (data.keyframes || [])
-      .map(cleanKf)
+      .filter(isKfLike).map(cleanKf)
       .sort((a, b) => a.t - b.t);
 
     // Processa fades (preserva type: 'in'|'out')
     viewerFades = (data.fades || [])
-      .filter(f => typeof f.t === 'number' && typeof f.effectId === 'number' && typeof f.duration === 'number')
+      .filter(f => Number.isFinite(f.t) && Number.isInteger(f.effectId) && f.effectId >= 0 && f.effectId < EFFECT_COUNT && Number.isFinite(f.duration))
       .map(f => ({ ...f, type: f.type || 'out' }))
       .sort((a, b) => a.t - b.t);
 
