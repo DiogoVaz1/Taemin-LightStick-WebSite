@@ -67,9 +67,10 @@
   padding: 0;
 }
 
-/* Back bar (Studio + Viewer) - fixed 36px height */
+/* Back bar (Studio + Viewer) - fixed height (taller on phones, see below) */
+:root { --back-bar-h: 36px; }
 .view-back-bar {
-  height: 36px;
+  height: var(--back-bar-h);
   display: flex;
   align-items: center;
   padding: 0 1rem;
@@ -87,13 +88,26 @@
   transition: background 0.15s, color 0.15s;
 }
 .view-back-btn:hover { background: rgba(var(--ink),0.07); color: var(--text); }
+/* Phones: the fixed menu button (#sbHamburger, 36px at 0.6rem from the corner)
+   sits over the left of this bar, so the bar is taller and the back button
+   starts to its right, with a 44px touch target */
+@media (max-width: 768px) {
+  :root { --back-bar-h: 56px; }
+  .view-back-bar { padding-left: calc(0.6rem + 36px + 0.5rem); }
+  .view-back-btn { min-height: 44px; }
+}
+/* ≤600px the body has 0.5rem padding: pull the bar up so the back button
+   lines up with the menu button */
+@media (max-width: 600px) {
+  .view-back-bar { margin-top: -0.5rem; }
+}
 
 /* Studio: flex column so video grows and editor bar stays fixed at bottom */
 #view-studio .player-page {
-  max-width: 80vw;
+  max-width: none;
   margin: 0 auto;
-  height: calc(100vh - 36px);
-  padding: 0;
+  height: calc(100vh - var(--back-bar-h));
+  padding: 0 clamp(0.75rem, 2vw, 2rem);
   overflow: hidden;
   display: flex;
   flex-direction: column;
@@ -108,9 +122,10 @@
 
 /* Viewer: same - video grows, player bar stays fixed at bottom */
 #view-viewer .viewer-wrap {
-  max-width: 90vw;
+  max-width: none;
+  padding: 0 clamp(0.75rem, 2vw, 2rem);
   margin: 0 auto;
-  height: calc(100vh - 36px);
+  height: calc(100vh - var(--back-bar-h));
   overflow: hidden;
   display: flex;
   flex-direction: column;
@@ -127,20 +142,22 @@
 /* ── Visibility toggle (Public / Private) ─────────────────── */
 .vis-toggle-btn {
   font-size: 0.82rem;
+  font-weight: 600;
   border-radius: 20px;
-  padding: 0.2rem 0.55rem;
+  padding: 0.3rem 0.8rem;
   transition: all 0.2s;
   border: 1.5px solid;
+  white-space: nowrap;
 }
 .vis-toggle-btn.vis-public {
-  color: #8b5cf6;
-  border-color: #8b5cf6;
-  background: rgba(139,92,246,0.08);
+  color: var(--accent-hi);
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
 }
 .vis-toggle-btn.vis-private {
-  color: var(--muted);
-  border-color: var(--border);
-  background: transparent;
+  color: var(--text);
+  border-color: var(--border-hi);
+  background: rgba(var(--ink), 0.04);
 }
 .vis-toggle-btn:disabled { opacity: 0.5; cursor: default; }
 
@@ -259,8 +276,7 @@
 
 /* Like buttons (community feed + viewer) */
 .comm-like-btn { white-space: nowrap; }
-.comm-like-btn.liked { color: #f43f5e; }
-.viewer-like-btn { display: none; /* shown by JS for community posts */ }
+.comm-like-btn.liked { color: color-mix(in srgb, #f43f5e 75%, var(--text)); } /* red that keeps contrast on light and dark themes */
 
 /* Connecting state */
 #bleFab.ble-connecting {
@@ -314,7 +330,7 @@
   /* Viewer: full width, video at natural 16:9, bar scrolls below */
   #view-viewer .viewer-wrap {
     max-width: 100%;
-    height: calc(100vh - 36px);
+    height: calc(100vh - var(--back-bar-h));
     overflow: visible;
   }
   #view-viewer .viewer-video-wrap {
@@ -829,15 +845,14 @@
       <div class="vp-right">
         <button class="btn btn-sm vis-toggle-btn vis-private" id="viewerVisibilityBtn"
                 onclick="viewerToggleVisibility()" style="display:none" title="Private">🔒</button>
-        <button class="btn btn-sm comm-like-btn viewer-like-btn" id="viewerLikeBtn"
-                onclick="viewerToggleLike()" style="display:none" title="Like">🤍 0</button>
+        <button class="btn btn-ghost btn-sm comm-like-btn viewer-like-btn" id="viewerLikeBtn"
+                onclick="viewerToggleLike()" style="display:none" title="Like">♡ 0</button>
         <a class="vp-edit-btn" id="viewerEditBtn" href="#" style="display:none"
            data-i18n="viewer_edit">✏️ Edit</a>
-        <button class="btn btn-ghost btn-sm" onclick="openViewerLightshowsModal()" title="My Lightshows" data-i18n-title="sb_lightshows">📂</button>
-        <button class="vp-connect-btn" id="viewerConnectBtn" onclick="viewerToggleConnect()">
+        <div class="vp-ble-status" id="viewerBleStatus">
           <span id="viewerStatusDot" class="viewer-connect-status"></span>
-          <span data-i18n="viewer_connect">Connect Lightstick</span>
-        </button>
+          <span data-ble-text>Not connected</span>
+        </div>
       </div>
     </div>
 
@@ -879,20 +894,6 @@
         <div class="vp-meta-label" data-i18n="viewer_meta_updated">UPDATED</div>
         <div class="vp-meta-value" id="viewerMetaUpdated">-</div>
       </div>
-    </div>
-  </div>
-</div>
-
-<!-- My Lightshows picker modal -->
-<div id="viewerLightshowsModal" class="modal-overlay" style="display:none"
-     onclick="if(event.target===this)closeViewerLightshowsModal()">
-  <div class="modal-box" style="width:min(580px,95vw);max-height:80vh;display:flex;flex-direction:column">
-    <div class="modal-header">
-      <div class="modal-title" data-i18n="preview_my_title">📂 My Lightshows</div>
-      <button class="modal-close" onclick="closeViewerLightshowsModal()">✕</button>
-    </div>
-    <div id="viewerLightshowsList"
-         style="overflow-y:auto;flex:1;display:flex;flex-direction:column;gap:0.5rem;padding-top:0.25rem">
     </div>
   </div>
 </div>
@@ -939,7 +940,8 @@
       <div class="info-row" data-ble-info style="display:none">
         <div class="info-item">🔋 <span class="info-val" data-ble-battery>--</span></div>
       </div>
-      <button class="btn btn-ghost btn-sm" onclick="openManager()" data-i18n="btn_manager">⚡ Manager</button>
+      <button class="btn btn-sm vis-toggle-btn vis-private" id="studioVisibilityBtn"
+              onclick="studioToggleVisibility()" style="display:none">🔒 Private</button>
     </div>
 
     <!-- Row 2: zoom + time + mark + dur -->
@@ -952,8 +954,6 @@
       <button class="btn zoom-btn btn-ghost"   data-zoom="20" onclick="setZoom(20)">20s</button>
       <button class="btn zoom-btn btn-ghost"   data-zoom="30" onclick="setZoom(30)">30s</button>
       <div class="peb-spacer"></div>
-      <button class="btn btn-ghost btn-sm" onclick="addKeyframeAtCurrentTime()" data-i18n="btn_mark">📍 Mark</button>
-      <button class="btn btn-ghost btn-sm" onclick="clearPlayerTimeline()" data-i18n="btn_clear">Clear</button>
       <div class="player-dur-group">
         <label class="beat-label" data-i18n="studio_dur">Dur</label>
         <input type="number" id="playerDuration" value="60" min="1" max="600" step="1"
@@ -1011,10 +1011,14 @@
              placeholder="–" oninput="onBpmInput(this.value)">
       <button class="btn btn-ghost btn-sm" style="opacity:0.5" onclick="clearBeats()" data-i18n="btn_beat_clear">✕ Beat</button>
       <div class="peb-spacer"></div>
-      <button class="btn btn-ghost btn-sm" onclick="exportKf()" data-i18n="btn_export">⬇ Export</button>
-      <button class="btn btn-ghost btn-sm" onclick="importKf()" data-i18n="btn_import">⬆ Import</button>
-<button class="btn btn-sm vis-toggle-btn vis-private" id="studioVisibilityBtn"
-              onclick="studioToggleVisibility()" style="display:none" title="Private">🔒</button>
+      <!-- File menu: export / import the segments as a JSON file -->
+      <details class="peb-menu" id="studioFileMenu">
+        <summary class="btn btn-ghost btn-sm peb-menu-btn" data-i18n="studio_file_menu">📁 File</summary>
+        <div class="peb-menu-list">
+          <button class="peb-menu-item" onclick="studioFileMenuClose();exportKf()" data-i18n="btn_export">⬇ Export</button>
+          <button class="peb-menu-item" onclick="studioFileMenuClose();importKf()" data-i18n="btn_import">⬆ Import</button>
+        </div>
+      </details>
       <button id="saveTimelineBtn"  class="btn btn-primary btn-sm" onclick="onSaveClick()" data-i18n="btn_save">💾 Save</button>
     </div>
 
@@ -1067,14 +1071,32 @@
     <div id="ctx-kf-items" style="display:none">
       <button class="ctx-menu-item" onclick="ctxKfChangeColor()" data-i18n="ctx_change_color">🎨 Change Color</button>
       <div class="ctx-menu-separator"></div>
-      <button class="ctx-menu-item" onclick="ctxKfSetAnimation(null)" data-i18n="anim_solid">🔲 Solid</button>
-      <button class="ctx-menu-item" onclick="ctxKfSetAnimation('flicker')" data-i18n="anim_flicker">⚡ Flicker</button>
-      <button class="ctx-menu-item" onclick="ctxKfSetAnimation('wave')" data-i18n="anim_wave">🌊 Wave</button>
-      <button class="ctx-menu-item" onclick="ctxKfSetAnimation('fade-out')" data-i18n="anim_fade_out">🌅 Fade Out</button>
-      <button class="ctx-menu-item" onclick="ctxKfSetAnimation('fade-in')" data-i18n="anim_fade_in">🌄 Fade In</button>
+      <button class="ctx-menu-item" data-anim="" onclick="ctxKfSetAnimation(null)" data-i18n="anim_solid">🔲 Solid</button>
+      <button class="ctx-menu-item" data-anim="flicker" onclick="ctxKfSetAnimation('flicker')" data-i18n="anim_flicker">⚡ Flicker</button>
+      <button class="ctx-menu-item" data-anim="wave" onclick="ctxKfSetAnimation('wave')" data-i18n="anim_wave">🌊 Wave</button>
+      <button class="ctx-menu-item" data-anim="fade-out" onclick="ctxKfSetAnimation('fade-out')" data-i18n="anim_fade_out">🌅 Fade Out</button>
+      <button class="ctx-menu-item" data-anim="fade-in" onclick="ctxKfSetAnimation('fade-in')" data-i18n="anim_fade_in">🌄 Fade In</button>
+      <!-- Wave / Flicker settings (only for those two; Max replaces the 💡 bar) -->
+      <div id="ctxAnimOpts" class="ctx-anim-opts" style="display:none">
+        <label class="ctx-range-row">
+          <span data-i18n="anim_speed">Speed</span>
+          <input type="range" id="ctxAnimSpeed" class="ctx-range" min="0" max="4" step="1" value="2" oninput="ctxAnimOpt('speed', this.value)">
+          <span class="ctx-range-val" id="ctxAnimSpeedVal">1×</span>
+        </label>
+        <label class="ctx-range-row">
+          <span data-i18n="anim_min">Min light</span>
+          <input type="range" id="ctxAnimMin" class="ctx-range" min="0" max="10" step="1" value="0" oninput="ctxAnimOpt('min', this.value)">
+          <span class="ctx-range-val" id="ctxAnimMinVal">0</span>
+        </label>
+        <label class="ctx-range-row">
+          <span data-i18n="anim_max">Max light</span>
+          <input type="range" id="ctxAnimMax" class="ctx-range" min="0" max="10" step="1" value="10" oninput="ctxAnimOpt('max', this.value)">
+          <span class="ctx-range-val" id="ctxAnimMaxVal">10</span>
+        </label>
+      </div>
       <div class="ctx-menu-separator"></div>
       <!-- Brightness -->
-      <div style="display:flex;align-items:center;gap:6px;padding:4px 12px 6px">
+      <div id="ctxBrightRow" style="display:flex;align-items:center;gap:6px;padding:4px 12px 6px">
         <span style="font-size:0.78rem;opacity:0.7;flex-shrink:0">💡</span>
         <div id="playerBrightnessBar"
              style="position:relative;height:14px;flex:1;border-radius:7px;

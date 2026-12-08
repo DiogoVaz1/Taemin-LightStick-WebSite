@@ -259,7 +259,6 @@ Read-only lightshow player. Mirrors player.js sync logic but without editing.
 | `viewerToggleVisibility()` | Toggle public/private (owner only) |
 | `onVpRulerMouseDown(e)` | Ruler: drag=pan, click=seek |
 | `_initVpRulerTouch()` | Touch handler for ruler (init-once guard) |
-| `openViewerLightshowsModal()` | Switch between user's lightshows |
 
 **Firestore:**
 - Reads: `users/{uid}/timelines/{id}`, `community/{postId}`

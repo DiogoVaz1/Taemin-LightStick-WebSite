@@ -104,7 +104,7 @@ function applyTimeline(tl) {
 
   // Restaura keyframes (cues de luz)
   // Garante que cada keyframe tem os campos necessários e ordena por tempo
-  playerKeyframes = (tl.keyframes || []).map(k => ({ ...k, duration: k.duration ?? 2 }));
+  playerKeyframes = (tl.keyframes || []).filter(isKfLike).map(cleanKf);
   playerKeyframes.sort((a, b) => a.t - b.t);
 
   // Re-renderiza todos os componentes visuais do studio
@@ -198,7 +198,7 @@ async function setShowVisibility(tlId, makePublic) {
 function _studioSetVisibilityBtn(isPublic) {
   const btn = document.getElementById('studioVisibilityBtn');
   if (!btn) return;
-  btn.textContent = isPublic ? '🌐' : '🔒';
+  btn.textContent = t(isPublic ? 'vis_public' : 'vis_private');
   btn.title       = isPublic
     ? (typeof t === 'function' ? t('vis_public_tip')  : 'Public - click to make private')
     : (typeof t === 'function' ? t('vis_private_tip') : 'Private - click to make public');

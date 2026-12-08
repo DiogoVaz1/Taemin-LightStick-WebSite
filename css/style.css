@@ -1286,7 +1286,6 @@ header {
   color: var(--muted);
   white-space: nowrap;
   user-select: none;
-  opacity: 0.85;
 }
 .ruler-label::before {
   content: '';
@@ -1296,6 +1295,12 @@ header {
   background: rgba(var(--ink), 0.15);
   margin: 0 auto 2px;
 }
+/* Labels at the edges of the ruler: text beside the tick, not centred on it,
+   so it is not cut off ("0:00" showed as "00") */
+.ruler-label-start { transform: none; }
+.ruler-label-start::before { margin-left: 0; }
+.ruler-label-end { transform: translateX(-100%); }
+.ruler-label-end::before { margin-right: 0; }
 
 /* Track */
 .player-track {
@@ -1565,6 +1570,59 @@ header {
 }
 .ctx-menu-item:hover { background: color-mix(in srgb, var(--accent) 15%, transparent); }
 .ctx-menu-separator { height: 1px; background: var(--border); margin: 3px 8px; }
+/* Segment menu: the segment's current animation, and the Wave/Flicker settings */
+.ctx-menu-item-active { background: color-mix(in srgb, var(--accent) 18%, transparent); font-weight: 600; }
+.ctx-menu-item-active::after { content: '✓'; margin-left: auto; color: var(--accent-hi); }
+#playerContextMenu { min-width: 280px; max-width: calc(100vw - 16px); }
+/* The floating Bluetooth button would cover the bottom of the segment menu */
+body.ctx-menu-open #bleFab { display: none; }
+.ctx-anim-opts { display: flex; flex-direction: column; padding: 2px 12px 6px; }
+.ctx-range-row { display: grid; grid-template-columns: 6.5rem 1fr 2.6rem; align-items: center; gap: 8px; min-height: 36px; font-size: 0.8rem; color: var(--muted); }
+.ctx-range { width: 100%; min-width: 80px; accent-color: var(--accent); cursor: pointer; }
+.ctx-range-val { text-align: right; color: var(--text); font-variant-numeric: tabular-nums; }
+@media (max-width: 600px) {
+  .ctx-menu-item { min-height: 44px; }
+  .ctx-range-row { min-height: 44px; }
+  .ctx-range { height: 32px; }
+}
+
+/* Studio File menu (export / import), opens upwards from the bottom bar */
+.peb-menu { position: relative; }
+.peb-menu > summary { list-style: none; cursor: pointer; }
+.peb-menu > summary::-webkit-details-marker { display: none; }
+.peb-menu-list {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  right: 0;
+  z-index: 50;
+  min-width: 180px;
+  padding: 4px;
+  background: var(--card-solid);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  box-shadow: var(--shadow-lift);
+}
+.peb-menu-item {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 40px;
+  padding: 0 12px;
+  background: none;
+  border: none;
+  border-radius: 6px;
+  color: var(--text);
+  font-size: 0.875rem;
+  text-align: left;
+  cursor: pointer;
+}
+.peb-menu-item:hover { background: rgba(var(--ink), 0.07); }
+@media (max-width: 600px) {
+  .peb-menu-item, .peb-menu-btn { min-height: 44px; }
+  /* Player bar buttons (Studio + Controller): 44px touch targets */
+  #sharedPlayerBar .peb-row .btn, #playPauseBtn { min-height: 44px; }
+  #playPauseBtn, #sharedPlayerBar .zoom-btn { min-width: 44px; }
+}
 
 /* ── Color Picker + Fade Picker Overlays ───────────────────── */
 .ctx-overlay {
@@ -2174,7 +2232,7 @@ header {
 
 /* ── Player bar ─────────────────────────────────────────────── */
 .vp-bar {
-  background: rgba(6,5,16,0.85);
+  background: color-mix(in srgb, var(--card) 90%, transparent);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
   border: 1px solid rgba(var(--ink), 0.07);
@@ -2209,8 +2267,8 @@ header {
   display: flex; align-items: center; justify-content: center;
   transition: transform 0.1s, opacity 0.15s;
 }
-.vp-btn-play  { background: #fff; color: #000; }
-.vp-btn-stop  { background: #2a2a3a; color: var(--text); }
+.vp-btn-play  { background: var(--text); color: var(--bg); }
+.vp-btn-stop  { background: rgba(var(--ink), 0.12); color: var(--text); }
 .vp-btn-play:hover,
 .vp-btn-stop:hover { transform: scale(1.08); }
 
@@ -2235,31 +2293,24 @@ header {
 }
 .vp-edit-btn {
   font-size: 0.78rem;
-  color: var(--accent);
+  color: var(--accent-hi);
   text-decoration: none;
   padding: 0.3rem 0.7rem;
-  border: 1px solid rgba(139,92,246,0.35);
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
   border-radius: 20px;
   transition: background 0.15s;
   white-space: nowrap;
 }
-.vp-edit-btn:hover { background: rgba(139,92,246,0.12); }
+.vp-edit-btn:hover { background: color-mix(in srgb, var(--accent) 12%, transparent); }
 
-.vp-connect-btn {
+.vp-ble-status {
   display: flex;
   align-items: center;
   gap: 0.45rem;
-  background: var(--card);
-  border: 1px solid var(--border);
-  color: var(--text);
+  color: var(--muted);
   font-size: 0.8rem;
-  padding: 0.4rem 0.85rem;
-  border-radius: 20px;
-  cursor: pointer;
-  transition: background 0.15s;
   white-space: nowrap;
 }
-.vp-connect-btn:hover { background: color-mix(in srgb, var(--card) 85%, var(--text) 15%); }
 
 /* Zoomed colour bar */
 .vp-zoom-bar {
@@ -2367,7 +2418,7 @@ header {
   text-overflow: ellipsis;
 }
 
-/* BLE status dot inside connect button */
+/* BLE status dot of the viewer status label */
 .viewer-connect-status {
   width: 8px; height: 8px;
   border-radius: 50%;
@@ -2469,15 +2520,19 @@ html, body { overflow-x: hidden; }
   /* ── Viewer player bar ───────────────────────────────────────── */
   .viewer-wrap { padding-bottom: 2rem; }
   .vp-controls-row { flex-wrap: wrap; gap: 0.5rem; }
-  .vp-right { flex-wrap: wrap; gap: 0.35rem; }
-  .vp-meta-bar { flex-wrap: wrap; }
-  .vp-meta-item {
-    flex: 0 0 48%;
+  /* Buttons on their own row so the show title has room; 44px touch targets */
+  .vp-right { flex-wrap: wrap; gap: 0.35rem; flex-basis: 100%; }
+  .vp-right .btn, .vp-edit-btn { min-height: 44px; display: inline-flex; align-items: center; }
+  .vp-ble-status { margin-left: auto; }
+  .vp-btn-play, .vp-btn-stop { width: 44px; height: 44px; }
+  /* Two columns that line up: same padding in every cell, a line under the first row only */
+  .vp-meta-bar { display: grid; grid-template-columns: 1fr 1fr; column-gap: 1rem; }
+  .vp-meta-item, .vp-meta-item:first-child {
     border-right: none;
     border-bottom: 1px solid var(--border);
-    padding: 0.25rem 0.4rem;
+    padding: 0.3rem 0;
   }
-  .vp-meta-item:last-child { border-bottom: none; }
+  .vp-meta-item:nth-last-child(-n+2) { border-bottom: none; }
 
   /* ── Studio editor bar ───────────────────────────────────────── */
   .peb-show-title { max-width: 150px; font-size: 0.85rem; }
@@ -3039,11 +3094,10 @@ body.sb-collapsed #mainWrapper { margin-left: 56px; }
   /* Home preview: smaller thumbnails */
   .home-preview-grid .ls-card-thumb { height: 120px; }
 
-  /* Viewer: smaller transport buttons */
-  .vp-btn-play, .vp-btn-stop { width: 36px; height: 36px; font-size: 0.85rem; }
-  /* Compact right-side buttons */
-  .vp-edit-btn { font-size: 0.72rem; padding: 0.25rem 0.55rem; }
-  .vp-connect-btn { font-size: 0.72rem; padding: 0.35rem 0.65rem; }
+  /* Viewer: compact transport and right-side buttons (still 44px touch targets) */
+  .vp-btn-play, .vp-btn-stop { font-size: 0.85rem; }
+  .vp-edit-btn { font-size: 0.72rem; padding: 0.25rem 0.75rem; }
+  .vp-ble-status { font-size: 0.72rem; }
 
   /* Lightshow card actions: wrap so share/delete don't overflow */
   .ls-card-actions { flex-wrap: wrap; }
@@ -4407,14 +4461,20 @@ body.sb-collapsed #mainWrapper { margin-left: 56px; }
 }
 
 /* ============================================================
-   Other pages on wide screens: My Lightshows fills the area like Home,
-   the Controller gets a wider two-column layout. Reading pages (About,
-   Help, Terms), Profile and Tickets stay narrow on purpose.
+   Other pages on wide screens: every app page fills the content area
+   like Home, with the same side padding. The reading pages (About,
+   Help, Terms), the Profile form and Guess the Song (1100px, or the
+   result video gets far too big) stay narrow on purpose.
    ============================================================ */
 @media (min-width: 1000px) {
-  .ls-page { max-width: none; padding-inline: clamp(1.5rem, 3.5vw, 4rem); }
+  .ls-page,
+  #view-controller .container,
+  #view-concerts .cc-page,
+  .tickets-page { max-width: none; padding-inline: clamp(1.5rem, 3.5vw, 4rem); }
   .ls-grid { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
-  #view-controller .container { max-width: 1200px; }
+  /* Concerts: the rows of each month become cards in columns
+     (#view-concerts prefix: the base concert rules come later in this file) */
+  #view-concerts .cc-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); }
 }
 
 /* ============================================================

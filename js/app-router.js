@@ -104,6 +104,7 @@ const SPA = (() => {
   // o utilizador muda para outra view.
   function _onLeave(prev) {
     if (prev === 'studio') {
+      if (typeof hideContextMenu === 'function') hideContextMenu(); // or the Bluetooth fab stays hidden
       try { if (typeof ytPlayer !== 'undefined' && ytPlayer && ytPlayer.pauseVideo) ytPlayer.pauseVideo(); } catch(e) {}
     }
     if (prev === 'viewer') {
@@ -265,21 +266,12 @@ function setStatus(state, text) {
     if (state === 'connecting') fab.classList.add('ble-connecting');  // pisca amarelo
   }
 
-  // Botão de conectar específico do viewer
+  // Status dot of the viewer (the text is a data-ble-text label)
   const vDot = document.getElementById('viewerStatusDot');
-  const vBtn = document.getElementById('viewerConnectBtn');
   if (vDot) {
     vDot.className = 'viewer-connect-status';
     if (state === 'connected')  vDot.classList.add('viewer-status-connected');
     if (state === 'connecting') vDot.classList.add('viewer-status-connecting');
-  }
-  if (vBtn) {
-    const label = (typeof t === 'function')
-      ? (state === 'connected' ? t('viewer_disconnect') : t('viewer_connect'))
-      : (state === 'connected' ? 'Disconnect' : 'Connect Lightstick');
-    const dotEl = vBtn.querySelector('.viewer-connect-status');
-    vBtn.textContent = label;
-    if (dotEl) vBtn.prepend(dotEl);
   }
 }
 
@@ -311,6 +303,12 @@ function _refreshDynamicI18n() {
   if (typeof updateManagerUI === 'function') updateManagerUI();
   if (typeof updateSelectionHint === 'function') updateSelectionHint();
   if (typeof renderPlayerTimeline === 'function' && SPA.current() === 'studio') renderPlayerTimeline();
+  var visBtn = document.getElementById('studioVisibilityBtn');
+  if (visBtn && visBtn.dataset.pub && typeof _studioSetVisibilityBtn === 'function') _studioSetVisibilityBtn(visBtn.dataset.pub === '1');
+  var vVisBtn = document.getElementById('viewerVisibilityBtn');
+  if (vVisBtn && vVisBtn.dataset.pub && typeof _viewerSetVisibilityBtn === 'function') _viewerSetVisibilityBtn(vVisBtn.dataset.pub === '1');
+  var vLikeBtn = document.getElementById('viewerLikeBtn');
+  if (vLikeBtn && vLikeBtn.dataset.liked && typeof _viewerSetLikeBtn === 'function') _viewerSetLikeBtn(vLikeBtn, vLikeBtn.dataset.liked === '1', vLikeBtn.dataset.count);
   if (typeof renderThemePanel === 'function') renderThemePanel();
   if (typeof _ccRender === 'function' && SPA.current() === 'concerts') _ccRender();
   if (SPA.current() === 'home') {
@@ -532,7 +530,13 @@ function _mlsEnter() {
 // NOTA: Para lightshows próprios, não mostra erro de login imediatamente porque
 // o Firebase pode ainda não ter resolvido o estado de auth (~0.5s).
 // _viewerOnAuthReady() trata do erro de login se necessário.
-function _viewerEnter(tlId) {
+function _viewerEnter(tlId, _retried) {
+  // A shared link opened directly: the router starts on DOMContentLoaded before
+  // auth.js has set up Firebase (its listener runs right after), so wait a tick
+  if (!_retried && typeof firebase !== 'undefined' && !firebase.apps.length) {
+    setTimeout(function() { _viewerEnter(tlId, true); }, 0);
+    return;
+  }
   var loadingEl = document.getElementById('viewerLoading');
   var contentEl = document.getElementById('viewerContent');
   var errorEl   = document.getElementById('viewerError');

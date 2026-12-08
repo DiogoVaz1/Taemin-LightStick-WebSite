@@ -68,13 +68,12 @@ async function loadViewerShow(user, id) {
 
     // Processa e ordena os keyframes por tempo (preserva brightness e animation)
     viewerKeyframes = (data.keyframes || [])
-      .map(k => ({ t: k.t, effectId: k.effectId, duration: k.duration ?? 2,
-                   brightness: k.brightness, animation: k.animation }))
+      .filter(isKfLike).map(cleanKf)
       .sort((a, b) => a.t - b.t);
 
     // Processa e ordena os fades por tempo (preserva type: 'in'|'out')
     viewerFades = (data.fades || [])
-      .filter(f => typeof f.t === 'number' && typeof f.effectId === 'number' && typeof f.duration === 'number')
+      .filter(f => Number.isFinite(f.t) && Number.isInteger(f.effectId) && f.effectId >= 0 && f.effectId < EFFECT_COUNT && Number.isFinite(f.duration))
       .map(f => ({ ...f, type: f.type || 'out' }))
       .sort((a, b) => a.t - b.t);
 
@@ -115,6 +114,10 @@ async function loadViewerShow(user, id) {
     _viewerSetVisibilityBtn(data.isPublic || false);
     document.getElementById('viewerVisibilityBtn').style.display = '';
 
+    // ── Like ──────────────────────────────────────────────────
+    // Only when the show is public (it has a post in the Community)
+    _viewerLoadOwnLike(id, (data.isPublic && data.communityPostId) || null);
+
     // Mostra o conteúdo e esconde o loading
     document.getElementById('viewerLoading').style.display = 'none';
     document.getElementById('viewerContent').style.display = '';
@@ -147,90 +150,6 @@ async function loadViewerShow(user, id) {
     showViewerError('Erro ao carregar: ' + e.message);
   }
 }
-
-// ── Modal de selecção de lightshow ────────────────────────────
-// Permite ao utilizador trocar de lightshow sem sair do viewer
-function openViewerLightshowsModal() {
-  const modal = document.getElementById('viewerLightshowsModal');
-  if (!modal) return;
-  modal.style.display = 'flex';
-  _renderViewerLightshowsList();
-}
-
-function closeViewerLightshowsModal() {
-  const modal = document.getElementById('viewerLightshowsModal');
-  if (modal) modal.style.display = 'none';
-}
-
-async function _renderViewerLightshowsList() {
-  const list = document.getElementById('viewerLightshowsList');
-  if (!list) return;
-
-  const _viewerUser = firebase.auth().currentUser;
-  if (!_viewerUser) {
-    list.innerHTML = '<div style="color:var(--muted);text-align:center;padding:1.5rem">' + t('preview_signin_msg') + '</div>';
-    return;
-  }
-
-  list.innerHTML = '<div style="color:var(--muted);text-align:center;padding:1rem">⏳ ' + t('tk_loading') + '</div>';
-
-  try {
-    const snap = await firebase.firestore()
-      .collection('users').doc(_viewerUser.uid)
-      .collection('timelines')
-      .orderBy('updatedAt', 'desc')
-      .limit(50)
-      .get();
-
-    if (snap.empty) {
-      list.innerHTML = '<div style="color:var(--muted);text-align:center;padding:1.5rem">' + t('preview_empty_msg') + '</div>';
-      return;
-    }
-
-    list.innerHTML = '';
-    const currentId = SPA.params().tl || null;
-
-    snap.docs.forEach(doc => {
-      const tl       = { id: doc.id, ...doc.data() };
-      const isActive = tl.id === currentId; // marca o lightshow actualmente aberto
-      const kfCount  = tl.keyframes?.length ?? 0;
-      const bpmText  = tl.bpm ? `${Math.round(tl.bpm)} BPM` : t('card_no_bpm');
-      const updatedAt = tl.updatedAt?.toDate?.() ?? new Date();
-      const ago = formatTimeAgo(updatedAt);
-
-      const row = document.createElement('div');
-      row.className = 'tl-row' + (isActive ? ' tl-row-active' : '');
-
-      const info = document.createElement('div');
-      info.className = 'tl-row-info';
-      info.innerHTML =
-        `<div class="tl-row-title">${escapeHtml(tl.title || t('card_no_title'))}` +
-        (isActive ? ' <span class="tl-active-badge">' + t('tl_current') + '</span>' : '') + `</div>` +
-        `<div class="tl-row-meta">${kfCount} ${t('card_segments')} · ${bpmText} · ${ago}</div>`;
-
-      const loadBtn = document.createElement('button');
-      loadBtn.className = 'btn btn-primary';
-      loadBtn.style.cssText = 'font-size:0.75rem;padding:0.3rem 0.7rem;flex-shrink:0';
-      loadBtn.textContent = isActive ? t('vl_playing') : t('btn_play');
-      loadBtn.disabled = isActive;
-      loadBtn.addEventListener('click', () => {
-        closeViewerLightshowsModal();
-        SPA.navigate('viewer', { tl: tl.id });
-      });
-
-      const actions = document.createElement('div');
-      actions.className = 'tl-row-actions';
-      actions.appendChild(loadBtn);
-
-      row.appendChild(info);
-      row.appendChild(actions);
-      list.appendChild(row);
-    });
-  } catch(e) {
-    list.innerHTML = `<div style="color:#ef4444;padding:0.5rem">${escapeHtml(t('err_prefix') + e.message)}</div>`;
-  }
-}
-
 
 // ── Dupla pista: cores (topo) + fades (baixo) ─────────────────
 // Replica visualmente a timeline do studio mas em modo leitura.
@@ -265,9 +184,7 @@ function renderViewerTrack() {
     if (kf.animation) band.classList.add('player-band-anim-' + kf.animation);
 
     // Badge de animação + brilho (só se o brilho estiver explicitamente definido)
-    const animIcon  = kf.animation === 'flicker' ? '⚡' : kf.animation === 'wave' ? '🌊' : kf.animation === 'fade-out' ? '🌅' : kf.animation === 'fade-in' ? '🌄' : '';
-    const brightTxt = kf.brightness !== undefined ? '💡' + kf.brightness : '';
-    const label     = [animIcon, brightTxt].filter(Boolean).join(' ');
+    const label     = bandBadgeText(kf);
     if (label) {
       const badge = document.createElement('span');
       badge.className   = 'band-brightness-badge';
@@ -311,7 +228,7 @@ function renderVpRuler() {
   while (t <= viewEnd + 0.01) {
     const pct = ((t - vpViewStart) / vpViewWindow) * 100;
     const lbl = document.createElement('div');
-    lbl.className   = 'ruler-label';
+    lbl.className   = 'ruler-label' + rulerEdgeClass(pct);
     lbl.style.left  = pct + '%';
     lbl.textContent = formatTime(t);
     ruler.appendChild(lbl);
@@ -512,14 +429,12 @@ function vpStop() {
 // ── Sincronização BLE (100ms) ─────────────────────────────────
 // A cada 100ms verifica qual keyframe está activo e, se mudou,
 // envia o novo efeito ao lightstick via BLE.
-let _vAnimPhase = 0;
 let _vWasFading = false;
 
 function startViewerSync() {
   if (viewerSyncTimer) return;
   viewerLastKfIdx      = -1;
   viewerLastFadeBright = -1;
-  _vAnimPhase          = 0;
   _vWasFading          = false;
   viewerSyncTimer = setInterval(viewerSyncTick, 100);
 }
@@ -552,7 +467,6 @@ async function viewerSyncTick() {
   // ── Keyframe change ───────────────────────────────────────────
   if (activeIdx !== viewerLastKfIdx) {
     viewerLastKfIdx = activeIdx;
-    _vAnimPhase     = 0;
     if (activeIdx !== -1 && sp) {
       const kf = viewerKeyframes[activeIdx];
       await sendPacket(0x15, [kf.effectId, 0x01]);
@@ -601,15 +515,8 @@ async function viewerSyncTick() {
   } else if (activeIdx !== -1 && !activeFade) {
     // ── Animações ──────────────────────────────────────────────
     const kf = viewerKeyframes[activeIdx];
-    if ((kf.animation === 'flicker' || kf.animation === 'wave') && sp) {
-      _vAnimPhase++;
-      let bright;
-      if (kf.animation === 'flicker') {
-        bright = (_vAnimPhase % 4 < 2) ? (kf.brightness ?? 10) : 0;
-      } else {
-        const base = kf.brightness ?? 10;
-        bright = Math.max(0, Math.min(10, Math.round((base / 2) * (1 + Math.sin(_vAnimPhase * Math.PI / 5)))));
-      }
+    if (animIsAdjustable(kf) && sp) {
+      const bright = animBrightness(kf, t - kf.t);
       if (bright !== viewerLastFadeBright) {
         viewerLastFadeBright = bright;
         await sendPacket(0x13, [bright]);
@@ -662,18 +569,13 @@ function movePlayhead(t) {
   cur.style.left    = pct + '%';
 }
 
-// ── Botão de conectar BLE no viewer ──────────────────────────
-async function viewerToggleConnect() {
-  if (typeof toggleConnect === 'function') await toggleConnect();
-}
-
 // ── Botão de visibilidade (Público/Privado) ───────────────────
 
 // Actualiza o aspecto do botão de visibilidade
 function _viewerSetVisibilityBtn(isPublic) {
   const btn = document.getElementById('viewerVisibilityBtn');
   if (!btn) return;
-  btn.textContent = isPublic ? '🌐' : '🔒';
+  btn.textContent = t(isPublic ? 'vis_public' : 'vis_private');
   btn.title       = isPublic
     ? (typeof t === 'function' ? t('vis_public_tip')  : 'Public - click to make private')
     : (typeof t === 'function' ? t('vis_private_tip') : 'Private - click to make public');
@@ -691,6 +593,7 @@ async function viewerToggleVisibility() {
   try {
     await setShowVisibility(tlId, !isPublic); // definida em db.js
     _viewerSetVisibilityBtn(!isPublic);
+    _viewerLoadOwnLike(tlId);
   } catch(e) { siteAlert(t('err_prefix') + e.message); }
   btn.disabled = false;
 }
@@ -756,13 +659,12 @@ async function loadCommunityViewerPost(postId) {
 
     // Processa keyframes (preserva brightness e animation)
     viewerKeyframes = (data.keyframes || [])
-      .map(k => ({ t: k.t, effectId: k.effectId, duration: k.duration ?? 2,
-                   brightness: k.brightness, animation: k.animation }))
+      .filter(isKfLike).map(cleanKf)
       .sort((a, b) => a.t - b.t);
 
     // Processa fades (preserva type: 'in'|'out')
     viewerFades = (data.fades || [])
-      .filter(f => typeof f.t === 'number' && typeof f.effectId === 'number' && typeof f.duration === 'number')
+      .filter(f => Number.isFinite(f.t) && Number.isInteger(f.effectId) && f.effectId >= 0 && f.effectId < EFFECT_COUNT && Number.isFinite(f.duration))
       .map(f => ({ ...f, type: f.type || 'out' }))
       .sort((a, b) => a.t - b.t);
 
@@ -800,24 +702,7 @@ async function loadCommunityViewerPost(postId) {
     }
 
     // Botão Like
-    const likeBtn = document.getElementById('viewerLikeBtn');
-    if (likeBtn) {
-      likeBtn.dataset.postId = postId;
-      likeBtn.dataset.count  = data.likesCount || 0;
-      let liked = false;
-      let _cu = null;
-      try { _cu = firebase.auth().currentUser; } catch(e) {}
-      if (_cu) {
-        try {
-          const likeDoc = await firebase.firestore()
-            .collection('users').doc(_cu.uid)
-            .collection('communityLikes').doc(postId).get();
-          liked = likeDoc.exists;
-        } catch(e) {}
-      }
-      _viewerSetLikeBtn(likeBtn, liked, data.likesCount || 0);
-      likeBtn.style.display = '';
-    }
+    _viewerShowLikeBtn(postId, data.likesCount || 0);
 
     // Mostra conteúdo
     document.getElementById('viewerLoading').style.display = 'none';
@@ -855,9 +740,53 @@ async function loadCommunityViewerPost(postId) {
 function _viewerSetLikeBtn(btn, liked, count) {
   btn.dataset.liked = liked ? '1' : '0';
   btn.dataset.count = count;
-  btn.textContent   = (liked ? '❤️' : '🤍') + ' ' + count;
-  btn.className     = 'btn btn-sm comm-like-btn viewer-like-btn' + (liked ? ' liked' : '');
+  btn.textContent   = (liked ? '❤️' : '♡') + ' ' + count;
+  btn.className     = 'btn btn-ghost btn-sm comm-like-btn viewer-like-btn' + (liked ? ' liked' : '');
   btn.title         = liked ? t('viewer_liked') : t('viewer_like');
+}
+
+// Shows the like button for a Community post with the user's like state.
+// postId null hides it.
+async function _viewerShowLikeBtn(postId, count) {
+  const btn = document.getElementById('viewerLikeBtn');
+  if (!btn) return;
+  if (!postId) { btn.style.display = 'none'; delete btn.dataset.postId; return; }
+  btn.dataset.postId = postId;
+  let liked = false;
+  let _cu = null;
+  try { _cu = firebase.auth().currentUser; } catch(e) {}
+  if (_cu) {
+    try {
+      const likeDoc = await firebase.firestore()
+        .collection('users').doc(_cu.uid)
+        .collection('communityLikes').doc(postId).get();
+      liked = likeDoc.exists;
+    } catch(e) {}
+  }
+  if (btn.dataset.postId !== postId) return; // another show was opened meanwhile
+  _viewerSetLikeBtn(btn, liked, count || 0);
+  btn.style.display = '';
+}
+
+// Like button for one of the user's own shows: shown only while the show is
+// public. postId is the timeline's communityPostId (read again if not given,
+// e.g. right after the visibility changed).
+async function _viewerLoadOwnLike(tlId, postId) {
+  const btn = document.getElementById('viewerLikeBtn');
+  if (btn) { btn.style.display = 'none'; delete btn.dataset.postId; }
+  try {
+    const user = firebase.auth().currentUser;
+    if (!user) return;
+    if (postId === undefined) {
+      const tlDoc = await firebase.firestore()
+        .collection('users').doc(user.uid).collection('timelines').doc(tlId).get();
+      postId = tlDoc.exists ? tlDoc.data().communityPostId : null;
+    }
+    if (!postId) return;
+    const post = await firebase.firestore().collection('community').doc(postId).get();
+    if (!post.exists || SPA.params().tl !== tlId) return;
+    _viewerShowLikeBtn(postId, post.data().likesCount || 0);
+  } catch(e) { /* no like button if it can't be read */ }
 }
 
 // Chamado pelo onclick do #viewerLikeBtn
