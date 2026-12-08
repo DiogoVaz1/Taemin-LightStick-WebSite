@@ -1079,6 +1079,11 @@ function setZoom(seconds) {
   updatePlayerScrubberThumb();
 }
 
+// Extra class for a ruler label near an edge, so its text is not cut off
+function rulerEdgeClass(pct) {
+  return pct < 6 ? ' ruler-label-start' : pct > 94 ? ' ruler-label-end' : '';
+}
+
 function renderTimeRuler() {
   const ruler = document.getElementById('playerRuler');
   if (!ruler) return;
@@ -1091,7 +1096,7 @@ function renderTimeRuler() {
   while (t <= viewEnd) {
     const pct = ((t - viewStart) / viewWindow) * 100;
     const lbl = document.createElement('div');
-    lbl.className   = 'ruler-label';
+    lbl.className   = 'ruler-label' + rulerEdgeClass(pct);
     lbl.style.left  = pct + '%';
     lbl.textContent = formatTime(t);
     ruler.appendChild(lbl);

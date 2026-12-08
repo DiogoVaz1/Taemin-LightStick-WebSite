@@ -228,7 +228,7 @@ function renderVpRuler() {
   while (t <= viewEnd + 0.01) {
     const pct = ((t - vpViewStart) / vpViewWindow) * 100;
     const lbl = document.createElement('div');
-    lbl.className   = 'ruler-label';
+    lbl.className   = 'ruler-label' + rulerEdgeClass(pct);
     lbl.style.left  = pct + '%';
     lbl.textContent = formatTime(t);
     ruler.appendChild(lbl);

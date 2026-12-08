@@ -529,7 +529,13 @@ function _mlsEnter() {
 // NOTA: Para lightshows próprios, não mostra erro de login imediatamente porque
 // o Firebase pode ainda não ter resolvido o estado de auth (~0.5s).
 // _viewerOnAuthReady() trata do erro de login se necessário.
-function _viewerEnter(tlId) {
+function _viewerEnter(tlId, _retried) {
+  // A shared link opened directly: the router starts on DOMContentLoaded before
+  // auth.js has set up Firebase (its listener runs right after), so wait a tick
+  if (!_retried && typeof firebase !== 'undefined' && !firebase.apps.length) {
+    setTimeout(function() { _viewerEnter(tlId, true); }, 0);
+    return;
+  }
   var loadingEl = document.getElementById('viewerLoading');
   var contentEl = document.getElementById('viewerContent');
   var errorEl   = document.getElementById('viewerError');
