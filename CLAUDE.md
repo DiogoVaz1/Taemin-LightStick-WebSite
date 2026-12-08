@@ -48,7 +48,7 @@
 - **Bluetooth must stay connected across views:** moving between views must never reload the page. Use `SPA.navigate(view, { tl })`, never `location.href = ...` to an internal address (`tools/check.js` flags it). The browser Back/Forward buttons go through `navigate(..., fromHistory = true)`.
 
 ## db.js Rules
-- `applyTimeline(tl)` and `importKf()` must map keyframes as `{ ...k, duration: k.duration ?? 2 }` — never pick only `{ t, effectId, duration }` or `animation`/`brightness` is lost.
+- Keyframes loaded from Firestore or a file (`applyTimeline(tl)`, `importKf()`, both loaders in viewer.js) go through `cleanKf(k)` (player.js): it keeps every field (`{ ...k }`), adds `duration ?? 2` and clamps `brightness`/`animMin` (0–10) and `animSpeed`, because other users' shows reach the lightstick. Never pick only `{ t, effectId, duration }` or `animation`/`brightness` is lost.
 - `saveCurrentTimeline()` serializes `playerKeyframes` directly AND syncs community post if `window._activeCommunityPostId` is set (show is public).
 - `window._activeCommunityPostId` — set in `applyTimeline()`, updated in `setShowVisibility()`. Used to keep community post in sync on save.
 

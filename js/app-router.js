@@ -304,6 +304,10 @@ function _refreshDynamicI18n() {
   if (typeof renderPlayerTimeline === 'function' && SPA.current() === 'studio') renderPlayerTimeline();
   var visBtn = document.getElementById('studioVisibilityBtn');
   if (visBtn && visBtn.dataset.pub && typeof _studioSetVisibilityBtn === 'function') _studioSetVisibilityBtn(visBtn.dataset.pub === '1');
+  var vVisBtn = document.getElementById('viewerVisibilityBtn');
+  if (vVisBtn && vVisBtn.dataset.pub && typeof _viewerSetVisibilityBtn === 'function') _viewerSetVisibilityBtn(vVisBtn.dataset.pub === '1');
+  var vLikeBtn = document.getElementById('viewerLikeBtn');
+  if (vLikeBtn && vLikeBtn.dataset.liked && typeof _viewerSetLikeBtn === 'function') _viewerSetLikeBtn(vLikeBtn, vLikeBtn.dataset.liked === '1', vLikeBtn.dataset.count);
   if (typeof renderThemePanel === 'function') renderThemePanel();
   if (typeof _ccRender === 'function' && SPA.current() === 'concerts') _ccRender();
   if (SPA.current() === 'home') {

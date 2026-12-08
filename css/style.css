@@ -1568,7 +1568,9 @@ header {
 /* Segment menu: the segment's current animation, and the Wave/Flicker settings */
 .ctx-menu-item-active { background: color-mix(in srgb, var(--accent) 18%, transparent); font-weight: 600; }
 .ctx-menu-item-active::after { content: '✓'; margin-left: auto; color: var(--accent-hi); }
-#playerContextMenu { min-width: 280px; }
+#playerContextMenu { min-width: 280px; max-width: calc(100vw - 16px); }
+/* The floating Bluetooth button would cover the bottom of the segment menu */
+body.ctx-menu-open #bleFab { display: none; }
 .ctx-anim-opts { display: flex; flex-direction: column; padding: 2px 12px 6px; }
 .ctx-range-row { display: grid; grid-template-columns: 6.5rem 1fr 2.6rem; align-items: center; gap: 8px; min-height: 36px; font-size: 0.8rem; color: var(--muted); }
 .ctx-range { width: 100%; min-width: 80px; accent-color: var(--accent); cursor: pointer; }
@@ -1612,6 +1614,8 @@ header {
 .peb-menu-item:hover { background: rgba(var(--ink), 0.07); }
 @media (max-width: 600px) {
   .peb-menu-item, .peb-menu-btn { min-height: 44px; }
+  /* The File button starts a row on phones, so its list opens to the right */
+  .peb-menu-list { left: 0; right: auto; }
   /* Player bar buttons (Studio + Controller): 44px touch targets */
   #sharedPlayerBar .peb-row .btn, #playPauseBtn { min-height: 44px; }
   #playPauseBtn, #sharedPlayerBar .zoom-btn { min-width: 44px; }
@@ -2513,7 +2517,11 @@ html, body { overflow-x: hidden; }
   /* ── Viewer player bar ───────────────────────────────────────── */
   .viewer-wrap { padding-bottom: 2rem; }
   .vp-controls-row { flex-wrap: wrap; gap: 0.5rem; }
-  .vp-right { flex-wrap: wrap; gap: 0.35rem; }
+  /* Buttons on their own row so the show title has room; 44px touch targets */
+  .vp-right { flex-wrap: wrap; gap: 0.35rem; flex-basis: 100%; }
+  .vp-right .btn, .vp-edit-btn { min-height: 44px; display: inline-flex; align-items: center; }
+  .vp-ble-status { margin-left: auto; }
+  .vp-btn-play, .vp-btn-stop { width: 44px; height: 44px; }
   .vp-meta-bar { flex-wrap: wrap; }
   .vp-meta-item {
     flex: 0 0 48%;
@@ -3083,10 +3091,9 @@ body.sb-collapsed #mainWrapper { margin-left: 56px; }
   /* Home preview: smaller thumbnails */
   .home-preview-grid .ls-card-thumb { height: 120px; }
 
-  /* Viewer: smaller transport buttons */
-  .vp-btn-play, .vp-btn-stop { width: 36px; height: 36px; font-size: 0.85rem; }
-  /* Compact right-side buttons */
-  .vp-edit-btn { font-size: 0.72rem; padding: 0.25rem 0.55rem; }
+  /* Viewer: compact transport and right-side buttons (still 44px touch targets) */
+  .vp-btn-play, .vp-btn-stop { font-size: 0.85rem; }
+  .vp-edit-btn { font-size: 0.72rem; padding: 0.25rem 0.75rem; }
   .vp-ble-status { font-size: 0.72rem; }
 
   /* Lightshow card actions: wrap so share/delete don't overflow */

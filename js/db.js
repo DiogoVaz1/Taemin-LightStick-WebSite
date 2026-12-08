@@ -104,7 +104,7 @@ function applyTimeline(tl) {
 
   // Restaura keyframes (cues de luz)
   // Garante que cada keyframe tem os campos necessários e ordena por tempo
-  playerKeyframes = (tl.keyframes || []).map(k => ({ ...k, duration: k.duration ?? 2 }));
+  playerKeyframes = (tl.keyframes || []).map(cleanKf);
   playerKeyframes.sort((a, b) => a.t - b.t);
 
   // Re-renderiza todos os componentes visuais do studio

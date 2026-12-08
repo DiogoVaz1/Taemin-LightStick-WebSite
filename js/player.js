@@ -344,6 +344,26 @@ function animBrightness(kf, elapsed) {
   return Math.round(lo + (hi - lo) * (1 + Math.sin(elapsed * speed * 2 * Math.PI)) / 2);
 }
 
+// A keyframe from Firestore or an imported file: keeps every field, adds the
+// default duration and keeps the light values in range. A show edited by hand
+// could otherwise send bad bytes to the lightstick or flash it very fast.
+const KF_ANIMATIONS = ['flicker', 'wave', 'fade-out', 'fade-in'];
+function cleanKf(k) {
+  const kf  = { ...k, duration: k.duration ?? 2 };
+  const fit = (key, lo, hi, round) => {
+    if (kf[key] === undefined) return;
+    let v = Number(kf[key]);
+    if (round) v = Math.round(v);
+    if (Number.isFinite(v)) kf[key] = Math.max(lo, Math.min(hi, v));
+    else delete kf[key];
+  };
+  if (kf.animation != null && !KF_ANIMATIONS.includes(kf.animation)) delete kf.animation;
+  fit('brightness', 0, 10, true);
+  fit('animMin',    0, 10, true);
+  fit('animSpeed',  ANIM_SPEEDS[0], kf.animation === 'flicker' ? ANIM_SPEEDS_FLICKER_MAX : ANIM_SPEEDS[ANIM_SPEEDS.length - 1], false);
+  return kf;
+}
+
 function _fmtSpeed(s) {
   const loc = { en: 'en-GB', pt: 'pt-PT', ko: 'ko-KR' }[typeof _lang !== 'undefined' ? _lang : 'en'] || 'en-GB';
   return s.toLocaleString(loc) + '×';
@@ -465,8 +485,12 @@ function renderPlayerTimeline() {
       document.addEventListener('mouseup',   onUp);
     });
 
+    // On a narrow segment the two handles would cover it all, so a touch on a
+    // handle selects the segment instead (once selected, the handles resize it)
+    const handleTakesTouch = () => isSelected || band.offsetWidth >= 42;
+
     band.addEventListener('touchstart', ev => {
-      if (ev.target.classList.contains('player-band-handle')) return;
+      if (ev.target.classList.contains('player-band-handle') && handleTakesTouch()) return;
       if (ev.touches.length !== 1) return;
       ev.stopPropagation();
       ev.preventDefault(); // own the gesture - stops browser scroll
@@ -527,7 +551,7 @@ function renderPlayerTimeline() {
         endEvs.forEach(n => tgt.addEventListener(n, onEnd));
       }
       handle.addEventListener('mousedown',  ev => { if (ev.button === 0) begin(ev, false); });
-      handle.addEventListener('touchstart', ev => { if (ev.touches.length === 1) begin(ev, true); }, { passive: false });
+      handle.addEventListener('touchstart', ev => { if (ev.touches.length === 1 && handleTakesTouch()) begin(ev, true); }, { passive: false });
     }
 
     // LEFT handle - move start time (the end stays where it is)
@@ -913,7 +937,7 @@ function importKf() {
       // Add default duration for old-format keyframes that don't have it
       playerKeyframes = kfs
         .filter(k => typeof k.t === 'number' && typeof k.effectId === 'number')
-        .map(k => ({ ...k, duration: k.duration ?? 2 }));
+        .map(cleanKf);
       playerKeyframes.sort((a, b) => a.t - b.t);
       recalcKfDurations(); // clip to edges ao importar
 
@@ -1181,6 +1205,7 @@ function showContextMenu(x, y, timeAtClick) {
   const menu = document.getElementById('playerContextMenu');
   if (!menu) return;
   menu.style.display = 'block';
+  document.body.classList.add('ctx-menu-open'); // hides the Bluetooth fab, which would cover the menu
   const vw = window.innerWidth, vh = window.innerHeight;
   // Usa a altura real do menu (depois de torná-lo visível) para o clamp
   const mh = menu.offsetHeight || 220;
@@ -1197,6 +1222,7 @@ function studioFileMenuClose() {
 function hideContextMenu() {
   const menu = document.getElementById('playerContextMenu');
   if (menu) menu.style.display = 'none';
+  document.body.classList.remove('ctx-menu-open');
 }
 
 function onTrackContextMenu(e) {

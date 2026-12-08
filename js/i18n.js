@@ -310,7 +310,7 @@ const I18N = {
     feat_comm_desc_live:   'Browse and share lightshows with fans worldwide',
 
     // Viewer - community like button
-    viewer_like:           '🤍 Like',
+    viewer_like:           '♡ Like',
     viewer_liked:          '❤️ Liked',
 
     // About page
@@ -439,7 +439,7 @@ const I18N = {
     studio_seg:          'Seg',
     studio_handle_start:  'Drag: move the start',
     studio_handle_end:    'Drag: change the duration',
-    studio_no_segments:   'No segments yet - use the "Mark" button to add one.',
+    studio_no_segments:   'No segments yet - right-click the timeline (or tap "🎨 Color" on a phone) to add one.',
     anim_solid:           '🔲 Solid',
     anim_flicker:         '⚡ Flicker',
     anim_wave:            '🌊 Wave',
@@ -864,7 +864,7 @@ const I18N = {
     feat_comm_desc_live:   'Explora e partilha lightshows com fãs de todo o mundo',
 
     // Viewer - community like button
-    viewer_like:           '🤍 Like',
+    viewer_like:           '♡ Like',
     viewer_liked:          '❤️ Deste like',
 
     // About page
@@ -993,7 +993,7 @@ const I18N = {
     studio_seg:          'Seg.',
     studio_handle_start:  'Arrastar: mover o início',
     studio_handle_end:    'Arrastar: ajustar a duração',
-    studio_no_segments:   'Ainda sem segmentos - usa o botão "Marcar" para adicionar.',
+    studio_no_segments:   'Ainda sem segmentos - clica com o botão direito na linha do tempo (ou toca em "🎨 Cor" no telemóvel) para adicionar.',
     anim_solid:           '🔲 Fixo',
     anim_flicker:         '⚡ Piscar',
     anim_wave:            '🌊 Onda',
@@ -1418,7 +1418,7 @@ const I18N = {
     feat_comm_desc_live:   '전 세계 팬들과 라이트쇼를 탐색하고 공유하세요',
 
     // Viewer - community like button
-    viewer_like:           '🤍 좋아요',
+    viewer_like:           '♡ 좋아요',
     viewer_liked:          '❤️ 좋아요 취소',
 
     // About page
@@ -1547,7 +1547,7 @@ const I18N = {
     studio_seg:          '세그먼트',
     studio_handle_start:  '드래그: 시작 위치 이동',
     studio_handle_end:    '드래그: 길이 조정',
-    studio_no_segments:   '세그먼트가 없습니다 - "표시" 버튼으로 추가하세요.',
+    studio_no_segments:   '세그먼트가 없습니다 - 타임라인을 우클릭하거나 (휴대폰에서는 "🎨 색상" 탭) 추가하세요.',
     anim_solid:           '🔲 고정',
     anim_flicker:         '⚡ 깜빡임',
     anim_wave:            '🌊 웨이브',

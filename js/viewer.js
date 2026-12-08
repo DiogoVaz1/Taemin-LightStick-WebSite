@@ -68,7 +68,7 @@ async function loadViewerShow(user, id) {
 
     // Processa e ordena os keyframes por tempo (preserva brightness e animation)
     viewerKeyframes = (data.keyframes || [])
-      .map(k => ({ ...k, duration: k.duration ?? 2 }))
+      .map(cleanKf)
       .sort((a, b) => a.t - b.t);
 
     // Processa e ordena os fades por tempo (preserva type: 'in'|'out')
@@ -575,7 +575,7 @@ function movePlayhead(t) {
 function _viewerSetVisibilityBtn(isPublic) {
   const btn = document.getElementById('viewerVisibilityBtn');
   if (!btn) return;
-  btn.textContent = isPublic ? '🌐' : '🔒';
+  btn.textContent = t(isPublic ? 'vis_public' : 'vis_private');
   btn.title       = isPublic
     ? (typeof t === 'function' ? t('vis_public_tip')  : 'Public - click to make private')
     : (typeof t === 'function' ? t('vis_private_tip') : 'Private - click to make public');
@@ -659,7 +659,7 @@ async function loadCommunityViewerPost(postId) {
 
     // Processa keyframes (preserva brightness e animation)
     viewerKeyframes = (data.keyframes || [])
-      .map(k => ({ ...k, duration: k.duration ?? 2 }))
+      .map(cleanKf)
       .sort((a, b) => a.t - b.t);
 
     // Processa fades (preserva type: 'in'|'out')
@@ -740,7 +740,7 @@ async function loadCommunityViewerPost(postId) {
 function _viewerSetLikeBtn(btn, liked, count) {
   btn.dataset.liked = liked ? '1' : '0';
   btn.dataset.count = count;
-  btn.textContent   = (liked ? '❤️' : '🤍') + ' ' + count;
+  btn.textContent   = (liked ? '❤️' : '♡') + ' ' + count;
   btn.className     = 'btn btn-ghost btn-sm comm-like-btn viewer-like-btn' + (liked ? ' liked' : '');
   btn.title         = liked ? t('viewer_liked') : t('viewer_like');
 }
