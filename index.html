@@ -67,9 +67,10 @@
   padding: 0;
 }
 
-/* Back bar (Studio + Viewer) - fixed 36px height */
+/* Back bar (Studio + Viewer) - fixed height (taller on phones, see below) */
+:root { --back-bar-h: 36px; }
 .view-back-bar {
-  height: 36px;
+  height: var(--back-bar-h);
   display: flex;
   align-items: center;
   padding: 0 1rem;
@@ -87,12 +88,20 @@
   transition: background 0.15s, color 0.15s;
 }
 .view-back-btn:hover { background: rgba(var(--ink),0.07); color: var(--text); }
+/* Phones: the fixed menu button (#sbHamburger, 36px at 0.6rem from the corner)
+   sits over the left of this bar, so the bar is taller and the back button
+   starts to its right, with a 44px touch target */
+@media (max-width: 768px) {
+  :root { --back-bar-h: 56px; }
+  .view-back-bar { padding-left: calc(0.6rem + 36px + 0.5rem); }
+  .view-back-btn { min-height: 44px; }
+}
 
 /* Studio: flex column so video grows and editor bar stays fixed at bottom */
 #view-studio .player-page {
   max-width: none;
   margin: 0 auto;
-  height: calc(100vh - 36px);
+  height: calc(100vh - var(--back-bar-h));
   padding: 0 clamp(0.75rem, 2vw, 2rem);
   overflow: hidden;
   display: flex;
@@ -111,7 +120,7 @@
   max-width: none;
   padding: 0 clamp(0.75rem, 2vw, 2rem);
   margin: 0 auto;
-  height: calc(100vh - 36px);
+  height: calc(100vh - var(--back-bar-h));
   overflow: hidden;
   display: flex;
   flex-direction: column;
@@ -316,7 +325,7 @@
   /* Viewer: full width, video at natural 16:9, bar scrolls below */
   #view-viewer .viewer-wrap {
     max-width: 100%;
-    height: calc(100vh - 36px);
+    height: calc(100vh - var(--back-bar-h));
     overflow: visible;
   }
   #view-viewer .viewer-video-wrap {
