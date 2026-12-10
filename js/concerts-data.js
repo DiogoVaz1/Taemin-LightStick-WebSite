@@ -19,7 +19,7 @@
 // ============================================================
 
 const CONCERTS_SOURCE  = 'https://taemintour.com';
-const CONCERTS_CHECKED = '2026-12-07';   // last time the dates were checked
+const CONCERTS_CHECKED = '2026-12-10';   // last time the dates were checked
 
 const CONCERT_TOURS = [
   {
@@ -41,8 +41,8 @@ const CONCERT_TOURS = [
       ['2026-11-29', '',           'Łódź',         'PL', 'Atlas Arena',                         'sold_out', ''],
       ['2026-12-01', '',           'Helsinki',     'FI', 'Helsinki Ice Hall',                   'sold_out', ''],
       ['2026-12-03', '',           'Madrid',       'ES', 'Palacio Vistalegre',                  'sold_out', ''],
-      ['2026-12-06', '',           'Almaty',       'KZ', 'Almaty Arena',                        'on_sale',  'https://parklive.world/shows/taemin-almaty'],
-      ['2026-12-09', '',           'Tbilisi',      'GE', 'Palace of Sports',                    'on_sale',  'https://parklive.world/shows/taemin-tbilisi'],
+      ['2026-12-06', '',           'Almaty',       'KZ', 'Almaty Arena',                        'sold_out', ''],
+      ['2026-12-09', '',           'Tbilisi',      'GE', 'Palace of Sports',                    'sold_out', ''],
       ['2027-01-23', '',           'Singapore',    'SG', 'Arena @ EXPO',                        'soon',     ''],
       ['2027-01-30', '',           'Macau',        'MO', 'Studio City Event Center',            'soon',     ''],
       ['2027-02-09', '',           'Taipei',       'TW', 'Taipei Arena',                        'soon',     ''],
@@ -50,6 +50,12 @@ const CONCERT_TOURS = [
       ['2027-02-28', '',           'Sydney',       'AU', 'TikTok Entertainment Centre',         'soon',     ''],
       ['2027-03-20', '',           'Bangkok',      'TH', 'BITEC Live',                          'soon',     ''],
       ['2027-03-27', '',           'Kuala Lumpur', 'MY', 'IDEA Live Arena',                     'soon',     ''],
+      ['2027-04-14', '',           'Chicago',      'US', 'Wintrust Arena',                      'on_sale',  'https://www.ticketmaster.com/event/0700651587B4462D'],
+      ['2027-04-16', '',           'New York',     'US', 'Infosys Theater at Madison Square Garden', 'soon',     ''],
+      ['2027-04-20', '',           'Grand Prairie', 'US', 'Texas Trust Credit Union Theatre',    'on_sale',  'https://www.axs.com/events/1575411/taemin-tickets'],
+      ['2027-04-23', '',           'Las Vegas',    'US', 'Dolby Live at Park MGM',              'soon',     ''],
+      ['2027-04-24', '',           'Los Angeles',  'US', 'Shrine Auditorium',                   'soon',     ''],
+      ['2027-04-26', '',           'San Francisco', 'US', 'The Theater at Bill Graham Civic Auditorium', 'soon',     ''],
     ],
   },
   {
