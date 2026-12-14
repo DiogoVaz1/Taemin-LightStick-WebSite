@@ -19,7 +19,7 @@
 // ============================================================
 
 const CONCERTS_SOURCE  = 'https://taemintour.com';
-const CONCERTS_CHECKED = '2026-12-10';   // last time the dates were checked
+const CONCERTS_CHECKED = '2026-12-14';   // last time the dates were checked
 
 const CONCERT_TOURS = [
   {
@@ -51,11 +51,11 @@ const CONCERT_TOURS = [
       ['2027-03-20', '',           'Bangkok',      'TH', 'BITEC Live',                          'soon',     ''],
       ['2027-03-27', '',           'Kuala Lumpur', 'MY', 'IDEA Live Arena',                     'soon',     ''],
       ['2027-04-14', '',           'Chicago',      'US', 'Wintrust Arena',                      'on_sale',  'https://www.ticketmaster.com/event/0700651587B4462D'],
-      ['2027-04-16', '',           'New York',     'US', 'Infosys Theater at Madison Square Garden', 'soon',     ''],
+      ['2027-04-16', '',           'New York',     'US', 'Infosys Theater at Madison Square Garden', 'on_sale',  'https://www.axs.com/events/1729182/taemin-tickets'],
       ['2027-04-20', '',           'Grand Prairie', 'US', 'Texas Trust Credit Union Theatre',    'on_sale',  'https://www.axs.com/events/1575411/taemin-tickets'],
-      ['2027-04-23', '',           'Las Vegas',    'US', 'Dolby Live at Park MGM',              'soon',     ''],
-      ['2027-04-24', '',           'Los Angeles',  'US', 'Shrine Auditorium',                   'soon',     ''],
-      ['2027-04-26', '',           'San Francisco', 'US', 'The Theater at Bill Graham Civic Auditorium', 'soon',     ''],
+      ['2027-04-23', '',           'Las Vegas',    'US', 'Dolby Live at Park MGM',              'on_sale',  'https://www.axs.com/events/1729183/taemin-tickets'],
+      ['2027-04-24', '',           'Los Angeles',  'US', 'Shrine Auditorium',                   'on_sale',  'https://www.axs.com/events/1726761/taemin-tickets'],
+      ['2027-04-26', '',           'San Francisco', 'US', 'The Theater at Bill Graham Civic Auditorium', 'on_sale',  'https://www.axs.com/events/1729184/taemin-tickets'],
     ],
   },
   {
