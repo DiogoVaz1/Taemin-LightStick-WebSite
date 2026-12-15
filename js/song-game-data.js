@@ -125,3 +125,52 @@ const SONG_GAME_SONGS = [
   ['L-VxaSAic1k', 'My Choice (with UV)',            '니가 내 기준',   'The Call FINAL Project', 0],
   ['YfAvjrHuZss', 'Bones',                          '',          'STAGE FIGHTER(STF) Original, Vol. 2.5', 0],
 ];
+
+// iTunes track id per song (only the daily ones need one): the 30 s Apple preview
+// is the audio of the game (see song-game.js). A song without an id plays from
+// YouTube. Match the id to the same version as the YouTube track (not a remix,
+// instrumental or other-language version).
+const SONG_GAME_PREVIEWS = {
+  'xrOQ2GhJ2xc': 1713694333,   // Guilty
+  '013fSQiQVPs': 1296637199,   // MOVE
+  'yVH_-yuKoPk': 1567180787,   // Advice
+  'AJzLTlG-p4Y': 1530317820,   // Criminal
+  'gIpT5vP5hy4': 1538577810,   // Heaven
+  'wHH2M5eHtaI': 6804629431,   // FLOAT
+  '2iVIUk9PrVI': 1451783261,   // WANT
+  'A0Su3ECL2nM': 6804629736,   // Gooey
+  'hlR4KyZA9UA': 910085726,   // Danger
+  'cQJgjab0teo': 1538577809,   // IDEA
+  'uQiwJAUmoW8': 1085060700,   // Press Your Number
+  'hYetPDsyClA': 1786293727,   // Sexy In The Air
+  'hw0Xm7_Lgk8': 6770655487,   // PERMISSION
+  'hslGx8jGmyQ': 1713694334,   // The Rizzness
+  'nt6wyPTEsNk': 1838675545,   // Veil
+  'vrQuQCvo_xA': 1525651711,   // 2 KIDS
+  'sgBkhQW2ZbI': 1713694581,   // Blue
+  'bQtykP25A-g': 1886843602,   // Long Way Home
+  '7jXS31HrKBI': 1085060699,   // Drip Drop
+  'AqpqRMPcsMI': 1538577813,   // Think Of You
+  'MU1V2PAMW00': 1567180790,   // If I could tell you (feat. TAEYEON)
+  'B5lc_6vaU2o': 1322925953,   // Snow Flower
+  'PlYJZZJonN4': 1786293728,   // Horizon
+  'SzgkD7NObc8': 1530317821,   // Black Rose (feat. Kid Milli)
+  'Q32Qi_rlpos': 910085728,   // Pretty Boy (feat. KAI)
+  'ajGsmvs4J2Q': 1451783488,   // Shadow
+  'T59BOj1aNjc': 1296637204,   // Thirsty
+  'Np0EeiysPaA': 1322925952,   // Day and Night
+  'sj8xA2eDGNE': 1713694336,   // Not Over You
+  'U84EykCUMcE': 1713694335,   // She Loves Me, She Loves Me Not
+  'F7upwJVSvfA': 1567180792,   // Strings
+  'jLyfvvmR0rE': 1296637202,   // Heart Stop (feat. SEULGI)
+  '86G_jIw-85Y': 910085725,   // Ace
+  'R5JQUCFPCNo': 1538577812,   // Be Your Enemy (feat. WENDY)
+  'inp80qCfOGw': 1451783274,   // Artistic Groove
+  'S6uYL_7ghuc': 1609200282,   // My Day
+  'X4NKicLbTzQ': 1296637203,   // Rise
+  'T271Va9sSA8': 1538577815,   // Pansy
+  'P1WdWGzT9gA': 1530318246,   // Just Me And You
+  'lY6Plb6Y6-Y': 1296637200,   // Love
+  'XK7PZA5zC2s': 1085060708,   // Hypnosis
+  'iwqSAR49BwM': 1085060701,   // Soldier
+};

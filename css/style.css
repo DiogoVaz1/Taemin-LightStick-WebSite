@@ -4555,6 +4555,9 @@ body.sb-collapsed #mainWrapper { margin-left: 56px; }
 .sg-result-song { font-size: 1.5rem; font-weight: 700; color: var(--text); }
 .sg-result-song span { font-weight: 500; font-size: 1rem; color: var(--muted); }
 .sg-result-album { font-size: 0.85rem; color: var(--muted); }
+.sg-result-am { margin: 0; }
+.sg-result-am a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 0.5rem; font-size: 0.85rem; color: var(--accent-hi); text-decoration: none; }
+.sg-result-am a:hover { text-decoration: underline; }
 .sg-result-emoji { margin: 0.75rem 0 0.25rem; font-size: 1.4rem; letter-spacing: 2px; }
 .sg-result-pts { font-weight: 600; color: var(--accent-hi); }
 .sg-result-video,

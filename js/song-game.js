@@ -10,8 +10,15 @@
 //   - Anyone can play (progress kept in localStorage). Signed-in players
 //     also enter the global leaderboard.
 //
-// AUDIO: a hidden YouTube IFrame player (art tracks, no intro video).
-//   The video is only shown once the game is over.
+// AUDIO: two engines, chosen per song:
+//   1. "preview" (default when the song has an iTunes id in SONG_GAME_PREVIEWS):
+//      the 30 s Apple preview is fetched (CORS allowed), decoded and played with
+//      the Web Audio API. There is no <audio>/<video>/iframe, so the OS media
+//      controls (Windows overlay, lock screen) never show the song title.
+//   2. "yt" (fallback: no preview id, offline preview, no Web Audio): a hidden
+//      YouTube IFrame player (art tracks, no intro video), with the media-session
+//      masking further down.
+//   Either way the YouTube video is only shown once the game is over.
 //
 // FIRESTORE (rules must allow these, see CLAUDE.md):
 //   songGameScores/{day}_{uid}  - one result per player per day (create only)
@@ -52,6 +59,16 @@ let _sgHeardAt  = null;   // where the clip was when the winning guess was made 
 let _sgAutoplay = null;   // after a win: start second for the result video, used once
 let _sgPlayed   = false;  // the hidden player was started by a tap (Play)
 let _sgLive     = false;  // after a win: the hidden player is shown as the result video
+// Preview engine (Web Audio)
+const SG_PREVIEWS = (typeof SONG_GAME_PREVIEWS !== 'undefined') ? SONG_GAME_PREVIEWS : {};
+let _sgPrevMode   = false;  // today's audio is the Apple preview (no YouTube player)
+let _sgPrevFailed = false;  // the preview could not be loaded today: use YouTube
+let _sgPrevTok    = 0;      // bumped to cancel a load that is still running
+let _sgCtx        = null;   // AudioContext
+let _sgBuf        = null;   // decoded preview of today's song (~30 s)
+let _sgSrc        = null;   // AudioBufferSourceNode while a clip plays
+let _sgGain       = null;   // its fade in/out
+let _sgT0         = 0;      // AudioContext time when the clip started
 
 // ── Day + song of the day ────────────────────────────────────
 function _sgToday() { return Math.floor(Date.now() / 864e5); }
@@ -125,10 +142,12 @@ function _sgEnter() {
     _sgState = (saved && saved.day === day) ? saved : { day, guesses: [], done: false, won: false, saved: false };
     _sgSelected = null;
     _sgStart    = null;
+    _sgPrevTok++;
+    _sgPrevMode = false; _sgPrevFailed = false; _sgBuf = null;
     _sgDestroyPlayer();
   }
   _sgRender();
-  _sgEnsurePlayer();
+  _sgEnsureAudio();
   _sgLoadBoard();
   _sgSyncFromServer(typeof currentUser !== 'undefined' ? currentUser : null);
   clearInterval(_sgTimer);
@@ -165,6 +184,93 @@ function _sgTimeLeft() {
   const s  = Math.max(0, Math.floor(ms / 1000));
   const pad = n => String(n).padStart(2, '0');
   return `${pad(Math.floor(s / 3600))}:${pad(Math.floor(s / 60) % 60)}:${pad(s % 60)}`;
+}
+
+// ── Audio engine ─────────────────────────────────────────────
+function _sgEnsureAudio() {
+  if (_sgState.done || _sgPrevMode) return;
+  if (SG_PREVIEWS[_sgSong.id] && !_sgPrevFailed) _sgLoadPreview();
+  else _sgEnsurePlayer();
+}
+
+// ── Apple preview (Web Audio) ────────────────────────────────
+// iTunes lookup (by track id, so always the right version) -> 30 s AAC ->
+// decodeAudioData. Both Apple hosts allow cross-origin reads (CORS); the Deezer
+// API does not, and a JSONP script would run third-party code in this page.
+// Any failure (network, rate limit, no Web Audio) drops to the YouTube player.
+async function _sgLoadPreview() {
+  const tok = ++_sgPrevTok;
+  const id  = SG_PREVIEWS[_sgSong.id];
+  _sgPrevMode = true;
+  _sgReady    = false;
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) throw new Error('no Web Audio');
+    const lk = await fetch(`https://itunes.apple.com/lookup?id=${encodeURIComponent(id)}&entity=song&country=US`);
+    if (!lk.ok) throw new Error('lookup ' + lk.status);
+    const hit = ((await lk.json()).results || []).find(r => r.trackId === id && r.previewUrl);
+    if (!hit || !/^https:\/\/audio-ssl\.itunes\.apple\.com\//.test(hit.previewUrl)) throw new Error('no preview');
+    const res = await fetch(hit.previewUrl);
+    if (!res.ok) throw new Error('preview ' + res.status);
+    const data = await res.arrayBuffer();
+    if (!_sgCtx) _sgCtx = new AC();
+    const buf = await _sgCtx.decodeAudioData(data);
+    if (tok !== _sgPrevTok) return;
+    _sgBuf   = buf;
+    _sgReady = true;
+    _sgRenderPlayer();
+  } catch(e) {
+    if (tok !== _sgPrevTok) return;
+    _sgPrevMode = false; _sgPrevFailed = true; _sgBuf = null; _sgStart = null;
+    _sgEnsurePlayer();
+  }
+}
+
+// Play today's clip from the preview. Must run inside the Play tap
+// (AudioContext.resume needs a user gesture on iPhone and Chrome).
+function _sgPrevPlay() {
+  if (!_sgBuf || !_sgCtx) return;
+  _sgLimit = SG_CLIPS[Math.min(_sgState.guesses.length, SG_CLIPS.length - 1)];
+  const at = _sgClipStart();
+  if (at === null) return;
+  _sgPlaying = true;
+  _sgPlayed  = true;
+  // iPhone: Web Audio is muted by the silent switch unless the page asks for playback
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch(e) {}
+  _sgCtx.resume();
+  const now = _sgCtx.currentTime;
+  const g = _sgCtx.createGain();
+  g.gain.setValueAtTime(0, now);
+  g.gain.linearRampToValueAtTime(1, now + 0.01);
+  g.gain.setValueAtTime(1, now + _sgLimit - 0.03);
+  g.gain.linearRampToValueAtTime(0, now + _sgLimit);
+  const src = _sgCtx.createBufferSource();
+  src.buffer = _sgBuf;
+  src.connect(g);
+  g.connect(_sgCtx.destination);
+  // The clip ends by itself even if the tab is in the background (no rAF there)
+  src.onended = () => { if (_sgSrc === src) _sgStop(); };
+  src.start(now, at, _sgLimit);
+  _sgSrc  = src;
+  _sgGain = g;
+  _sgT0   = now;
+  _sgRenderPlayer();
+  _sgLoop();
+}
+
+function _sgPrevHalt() {
+  const src = _sgSrc, g = _sgGain;
+  _sgSrc = _sgGain = null;
+  if (!src) return;
+  src.onended = null;
+  try {
+    const now = _sgCtx.currentTime;
+    g.gain.cancelScheduledValues(now);
+    g.gain.setValueAtTime(g.gain.value, now);
+    g.gain.linearRampToValueAtTime(0, now + 0.03);   // no click when stopped early
+    src.stop(now + 0.04);
+  } catch(e) { try { src.stop(); } catch(e2) {} }
+  try { if (navigator.audioSession) navigator.audioSession.type = 'auto'; } catch(e) {}
 }
 
 // ── YouTube player (hidden while playing) ────────────────────
@@ -217,6 +323,7 @@ function _sgDestroyPlayer() {
 
 function sgTogglePlay() {
   if (_sgPlaying) { _sgStop(); return; }
+  if (_sgPrevMode) { if (_sgReady && !_sgState.done) _sgPrevPlay(); return; }
   if (!_sgPlayer || !_sgReady || _sgState.done) return;
   _sgLimit   = SG_CLIPS[Math.min(_sgState.guesses.length, SG_CLIPS.length - 1)];
   _sgPlaying = true;
@@ -235,7 +342,8 @@ function sgTogglePlay() {
 // (seeded by the day). Leaves room for the longest clip before the end.
 function _sgClipStart() {
   if (_sgStart !== null) return _sgStart;
-  const d = (_sgPlayer && _sgPlayer.getDuration) ? _sgPlayer.getDuration() : 0;
+  const d = _sgPrevMode ? (_sgBuf ? _sgBuf.duration : 0)
+          : (_sgPlayer && _sgPlayer.getDuration) ? _sgPlayer.getDuration() : 0;
   if (!d) return null;
   const lo = Math.min(5, d / 4);
   const hi = Math.max(lo, d - SG_MAX - 5);
@@ -247,6 +355,14 @@ function _sgPrerollAt() { return Math.max(0, (_sgStart || 0) - SG_PREROLL); }
 
 function _sgLoop() {
   const step = () => {
+    if (_sgPrevMode) {
+      if (!_sgPlaying || !_sgSrc) { _sgRAF = null; return; }
+      const p = Math.max(0, _sgCtx.currentTime - _sgT0);
+      _sgSetProgress(Math.min(p, _sgLimit));
+      if (p >= _sgLimit) { _sgStop(); return; }
+      _sgRAF = requestAnimationFrame(step);
+      return;
+    }
     if (!_sgPlaying || !_sgPlayer) { _sgRAF = null; return; }
     const cur = _sgPlayer.getCurrentTime ? _sgPlayer.getCurrentTime() : 0;
     // getCurrentTime() lags a little, so unmute just before the start
@@ -269,10 +385,11 @@ function _sgStop() {
   const was = _sgPlaying;
   _sgPlaying = false;
   _sgPreroll = false;
+  _sgPrevHalt();
   if (was && _sgPlayer) {
     try { _sgPlayer.pauseVideo(); _sgPlayer.seekTo(_sgPrerollAt(), true); } catch(e) {}
   }
-  if (was) _sgMediaPause();
+  if (was && !_sgPrevMode) _sgMediaPause();
   _sgSetProgress(0);
   _sgRenderPlayer();
 }
@@ -501,8 +618,10 @@ function _sgFinish() {
     _sgLive = true;
     try { _sgPlayer.seekTo(at, true); _sgPlayer.unMute(); _sgPlayer.playVideo(); } catch(e) {}
   } else {
-    // Never played (or a miss): a new embed, autoplaying after a win
-    if (_sgState.won) _sgAutoplay = Math.max(0, Math.floor(at || 0));
+    // Never played (or a miss): a new embed, autoplaying after a win. With the
+    // preview engine nobody heard the YouTube video, so there is no place to
+    // carry on from: the embed stays paused.
+    if (_sgState.won && !_sgPrevMode) _sgAutoplay = Math.max(0, Math.floor(at || 0));
     _sgDestroyPlayer();
   }
   _sgMediaClear();
@@ -848,6 +967,7 @@ function _sgRenderResult() {
     <p class="sg-result-label">${escapeHtml(t('sg_answer'))}</p>
     <p class="sg-result-song">${escapeHtml(s.title)}${s.alt ? ` <span>${escapeHtml(s.alt)}</span>` : ''}</p>
     <p class="sg-result-album">${escapeHtml(s.album)}</p>
+    ${SG_PREVIEWS[s.id] ? `<p class="sg-result-am"><a href="https://music.apple.com/song/${encodeURIComponent(SG_PREVIEWS[s.id])}" target="_blank" rel="noopener">${escapeHtml(t('sg_apple'))} ↗</a></p>` : ''}
     <p class="sg-result-emoji" aria-hidden="true">${_sgEmojis()}</p>
     ${_sgState.won ? `<p class="sg-result-pts">${escapeHtml(t('sg_points').replace('{p}', pts))}</p>` : ''}`;
   foot.innerHTML = `
