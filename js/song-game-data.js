@@ -4,14 +4,16 @@
 // Each entry: [youtubeId, title, altTitle, album, daily]
 //   youtubeId - YouTube Music art track ("TAEMIN - Topic"), audio starts at 0:00
 //   altTitle  - Korean / Japanese title, also matched by the search box ('' if none)
-//   daily     - 1 = can be the song of the day, 0 = only offered as a guess
+//   daily     - 1 = was in the original song-of-the-day list (until 2026-12-16), 0 = not.
+//               From 2026-12-17 (SG_ALL_FROM in song-game.js) every song can be the
+//               song of the day; the flag only keeps the earlier days' songs the same.
 //
 // Every song here can be picked as a guess, so keep one entry per song
 // (no remixes, instrumentals or language versions of the same song).
 //
-// WARNING: the daily order is a seeded shuffle of the daily songs, so adding,
-// removing or reordering daily songs changes which song falls on future days.
-// Past results are not affected (scores store the song id).
+// WARNING: the daily order is a seeded shuffle, so adding, removing or reordering
+// songs changes which song falls on future days (and, for the `daily` flag, on the
+// days before SG_ALL_FROM). Past results are not affected (scores store the song id).
 // ============================================================
 const SONG_GAME_SONGS = [
   ['xrOQ2GhJ2xc', 'Guilty',                         '',          'Guilty - The 4th Mini Album', 1],
@@ -126,7 +128,7 @@ const SONG_GAME_SONGS = [
   ['YfAvjrHuZss', 'Bones',                          '',          'STAGE FIGHTER(STF) Original, Vol. 2.5', 0],
 ];
 
-// iTunes track per song (only the daily ones need one): a number = US store, [id, 'JP'] = that
+// iTunes track per song (every song has one): a number = US store, [id, 'JP'] = that
 // store (Japanese releases are not in the US one): the 30 s Apple preview
 // is the audio of the game (see song-game.js). A song without an id plays from
 // YouTube. Match the id to the same version as the YouTube track (not a remix,
@@ -181,4 +183,65 @@ const SONG_GAME_PREVIEWS = {
   'NuyziY0q1_o': [1472504130, 'JP'],   // Famous (Japanese store)
   'g5mo1_sT3_0': [1440028659, 'JP'],   // Flame Of Love (Japanese store)
   'pXxeZpSUsZM': [1472504135, 'JP'],   // Exclusive (Japanese store)
+  'KVfbwvThRb0': 6804629754,   // Frankenstein
+  'biTBGlnqOnc': 6804629753,   // PARASITE
+  'qJe3CaOP2OY': 6804629757,   // This Is The End
+  'v-wQizOUv2s': 6804629752,   // SKIN
+  'Bn3GBb3ieng': 6804629747,   // Sober
+  'sPKQAHObqRE': 6804629751,   // Easy Loving You
+  'GgSGjBQBmp4': 6804629744,   // Let Me Be The One
+  '04mXKTe6rL0': 1786293735,   // Deja Vu
+  'iWmYa5kHFQc': 6804629750,   // 1004
+  'RhDTau8bVkY': [1440881525, 'JP'],   // I'm Crying (Japanese store)
+  'hQ0N2Ioqdek': 1567180793,   // SAD KIDS
+  'F-Zl7XePJmE': 1713694580,   // Night Away
+  'E5r9dVj-dVA': 1085060706,   // Sexuality
+  'd6zYuthp5So': 1786293724,   // G.O.A.T
+  'WJZaE9RGkko': 1786293737,   // Say Less
+  'ImbbExIuC34': 1530317823,   // Waiting For
+  'G7NW70kOURQ': 1538577996,   // I Think It's Love
+  'A0z4pz5DIKI': 1786293731,   // The Unknown Sea
+  'ugOuLbAO75I': 1786293732,   // Crush
+  'IFtNthiaftc': 1538577997,   // Identity
+  'MT1wYxM4c9c': 1838675546,   // FINALE
+  'E8yk7JyqyWY': 1085060703,   // Guess Who
+  'F9TTxneaktI': 1085060705,   // Mystery Lover
+  'RI8PVUnYH_c': 1538577811,   // Impressionable
+  'AzFx8awgryE': 1567180788,   // Light
+  'C2mYC0NXhoE': 1085060702,   // Already
+  'vGnwnrKgOck': 854922224,   // U
+  'azDriieGufY': 1530317822,   // Strangers
+  'J_NiZ3IYhL0': 1296637205,   // Stone Heart
+  'iZYnVIn4Evs': 1530318247,   // Nemo
+  '3wQWOKQX8NE': 1085060704,   // One By One
+  'ZiS0uDqCHks': [1440881630, 'JP'],   // Do It Baby (Japanese store)
+  'VNePyjxcxLs': [1440881637, 'JP'],   // Door (Japanese store)
+  'F3B_mxhIjWQ': 910085727,   // Experience
+  '4FL-ogV62yU': 910085730,   // Play Me
+  'spR8ds26Pbs': 1530317825,   // Clockwork
+  'vUvsnAHHfwc': [1440028647, 'JP'],   // Into The Rhythm (Japanese store)
+  'Ep2h1FtyHb4': 1451783499,   // Truth
+  'SYbpJmmY2WM': [1472504133, 'JP'],   // Tease (Japanese store)
+  '4DJiGPkC2BM': [1440028779, 'JP'],   // What's This Feeling (Japanese store)
+  'w99eIkbyqxc': [1440028777, 'JP'],   // Mars (Japanese store)
+  'vRpOkp1Vt0E': 910085729,   // Wicked
+  'DDXXhfj4pKI': 1451783511,   // Never Forever
+  'usL_y3Qq2A4': [1472504142, 'JP'],   // Colours (Japanese store)
+  '962BC4YVjuo': 1296637201,   // Crazy 4 U
+  'BJqsmRbVwgQ': 1296637206,   // Back To You
+  'ZSq1UPtp0eg': 1451783549,   // Monologue
+  'NO-qYRA06-g': [1472504132, 'JP'],   // Slave (Japanese store)
+  'hnPhZtt-17Y': 1085060707,   // Until Today
+  'oD8KhbPrdGA': [1472504140, 'JP'],   // It's You (Japanese store)
+  'e9c0CLNdPZg': [1440657704, 'JP'],   // Sekaide Ichiban Aishitahito (Japanese store)
+  'y2B37teFLbk': 1718019599,   // Draw
+  'QBWVcsEHu24': [1440657571, 'JP'],   // Tiger (Japanese store)
+  'V33yN2ld3ew': [1440028768, 'JP'],   // Better Man (Japanese store)
+  '1pSni-MYs78': [1440657579, 'JP'],   // Final Dragon (Japanese store)
+  'busu_9DoGik': [1440881642, 'JP'],   // Itsuka Kokode (Japanese store)
+  '9g877ohLqXI': 854925207,   // Steps
+  'xtuJkuoWUxg': 1000552996,   // Named (with JONGHYUN)
+  '07aFznODtVA': 1678469372,   // Pinocchio (with BewhY)
+  'L-VxaSAic1k': 1616619304,   // My Choice (with UV)
+  'YfAvjrHuZss': 1773703731,   // Bones
 };

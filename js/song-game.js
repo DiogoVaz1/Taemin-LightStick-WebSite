@@ -85,18 +85,44 @@ function _sgRand(seed) {
   };
 }
 
-// Every cycle through the daily songs is shuffled with its own seed
-function _sgSongForDay(day) {
-  const pool  = _sgSongs.filter(s => s.daily);
-  const n     = Math.max(0, day - SG_START_DAY);
-  const cycle = Math.floor(n / pool.length);
+// Seeded shuffle (Fisher-Yates) so everyone gets the same order
+function _sgShuffled(pool, seed) {
   const order = pool.slice();
-  const rnd   = _sgRand(0x7A3E1 + cycle);
+  const rnd   = _sgRand(seed);
   for (let i = order.length - 1; i > 0; i--) {
     const j = Math.floor(rnd() * (i + 1));
     [order[i], order[j]] = [order[j], order[i]];
   }
-  return order[n % pool.length];
+  return order;
+}
+
+// Until SG_ALL_FROM only the songs flagged `daily` in the data file could be the
+// song of the day (49 of them, one shuffled cycle after another). From that day
+// on every song can, so the days already played keep their song.
+const SG_ALL_FROM = Math.floor(Date.UTC(2026, 11, 17) / 864e5);
+
+function _sgSongForDayOld(day) {
+  const pool  = _sgSongs.filter(s => s.daily);
+  const n     = Math.max(0, day - SG_START_DAY);
+  const cycle = Math.floor(n / pool.length);
+  return _sgShuffled(pool, 0x7A3E1 + cycle)[n % pool.length];
+}
+
+let _sgPlayedBefore = null;   // ids of the songs of the days before SG_ALL_FROM
+
+function _sgSongForDay(day) {
+  if (day < SG_ALL_FROM) return _sgSongForDayOld(day);
+  if (!_sgPlayedBefore) {
+    _sgPlayedBefore = new Set();
+    for (let d = SG_START_DAY; d < SG_ALL_FROM; d++) _sgPlayedBefore.add(_sgSongForDayOld(d).id);
+  }
+  // First cycle: every song that has not been the song of the day yet; the next
+  // cycles: all songs, each cycle shuffled with its own seed
+  let n = day - SG_ALL_FROM;
+  let pool = _sgSongs.filter(s => !_sgPlayedBefore.has(s.id));
+  let seed = 0x5B1D7;
+  while (n >= pool.length) { n -= pool.length; pool = _sgSongs; seed++; }
+  return _sgShuffled(pool, seed)[n];
 }
 
 // ── Local storage ────────────────────────────────────────────
