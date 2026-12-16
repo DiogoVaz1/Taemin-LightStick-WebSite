@@ -19,7 +19,7 @@
 // ============================================================
 
 const CONCERTS_SOURCE  = 'https://taemintour.com';
-const CONCERTS_CHECKED = '2026-12-14';   // last time the dates were checked
+const CONCERTS_CHECKED = '2026-12-16';   // last time the dates were checked
 
 const CONCERT_TOURS = [
   {
@@ -43,7 +43,7 @@ const CONCERT_TOURS = [
       ['2026-12-03', '',           'Madrid',       'ES', 'Palacio Vistalegre',                  'sold_out', ''],
       ['2026-12-06', '',           'Almaty',       'KZ', 'Almaty Arena',                        'sold_out', ''],
       ['2026-12-09', '',           'Tbilisi',      'GE', 'Palace of Sports',                    'sold_out', ''],
-      ['2027-01-23', '',           'Singapore',    'SG', 'Arena @ EXPO',                        'soon',     ''],
+      ['2027-01-23', '',           'Singapore',    'SG', 'Arena @ EXPO',                        'on_sale',  'https://www.sistic.com.sg/events/taemin0127'],
       ['2027-01-30', '',           'Macau',        'MO', 'Studio City Event Center',            'soon',     ''],
       ['2027-02-09', '',           'Taipei',       'TW', 'Taipei Arena',                        'soon',     ''],
       ['2027-02-26', '',           'Melbourne',    'AU', 'The Plenary, MCEC',                   'soon',     ''],
