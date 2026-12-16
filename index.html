@@ -1683,6 +1683,10 @@
           <div class="sg-play-row">
             <button class="sg-play" id="sgPlayBtn" onclick="sgTogglePlay()" disabled aria-label="Play">▶</button>
             <span class="sg-play-hint" id="sgPlayHint"></span>
+            <label class="sg-vol">
+              <span id="sgVolIcon" aria-hidden="true">🔊</span>
+              <input type="range" id="sgVol" min="0" max="100" step="1" value="100" oninput="sgSetVolume(this.value)" aria-label="Volume">
+            </label>
           </div>
         </div>
 

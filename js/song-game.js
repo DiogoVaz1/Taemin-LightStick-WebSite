@@ -69,6 +69,8 @@ let _sgBuf        = null;   // decoded preview of today's song (~30 s)
 let _sgSrc        = null;   // AudioBufferSourceNode while a clip plays
 let _sgGain       = null;   // its fade in/out
 let _sgT0         = 0;      // AudioContext time when the clip started
+let _sgMaster     = null;   // volume (GainNode) of the preview engine
+let _sgVol        = null;   // volume 0..1, kept in the browser (see _sgVolume)
 
 // ── Day + song of the day ────────────────────────────────────
 function _sgToday() { return Math.floor(Date.now() / 864e5); }
@@ -186,6 +188,36 @@ function _sgTimeLeft() {
   return `${pad(Math.floor(s / 3600))}:${pad(Math.floor(s / 60) % 60)}:${pad(s % 60)}`;
 }
 
+// ── Volume (slider next to Play) ─────────────────────────────
+function _sgVolume() {
+  if (_sgVol === null) {
+    const v = _sgLoadStore().vol;
+    _sgVol = (typeof v === 'number' && v >= 0 && v <= 1) ? v : 1;
+  }
+  return _sgVol;
+}
+
+// Applies the volume to whichever engine is active. The slider is linear,
+// the preview gain is squared (closer to how loudness is perceived).
+function _sgApplyVolume() {
+  const v = _sgVolume();
+  if (_sgMaster && _sgCtx) {
+    try { _sgMaster.gain.setTargetAtTime(v * v, _sgCtx.currentTime, 0.02); } catch(e) {}
+  }
+  try { if (_sgPlayer && _sgPlayer.setVolume) _sgPlayer.setVolume(Math.round(v * 100)); } catch(e) {}
+}
+
+function sgSetVolume(raw) {
+  const v = Math.max(0, Math.min(100, Number(raw) || 0)) / 100;
+  _sgVol = v;
+  const store = _sgLoadStore();
+  store.vol = v;
+  _sgSaveStore(store);
+  const icon = document.getElementById('sgVolIcon');
+  if (icon) icon.textContent = v === 0 ? '🔇' : v < 0.5 ? '🔉' : '🔊';
+  _sgApplyVolume();
+}
+
 // ── Audio engine ─────────────────────────────────────────────
 function _sgEnsureAudio() {
   if (_sgState.done || _sgPrevMode) return;
@@ -247,7 +279,9 @@ function _sgPrevPlay() {
   const src = _sgCtx.createBufferSource();
   src.buffer = _sgBuf;
   src.connect(g);
-  g.connect(_sgCtx.destination);
+  if (!_sgMaster) { _sgMaster = _sgCtx.createGain(); _sgMaster.connect(_sgCtx.destination); }
+  _sgMaster.gain.setValueAtTime(_sgVolume() * _sgVolume(), now);
+  g.connect(_sgMaster);
   // The clip ends by itself even if the tab is in the background (no rAF there)
   src.onended = () => { if (_sgSrc === src) _sgStop(); };
   src.start(now, at, _sgLimit);
@@ -290,7 +324,7 @@ function _sgEnsurePlayer() {
     // controls: 1 because after a win this player is shown with its pause button
     playerVars: { controls: 1, disablekb: 1, playsinline: 1, rel: 0, fs: 0, iv_load_policy: 3 },
     events: {
-      onReady: () => { _sgReady = true; _sgRenderPlayer(); },
+      onReady: () => { _sgReady = true; _sgApplyVolume(); _sgRenderPlayer(); },
       onError: () => { _sgReady = false; _sgShowMsg(t('sg_yt_err'), 'err'); _sgRenderPlayer(); },
       onStateChange: e => {
         if (e.data === YT.PlayerState.PLAYING && _sgPlaying) {
@@ -845,6 +879,15 @@ function _sgRenderPlayer() {
     btn.textContent = _sgPlaying ? '■' : '▶';
     btn.setAttribute('aria-label', t(_sgPlaying ? 'sg_stop' : 'sg_play'));
     btn.classList.toggle('sg-play-on', _sgPlaying);
+  }
+  const vol = document.getElementById('sgVol');
+  if (vol) {
+    const pct = String(Math.round(_sgVolume() * 100));
+    if (vol.value !== pct) vol.value = pct;
+    vol.setAttribute('aria-label', t('sg_volume'));
+    vol.title = t('sg_volume');
+    const icon = document.getElementById('sgVolIcon');
+    if (icon) icon.textContent = _sgVolume() === 0 ? '🔇' : _sgVolume() < 0.5 ? '🔉' : '🔊';
   }
   const hint = document.getElementById('sgPlayHint');
   if (hint) hint.textContent = _sgReady ? t('sg_clip_len').replace('{s}', unlocked) : t('sg_loading');
