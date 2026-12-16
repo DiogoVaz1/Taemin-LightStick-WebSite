@@ -4589,7 +4589,7 @@ body.sb-collapsed #mainWrapper { margin-left: 56px; }
 .sg-tip { margin-top: 0.85rem; font-size: 0.78rem; color: var(--muted); line-height: 1.5; }
 
 .sg-board-note { font-size: 0.85rem; color: var(--muted); line-height: 1.5; margin-bottom: 0.75rem; }
-.sg-board-note .btn { margin-left: 0.25rem; min-height: 36px; }
+.sg-board-note .btn { margin-left: 0.25rem; min-height: 44px; }
 .sg-board-headrow, .sg-board-row { display: grid; grid-template-columns: 2rem minmax(0, 1fr) 3.5rem 3.5rem; gap: 0.5rem; align-items: center; }
 .sg-board-headrow { padding: 0 0.5rem 0.4rem; font-size: 0.72rem; color: var(--muted); border-bottom: 1px solid var(--border); }
 .sg-board-headrow span:nth-child(n+3), .sg-board-pts, .sg-board-sub { text-align: right; }
