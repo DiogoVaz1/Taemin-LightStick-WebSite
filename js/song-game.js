@@ -218,10 +218,17 @@ function sgSetVolume(raw) {
   _sgApplyVolume();
 }
 
+// Apple track of a song: { id, cc } (cc = store, US unless the entry is [id, 'JP'])
+function _sgPrevInfo(songId) {
+  const p = SG_PREVIEWS[songId];
+  if (!p) return null;
+  return Array.isArray(p) ? { id: p[0], cc: p[1] } : { id: p, cc: 'US' };
+}
+
 // ── Audio engine ─────────────────────────────────────────────
 function _sgEnsureAudio() {
   if (_sgState.done || _sgPrevMode) return;
-  if (SG_PREVIEWS[_sgSong.id] && !_sgPrevFailed) _sgLoadPreview();
+  if (_sgPrevInfo(_sgSong.id) && !_sgPrevFailed) _sgLoadPreview();
   else _sgEnsurePlayer();
 }
 
@@ -232,13 +239,13 @@ function _sgEnsureAudio() {
 // Any failure (network, rate limit, no Web Audio) drops to the YouTube player.
 async function _sgLoadPreview() {
   const tok = ++_sgPrevTok;
-  const id  = SG_PREVIEWS[_sgSong.id];
+  const { id, cc } = _sgPrevInfo(_sgSong.id);
   _sgPrevMode = true;
   _sgReady    = false;
   try {
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) throw new Error('no Web Audio');
-    const lk = await fetch(`https://itunes.apple.com/lookup?id=${encodeURIComponent(id)}&entity=song&country=US`);
+    const lk = await fetch(`https://itunes.apple.com/lookup?id=${encodeURIComponent(id)}&entity=song&country=${encodeURIComponent(cc)}`);
     if (!lk.ok) throw new Error('lookup ' + lk.status);
     const hit = ((await lk.json()).results || []).find(r => r.trackId === id && r.previewUrl);
     if (!hit || !/^https:\/\/audio-ssl\.itunes\.apple\.com\//.test(hit.previewUrl)) throw new Error('no preview');
@@ -1010,7 +1017,7 @@ function _sgRenderResult() {
     <p class="sg-result-label">${escapeHtml(t('sg_answer'))}</p>
     <p class="sg-result-song">${escapeHtml(s.title)}${s.alt ? ` <span>${escapeHtml(s.alt)}</span>` : ''}</p>
     <p class="sg-result-album">${escapeHtml(s.album)}</p>
-    ${SG_PREVIEWS[s.id] ? `<p class="sg-result-am"><a href="https://music.apple.com/song/${encodeURIComponent(SG_PREVIEWS[s.id])}" target="_blank" rel="noopener">${escapeHtml(t('sg_apple'))} ↗</a></p>` : ''}
+    ${_sgPrevInfo(s.id) ? `<p class="sg-result-am"><a href="https://music.apple.com/${encodeURIComponent(_sgPrevInfo(s.id).cc.toLowerCase())}/song/${encodeURIComponent(_sgPrevInfo(s.id).id)}" target="_blank" rel="noopener">${escapeHtml(t('sg_apple'))} ↗</a></p>` : ''}
     <p class="sg-result-emoji" aria-hidden="true">${_sgEmojis()}</p>
     ${_sgState.won ? `<p class="sg-result-pts">${escapeHtml(t('sg_points').replace('{p}', pts))}</p>` : ''}`;
   foot.innerHTML = `

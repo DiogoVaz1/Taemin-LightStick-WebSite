@@ -126,7 +126,8 @@ const SONG_GAME_SONGS = [
   ['YfAvjrHuZss', 'Bones',                          '',          'STAGE FIGHTER(STF) Original, Vol. 2.5', 0],
 ];
 
-// iTunes track id per song (only the daily ones need one): the 30 s Apple preview
+// iTunes track per song (only the daily ones need one): a number = US store, [id, 'JP'] = that
+// store (Japanese releases are not in the US one): the 30 s Apple preview
 // is the audio of the game (see song-game.js). A song without an id plays from
 // YouTube. Match the id to the same version as the YouTube track (not a remix,
 // instrumental or other-language version).
@@ -173,4 +174,11 @@ const SONG_GAME_PREVIEWS = {
   'lY6Plb6Y6-Y': 1296637200,   // Love
   'XK7PZA5zC2s': 1085060708,   // Hypnosis
   'iwqSAR49BwM': 1085060701,   // Soldier
+  'h9vtvFtNy28': [1440657555, 'JP'],   // Sayonara Hitori (Japanese store)
+  '3ic9P-FNpYo': [1440028758, 'JP'],   // Under My Skin (Japanese store)
+  '-gzYUc17ZtM': [1440028645, 'JP'],   // Eclipse (Japanese store)
+  'MvUwvKN2OBI': [1440028780, 'JP'],   // Holy Water (Japanese store)
+  'NuyziY0q1_o': [1472504130, 'JP'],   // Famous (Japanese store)
+  'g5mo1_sT3_0': [1440028659, 'JP'],   // Flame Of Love (Japanese store)
+  'pXxeZpSUsZM': [1472504135, 'JP'],   // Exclusive (Japanese store)
 };
