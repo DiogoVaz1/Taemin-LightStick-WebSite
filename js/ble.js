@@ -108,8 +108,21 @@ function onOverlayClick(e) {
   if (e.target === document.getElementById('managerModal')) closeManager();
 }
 
+// How many lightsticks are connected right now (primary + extras)
+function _bleCount() {
+  return (device && gatt?.connected ? 1 : 0) + _extraDevices.filter(ed => ed.gatt?.connected).length;
+}
+
+// The battery is only read from the first lightstick, so it is shown only
+// while that one is the only one connected (with 2 or more it would be misleading)
+function _bleShowBattery() {
+  const show = !!(device && gatt?.connected) && _bleCount() === 1;
+  document.querySelectorAll('[data-ble-info]').forEach(el => el.style.display = show ? 'flex' : 'none');
+}
+
 // Actualiza o conteúdo do modal consoante o estado actual da ligação
 function updateManagerUI() {
+  _bleShowBattery();
   const pairBtn          = document.getElementById('pairBtn');
   const noDevicesMsg     = document.getElementById('noDevicesMsg');
   const connectedDevices = document.getElementById('connectedDevices');
@@ -133,7 +146,7 @@ function updateManagerUI() {
         <div class="connected-device-info">
           <div class="connected-dot"></div>
           <span>${escapeHtml(d.name || 'TAEMIN LIGHTSTICK')}${all.length > 1 ? ` #${i + 1}` : ''}</span>
-          ${isPrimary && batt !== '--' ? `<span style="color:var(--muted);font-size:0.75rem">🔋 ${escapeHtml(batt)}</span>` : ''}
+          ${isPrimary && all.length === 1 && batt !== '--' ? `<span style="color:var(--muted);font-size:0.75rem">🔋 ${escapeHtml(batt)}</span>` : ''}
         </div>
         <button class="btn btn-danger connected-device-btn">${t('viewer_disconnect')}</button>
       `;
@@ -159,7 +172,7 @@ function _disconnectExtra(idOrName) {
     try { _extraDevices[idx].gatt?.disconnect(); } catch {}
     _extraDevices.splice(idx, 1);
     updateManagerUI();
-    const total = (device && gatt?.connected ? 1 : 0) + _extraDevices.length;
+    const total = _bleCount();
     if (total > 0) setStatus('connected', () => _bleCountText(total));
   }
 }
@@ -187,6 +200,8 @@ async function _pairExtra() {
     d.addEventListener('gattserverdisconnected', () => {
       _extraDevices = _extraDevices.filter(ed => ed.device !== d);
       updateManagerUI();
+      const total = _bleCount();
+      if (total > 0) setStatus('connected', () => _bleCountText(total));
       log(`Extra disconnected: ${d.name}`, 'info');
     });
 
@@ -234,7 +249,7 @@ async function _connectToDevice(d) {
   device = d;
 
   setStatus('connected', () => t('ble_connected_to') + d.name);
-  document.querySelectorAll('[data-ble-info]').forEach(el => el.style.display = 'flex');
+  _bleShowBattery();
 
   // Guarda o nome para tentar reconectar automaticamente depois
   localStorage.setItem('lsw-device-name', d.name || '');
@@ -325,8 +340,8 @@ async function doDisconnect() {
 // Chamado automaticamente quando o lightstick se desconecta (ex: bateria fraca)
 function onDisconnected() {
   setStatus('', () => t('ble_disconnected'));
-  document.querySelectorAll('[data-ble-info]').forEach(el => el.style.display = 'none');
   device = null; gatt = null; rxChar = null; txChar = null; deviceId = null;
+  _bleShowBattery();
   updateManagerUI();
   log('Disconnected', 'info');
 }
