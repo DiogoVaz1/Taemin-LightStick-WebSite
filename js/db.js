@@ -198,7 +198,7 @@ async function setShowVisibility(tlId, makePublic) {
 function _studioSetVisibilityBtn(isPublic) {
   const btn = document.getElementById('studioVisibilityBtn');
   if (!btn) return;
-  btn.textContent = t(isPublic ? 'vis_public' : 'vis_private');
+  btn.innerHTML   = iconText(isPublic ? 'globe' : 'lock', t(isPublic ? 'vis_public' : 'vis_private'));
   btn.title       = isPublic
     ? (typeof t === 'function' ? t('vis_public_tip')  : 'Public - click to make private')
     : (typeof t === 'function' ? t('vis_private_tip') : 'Private - click to make public');
@@ -247,11 +247,11 @@ async function onSaveClick() {
   window._activeTimelineTitle = title;
 
   const btn = document.getElementById('saveTimelineBtn');
-  if (btn) { btn.disabled = true; btn.textContent = t('db_saving'); }
+  if (btn) { btn.disabled = true; btn.innerHTML = iconText('save', t('db_saving')); }
 
   try {
     await saveCurrentTimeline(title);
-    if (btn) { btn.textContent = t('db_saved'); btn.disabled = false; }
+    if (btn) { btn.innerHTML = iconText('check', t('db_saved')); btn.disabled = false; }
     setTimeout(updateSaveBtnLabel, 2000);
   } catch(e) {
     siteAlert((typeof t === 'function' ? t('db_save_error') : 'Error saving: ') + e.message);
@@ -262,7 +262,7 @@ async function onSaveClick() {
 // Actualiza o label do botão Save e gere a visibilidade do botão de público/privado
 function updateSaveBtnLabel() {
   const btn = document.getElementById('saveTimelineBtn');
-  if (btn) { btn.textContent = t('btn_save'); btn.disabled = false; }
+  if (btn) { btn.innerHTML = iconText('save', t('btn_save')); btn.disabled = false; }
   // Esconde o botão de visibilidade quando não há lightshow carregado
   const visBtn = document.getElementById('studioVisibilityBtn');
   if (visBtn) visBtn.style.display = window._activeTimelineId ? '' : 'none';

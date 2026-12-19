@@ -299,7 +299,7 @@ function _refreshDynamicI18n() {
   var hm = document.getElementById('hueMode'), cn = document.getElementById('selectedColorName');
   if (hm && cn && /^\d+$/.test(hm.textContent)) cn.textContent = effectName(+hm.textContent);
   var scanBtn = document.getElementById('scanBtn');
-  if (scanBtn && typeof scanRunning !== 'undefined') scanBtn.textContent = t(scanRunning ? 'ctrl_scan_stop' : 'ctrl_scan_start');
+  if (scanBtn && typeof scanRunning !== 'undefined') scanBtn.innerHTML = iconText(scanRunning ? 'square' : 'play', t(scanRunning ? 'ctrl_scan_stop' : 'ctrl_scan_start'));
   if (typeof updateManagerUI === 'function') updateManagerUI();
   if (typeof updateSelectionHint === 'function') updateSelectionHint();
   if (typeof renderPlayerTimeline === 'function' && SPA.current() === 'studio') renderPlayerTimeline();
@@ -381,6 +381,16 @@ function getTimelinesRef(uid) {
 }
 
 // Escapa caracteres HTML perigosos para evitar XSS
+// Icon from img/icons.svg (Lucide, ISC). `name` must be a literal from the code, never user data.
+// Drawn with currentColor, so it follows the text/theme colour (.icon in css/style.css).
+function icon(name, cls) {
+  return '<svg class="icon' + (cls ? ' ' + cls : '') + '" aria-hidden="true"><use href="/img/icons.svg#' + name + '"/></svg>';
+}
+// Icon + translated text for a button/label (the text is escaped), to assign to innerHTML.
+function iconText(name, text) {
+  return icon(name) + (text ? ' ' + escapeHtml(text) : '');
+}
+
 function escapeHtml(s) {
   return String(s)
     .replace(/&/g,'&amp;').replace(/</g,'&lt;')

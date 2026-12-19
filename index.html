@@ -276,6 +276,7 @@
 
 /* Like buttons (community feed + viewer) */
 .comm-like-btn { white-space: nowrap; }
+.comm-like-btn.liked .icon { fill: currentColor; }
 .comm-like-btn.liked { color: color-mix(in srgb, #f43f5e 75%, var(--text)); } /* red that keeps contrast on light and dark themes */
 
 /* Connecting state */
@@ -454,8 +455,8 @@
      onclick="if(event.target===this)closeSignInModal()">
   <div class="modal-box" style="max-width:340px;width:92%">
     <div class="modal-header">
-      <div class="modal-title" id="siModalTitle">🔐 <span data-i18n="sign_in_title">Sign In</span></div>
-      <button class="modal-close" onclick="closeSignInModal()">✕</button>
+      <div class="modal-title" id="siModalTitle"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#lock"/></svg> <span data-i18n="sign_in_title">Sign In</span></div>
+      <button class="modal-close" onclick="closeSignInModal()"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#x"/></svg></button>
     </div>
 
     <!-- form wrapper so browsers recognise these as login fields and offer autofill -->
@@ -514,18 +515,18 @@
 <div id="managerModal" class="modal-overlay" style="display:none" onclick="onOverlayClick(event)">
   <div class="modal-box">
     <div class="modal-header">
-      <div class="modal-title">⚡ Lightstick Manager</div>
-      <button class="modal-close" onclick="closeManager()">✕</button>
+      <div class="modal-title"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#zap"/></svg> Lightstick Manager</div>
+      <button class="modal-close" onclick="closeManager()"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#x"/></svg></button>
     </div>
     <div class="how-to-connect-box">
       <div class="how-to-connect-title" data-i18n="mgr_how">How to connect:</div>
       <div class="device-row">
-        <span class="device-icon">⚡</span>
+        <span class="device-icon"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#zap"/></svg></span>
         <span><span data-i18n="mgr_look_for">Look for:</span> <strong>TAEMIN LIGHTSTICK</strong></span>
       </div>
     </div>
-    <div class="modal-warning" data-i18n="mgr_battery_warn">⚠️ Keep batteries charged for accurate colors.</div>
-    <button class="btn-pair" id="pairBtn" onclick="doPair()">⚡ Pair New Lightstick</button>
+    <div class="modal-warning"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#triangle-alert"/></svg> <span data-i18n="mgr_battery_warn">Keep batteries charged for accurate colors.</span></div>
+    <button class="btn-pair" id="pairBtn" onclick="doPair()"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#zap"/></svg> Pair New Lightstick</button>
     <div class="connected-devices" id="connectedDevices">
       <div class="no-devices" id="noDevicesMsg" data-i18n="ctrl_no_connected">No lightsticks connected</div>
     </div>
@@ -551,13 +552,13 @@
 
     <!-- ── Profile ───────────────────────────────────────────── -->
     <section class="profile-section">
-      <h2 class="profile-section-title">👤 <span data-i18n="profile_info_title">Profile Info</span></h2>
+      <h2 class="profile-section-title"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#user"/></svg> <span data-i18n="profile_info_title">Profile Info</span></h2>
 
       <div class="profile-identity">
         <div class="profile-avatar-wrap">
           <div class="profile-avatar-lg" id="profileAvatarLg"></div>
           <label class="profile-avatar-edit-btn" title="Change photo" data-i18n-title="profile_change_photo">
-            ✏️
+            <svg class="icon" aria-hidden="true"><use href="/img/icons.svg#pencil"/></svg>
             <input type="file" id="profileFileInput" accept="image/*" style="display:none"
                    onchange="profileFileChanged(this)">
           </label>
@@ -589,7 +590,7 @@
 
     <!-- ── Password ──────────────────────────────────────────── -->
     <section class="profile-section">
-      <h2 class="profile-section-title">🔒 <span data-i18n="profile_pass_title">Change Password</span></h2>
+      <h2 class="profile-section-title"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#lock"/></svg> <span data-i18n="profile_pass_title">Change Password</span></h2>
       <div class="profile-field">
         <label for="profileCurrentPass" data-i18n="profile_current_pass">Current password</label>
         <input type="password" id="profileCurrentPass" class="csm-input"
@@ -615,7 +616,7 @@
 
     <!-- ── Delete account (deleteMyAccount in js/profile.js) ─────── -->
     <section class="profile-section profile-danger">
-      <h2 class="profile-section-title">⚠️ <span data-i18n="profile_del_title">Delete account</span></h2>
+      <h2 class="profile-section-title"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#triangle-alert"/></svg> <span data-i18n="profile_del_title">Delete account</span></h2>
       <p class="profile-danger-text" data-i18n="profile_del_body">This permanently deletes your account and everything linked to it: your lightshows, community posts, likes, Guess the Song results and tickets. It cannot be undone.</p>
       <div class="profile-field">
         <label for="profileDelPass" data-i18n="profile_current_pass">Current password</label>
@@ -672,7 +673,7 @@
   <section class="home-preview-section" id="homePreviewSection" style="display:none">
     <div class="home-preview-block">
       <div class="home-preview-header">
-        <h2 class="home-preview-title" data-i18n="preview_community_title">Community</h2>
+        <h2 class="home-preview-title"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#globe"/></svg> <span data-i18n="preview_community_title">Community</span></h2>
         <a href="#" onclick="event.preventDefault();SPA.navigate('community')"
            class="home-preview-link" data-i18n="preview_see_all">See all →</a>
       </div>
@@ -680,7 +681,7 @@
     </div>
     <div class="home-preview-block">
       <div class="home-preview-header">
-        <h2 class="home-preview-title" data-i18n="preview_my_title">My Lightshows</h2>
+        <h2 class="home-preview-title"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#save"/></svg> <span data-i18n="preview_my_title">My Lightshows</span></h2>
         <a href="#lightshows" onclick="event.preventDefault();SPA.navigate('lightshows')"
            class="home-preview-link" data-i18n="preview_see_all">See all →</a>
       </div>
@@ -760,38 +761,38 @@
       <p class="ls-subtitle" data-i18n="ls_subtitle">Your saved lightshows</p>
     </div>
     <button class="btn btn-primary" onclick="openCreateShowModal()"
-            style="gap:0.4rem;display:inline-flex;align-items:center" data-i18n="ls_create_new">
-      ➕ New
+            style="gap:0.4rem;display:inline-flex;align-items:center">
+      <svg class="icon" aria-hidden="true"><use href="/img/icons.svg#plus"/></svg> <span data-i18n="ls_create_new">New</span>
     </button>
   </div>
 
   <!-- Loading -->
   <div id="lsLoading" class="ls-state">
-    <div class="ls-state-icon" data-i18n="ls_loading_icon">⏳</div>
+    <div class="ls-state-icon"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#hourglass"/></svg></div>
     <div class="ls-state-title" data-i18n="ls_loading_title">Loading…</div>
   </div>
 
   <!-- Not signed in -->
   <div id="lsSignIn" class="ls-state" style="display:none">
-    <div class="ls-state-icon">🔐</div>
+    <div class="ls-state-icon"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#lock"/></svg></div>
     <div class="ls-state-title" data-i18n="ls_signin_title">Sign in to see your lightshows</div>
     <div class="ls-state-body" data-i18n="ls_signin_body">Your lightshows are saved to your account.</div>
-    <button class="btn btn-primary" onclick="openSignInModal()" data-i18n="ls_signin_btn">🔐 Sign in</button>
+    <button class="btn btn-primary" onclick="openSignInModal()"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#lock"/></svg> <span data-i18n="ls_signin_btn">Sign in</span></button>
   </div>
 
   <!-- Empty -->
   <div id="lsEmpty" class="ls-state" style="display:none">
-    <div class="ls-state-icon" data-i18n="ls_empty_icon">🎵</div>
+    <div class="ls-state-icon"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#music"/></svg></div>
     <div class="ls-state-title" data-i18n="ls_empty_title">No lightshows yet</div>
     <div class="ls-state-body" data-i18n="ls_empty_body">Create your first lightshow synced with a YouTube video.</div>
-    <button class="btn btn-primary" onclick="openCreateShowModal()" data-i18n="ls_empty_btn">🎬 Create first LightShow</button>
+    <button class="btn btn-primary" onclick="openCreateShowModal()"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#clapperboard"/></svg> <span data-i18n="ls_empty_btn">Create first LightShow</span></button>
   </div>
 
   <!-- Error -->
   <div id="lsError" class="ls-state" style="display:none">
-    <div class="ls-state-icon" data-i18n="ls_error_icon">⚠️</div>
+    <div class="ls-state-icon"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#triangle-alert"/></svg></div>
     <div class="ls-state-title" id="lsErrorMsg" data-i18n="ls_error_title">Error loading</div>
-    <button class="btn btn-ghost" onclick="loadShows()" data-i18n="ls_retry">↩ Try again</button>
+    <button class="btn btn-ghost" onclick="loadShows()"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#undo-2"/></svg> <span data-i18n="ls_retry">Try again</span></button>
   </div>
 
   <!-- Grid -->
@@ -808,7 +809,7 @@
 
 <!-- Loading / error -->
 <div id="viewerLoading" class="viewer-state-wrap">
-  <div class="viewer-state-msg" data-i18n="viewer_loading">⏳ Loading lightshow…</div>
+  <div class="viewer-state-msg"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#hourglass"/></svg> <span data-i18n="viewer_loading">Loading lightshow…</span></div>
 </div>
 <div id="viewerError" class="viewer-state-wrap" style="display:none">
   <div class="viewer-state-msg viewer-state-error" id="viewerErrorMsg" data-i18n="viewer_error">Error</div>
@@ -828,7 +829,7 @@
   <div class="viewer-video-wrap">
     <div id="viewerYTFrame"></div>
     <div id="viewerYTPlaceholder" class="viewer-yt-placeholder">
-      <span>🎬</span><br><span data-i18n="viewer_no_video">No video linked</span>
+      <span><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#clapperboard"/></svg></span><br><span data-i18n="viewer_no_video">No video linked</span>
     </div>
   </div>
 
@@ -836,19 +837,19 @@
   <div class="vp-bar">
     <div class="vp-controls-row">
       <div class="vp-btn-group">
-        <button class="vp-btn-play" id="vpPlayBtn" onclick="vpTogglePlay()" title="Play / Pause" data-i18n-title="vp_play_pause">▶</button>
-        <button class="vp-btn-stop" id="vpStopBtn" onclick="vpStop()" title="Stop" data-i18n-title="vp_stop">■</button>
+        <button class="vp-btn-play" id="vpPlayBtn" onclick="vpTogglePlay()" title="Play / Pause" data-i18n-title="vp_play_pause"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#play"/></svg></button>
+        <button class="vp-btn-stop" id="vpStopBtn" onclick="vpStop()" title="Stop" data-i18n-title="vp_stop"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#square"/></svg></button>
       </div>
       <div class="vp-info">
         <div class="vp-title" id="viewerTitle">LightShow</div>
       </div>
       <div class="vp-right">
         <button class="btn btn-sm vis-toggle-btn vis-private" id="viewerVisibilityBtn"
-                onclick="viewerToggleVisibility()" style="display:none" title="Private">🔒</button>
+                onclick="viewerToggleVisibility()" style="display:none" title="Private"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#lock"/></svg></button>
         <button class="btn btn-ghost btn-sm comm-like-btn viewer-like-btn" id="viewerLikeBtn"
-                onclick="viewerToggleLike()" style="display:none" title="Like">♡ 0</button>
+                onclick="viewerToggleLike()" style="display:none" title="Like"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#heart"/></svg> 0</button>
         <a class="vp-edit-btn" id="viewerEditBtn" href="#" style="display:none"
-           data-i18n="viewer_edit">✏️ Edit</a>
+          ><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#pencil"/></svg> <span data-i18n="viewer_edit">Edit</span></a>
         <div class="vp-ble-status" id="viewerBleStatus">
           <span id="viewerStatusDot" class="viewer-connect-status"></span>
           <span data-ble-text>Not connected</span>
@@ -917,7 +918,7 @@
   <div class="player-video-full" id="playerVideoFull">
     <div id="ytPlaceholder" class="player-yt-placeholder">
       <div class="player-yt-placeholder-inner">
-        <span>🎬</span>
+        <span><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#clapperboard"/></svg></span>
         <p data-i18n="player_placeholder">Paste a YouTube URL and press Load</p>
       </div>
     </div>
@@ -932,13 +933,13 @@
 
     <!-- Row 1: transport + title + lightstick -->
     <div class="peb-row peb-top">
-      <button class="vp-btn-play" id="playPauseBtn" onclick="toggleVideoPlay()">▶</button>
+      <button class="vp-btn-play" id="playPauseBtn" onclick="toggleVideoPlay()"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#play"/></svg></button>
       <span class="peb-show-title" id="pebShowTitle">-</span>
       <div class="peb-spacer"></div>
       <div class="status-dot" data-ble-dot></div>
       <span class="status-text peb-status-text" data-ble-text>Not connected</span>
       <button class="btn btn-sm vis-toggle-btn vis-private" id="studioVisibilityBtn"
-              onclick="studioToggleVisibility()" style="display:none">🔒 Private</button>
+              onclick="studioToggleVisibility()" style="display:none"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#lock"/></svg> Private</button>
     </div>
 
     <!-- Row 2: zoom + time + mark + dur -->
@@ -983,14 +984,14 @@
     <!-- Mobile: add toolbar (touch-only) -->
     <div class="mobile-add-bar">
       <span class="mobile-bar-label" data-i18n="studio_at_cursor">At cursor:</span>
-      <button class="btn btn-ghost btn-sm" onclick="mobileAddColor()" data-i18n="studio_color_btn">🎨 Color</button>
+      <button class="btn btn-ghost btn-sm" onclick="mobileAddColor()"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#palette"/></svg> <span data-i18n="studio_color_btn">Color</span></button>
     </div>
     <!-- Mobile: selected keyframe toolbar -->
     <div id="mobileKfBar" class="mobile-kf-bar" style="display:none">
       <span class="mobile-bar-label" id="mobileKfLabel">Seg #1</span>
-      <button class="btn btn-ghost btn-sm" onclick="mobileKfColor()" data-i18n="studio_color_btn">🎨 Color</button>
-      <button id="mobileKfAnimBtn" class="btn btn-ghost btn-sm" onclick="mobileKfCycleAnim()">🔲 Solid</button>
-      <button class="btn btn-danger btn-sm" onclick="mobileKfDelete()">🗑️</button>
+      <button class="btn btn-ghost btn-sm" onclick="mobileKfColor()"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#palette"/></svg> <span data-i18n="studio_color_btn">Color</span></button>
+      <button id="mobileKfAnimBtn" class="btn btn-ghost btn-sm" onclick="mobileKfCycleAnim()"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#square"/></svg> Solid</button>
+      <button class="btn btn-danger btn-sm" onclick="mobileKfDelete()"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#trash-2"/></svg></button>
     </div>
 
     <!-- Colour hint row (hidden) -->
@@ -1002,26 +1003,26 @@
 
     <!-- Row 3: BPM + save/load -->
     <div class="peb-row peb-actions">
-      <button id="tapBtn" class="btn btn-ghost beat-tap-btn" onclick="tapBeat()" data-i18n="btn_tap">🥁 Tap</button>
+      <button id="tapBtn" class="btn btn-ghost beat-tap-btn" onclick="tapBeat()"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#drum"/></svg> <span data-i18n="btn_tap">Tap</span></button>
       <span class="beat-label">BPM</span>
       <input id="bpmInput" class="beat-bpm-input" type="number" min="40" max="300"
              placeholder="–" oninput="onBpmInput(this.value)">
-      <button class="btn btn-ghost btn-sm" style="opacity:0.5" onclick="clearBeats()" data-i18n="btn_beat_clear">✕ Beat</button>
+      <button class="btn btn-ghost btn-sm" style="opacity:0.5" onclick="clearBeats()"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#x"/></svg> <span data-i18n="btn_beat_clear">Beat</span></button>
       <div class="peb-spacer"></div>
       <!-- File menu: export / import the segments as a JSON file -->
       <details class="peb-menu" id="studioFileMenu">
-        <summary class="btn btn-ghost btn-sm peb-menu-btn" data-i18n="studio_file_menu">📁 File</summary>
+        <summary class="btn btn-ghost btn-sm peb-menu-btn"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#folder"/></svg> <span data-i18n="studio_file_menu">File</span></summary>
         <div class="peb-menu-list">
-          <button class="peb-menu-item" onclick="studioFileMenuClose();exportKf()" data-i18n="btn_export">⬇ Export</button>
-          <button class="peb-menu-item" onclick="studioFileMenuClose();importKf()" data-i18n="btn_import">⬆ Import</button>
+          <button class="peb-menu-item" onclick="studioFileMenuClose();exportKf()"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#download"/></svg> <span data-i18n="btn_export">Export</span></button>
+          <button class="peb-menu-item" onclick="studioFileMenuClose();importKf()"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#upload"/></svg> <span data-i18n="btn_import">Import</span></button>
         </div>
       </details>
-      <button id="saveTimelineBtn"  class="btn btn-primary btn-sm" onclick="onSaveClick()" data-i18n="btn_save">💾 Save</button>
+      <button id="saveTimelineBtn"  class="btn btn-primary btn-sm" onclick="onSaveClick()"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#save"/></svg> <span data-i18n="btn_save">Save</span></button>
     </div>
 
     <!-- Keyboard & mouse shortcuts (desktop) -->
     <details class="studio-help">
-      <summary class="studio-help-summary" data-i18n="studio_help_title">⌨️ Shortcuts &amp; commands</summary>
+      <summary class="studio-help-summary"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#keyboard"/></svg> <span data-i18n="studio_help_title">Shortcuts &amp; commands</span></summary>
       <ul class="studio-help-list">
         <li><kbd data-i18n="studio_help_k_space">Space</kbd><span data-i18n="studio_help_d_space">Play / pause the video</span></li>
         <li><kbd data-i18n="studio_help_k_rclick_track">Right-click timeline</kbd><span data-i18n="studio_help_d_rclick_track">Add a color segment</span></li>
@@ -1036,7 +1037,7 @@
     </details>
 
     <!-- Warning shown on phones, where the shortcuts above aren't available -->
-    <div class="studio-help-mobile-note" data-i18n="studio_help_mobile">⚠️ Keyboard, right-click and Ctrl shortcuts aren't available on phones. On mobile: tap the 🎨 button to add a color, tap a segment to select it, and long-press a segment for options (color, effects, delete). For the full experience, use a computer with a keyboard and mouse.</div>
+    <div class="studio-help-mobile-note"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#triangle-alert"/></svg> <span data-i18n="studio_help_mobile">Keyboard, right-click and Ctrl shortcuts aren't available on phones. On mobile: tap the <svg class="icon" aria-hidden="true"><use href="/img/icons.svg#palette"/></svg> button to add a color, tap a segment to select it, and long-press a segment for options (color, effects, delete). For the full experience, use a computer with a keyboard and mouse.</span></div>
 
   </div><!-- .player-editor-bar -->
 
@@ -1045,13 +1046,13 @@
        onclick="if(event.target===this)closeTimelinesModal()">
     <div class="modal-box" style="width:min(600px,95vw);max-height:80vh;display:flex;flex-direction:column">
       <div class="modal-header">
-        <div class="modal-title" data-i18n="preview_my_title">📂 My Lightshows</div>
-        <button class="modal-close" onclick="closeTimelinesModal()">✕</button>
+        <div class="modal-title"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#folder-open"/></svg> <span data-i18n="preview_my_title">My Lightshows</span></div>
+        <button class="modal-close" onclick="closeTimelinesModal()"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#x"/></svg></button>
       </div>
       <div style="display:flex;gap:0.5rem;margin-bottom:1rem">
         <button class="btn btn-ghost btn-sm"
           onclick="window._activeTimelineId=null;window._activeTimelineTitle=null;playerKeyframes=[];renderPlayerTimeline();renderBeatGrid();renderTimeRuler();closeTimelinesModal();updateSaveBtnLabel()">
-          <span data-i18n="btn_new">➕ New</span>
+          <span><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#plus"/></svg> <span data-i18n="btn_new">New</span></span>
         </button>
       </div>
       <div id="timelinesModalList" style="overflow-y:auto;flex:1;display:flex;flex-direction:column;gap:0.5rem"></div>
@@ -1062,17 +1063,17 @@
   <div id="playerContextMenu" class="ctx-menu" style="display:none">
     <!-- Track background right-click -->
     <div id="ctx-track-items">
-      <button class="ctx-menu-item" onclick="showColorPicker()" data-i18n="ctx_add_color">🎨 Add Color</button>
+      <button class="ctx-menu-item" onclick="showColorPicker()"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#palette"/></svg> <span data-i18n="ctx_add_color">Add Color</span></button>
     </div>
     <!-- Keyframe right-click -->
     <div id="ctx-kf-items" style="display:none">
-      <button class="ctx-menu-item" onclick="ctxKfChangeColor()" data-i18n="ctx_change_color">🎨 Change Color</button>
+      <button class="ctx-menu-item" onclick="ctxKfChangeColor()"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#palette"/></svg> <span data-i18n="ctx_change_color">Change Color</span></button>
       <div class="ctx-menu-separator"></div>
-      <button class="ctx-menu-item" data-anim="" onclick="ctxKfSetAnimation(null)" data-i18n="anim_solid">🔲 Solid</button>
-      <button class="ctx-menu-item" data-anim="flicker" onclick="ctxKfSetAnimation('flicker')" data-i18n="anim_flicker">⚡ Flicker</button>
-      <button class="ctx-menu-item" data-anim="wave" onclick="ctxKfSetAnimation('wave')" data-i18n="anim_wave">🌊 Wave</button>
-      <button class="ctx-menu-item" data-anim="fade-out" onclick="ctxKfSetAnimation('fade-out')" data-i18n="anim_fade_out">🌅 Fade Out</button>
-      <button class="ctx-menu-item" data-anim="fade-in" onclick="ctxKfSetAnimation('fade-in')" data-i18n="anim_fade_in">🌄 Fade In</button>
+      <button class="ctx-menu-item" data-anim="" onclick="ctxKfSetAnimation(null)"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#square"/></svg> <span data-i18n="anim_solid">Solid</span></button>
+      <button class="ctx-menu-item" data-anim="flicker" onclick="ctxKfSetAnimation('flicker')"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#zap"/></svg> <span data-i18n="anim_flicker">Flicker</span></button>
+      <button class="ctx-menu-item" data-anim="wave" onclick="ctxKfSetAnimation('wave')"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#waves"/></svg> <span data-i18n="anim_wave">Wave</span></button>
+      <button class="ctx-menu-item" data-anim="fade-out" onclick="ctxKfSetAnimation('fade-out')"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#sunset"/></svg> <span data-i18n="anim_fade_out">Fade Out</span></button>
+      <button class="ctx-menu-item" data-anim="fade-in" onclick="ctxKfSetAnimation('fade-in')"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#sunrise"/></svg> <span data-i18n="anim_fade_in">Fade In</span></button>
       <!-- Wave / Flicker settings (only for those two; Max replaces the 💡 bar) -->
       <div id="ctxAnimOpts" class="ctx-anim-opts" style="display:none">
         <label class="ctx-range-row">
@@ -1094,7 +1095,7 @@
       <div class="ctx-menu-separator"></div>
       <!-- Brightness -->
       <div id="ctxBrightRow" style="display:flex;align-items:center;gap:6px;padding:4px 12px 6px">
-        <span style="font-size:0.78rem;opacity:0.7;flex-shrink:0">💡</span>
+        <span style="font-size:0.78rem;opacity:0.7;flex-shrink:0"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#lightbulb"/></svg></span>
         <div id="playerBrightnessBar"
              style="position:relative;height:14px;flex:1;border-radius:7px;
                     background:linear-gradient(to right,#111,#fff);
@@ -1111,14 +1112,14 @@
               style="font-size:0.78rem;min-width:1.2em;text-align:right;opacity:0.75">8</span>
       </div>
       <div class="ctx-menu-separator"></div>
-      <button class="ctx-menu-item ctx-menu-item-danger" onclick="ctxKfDelete()" data-i18n="ctx_delete">🗑️ Delete</button>
+      <button class="ctx-menu-item ctx-menu-item-danger" onclick="ctxKfDelete()"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#trash-2"/></svg> <span data-i18n="ctx_delete">Delete</span></button>
     </div>
   </div>
 
   <!-- Color picker overlay -->
   <div id="colorPickerOverlay" class="ctx-overlay" style="display:none" onclick="if(event.target===this)hideColorPicker()">
     <div class="color-picker-box">
-      <div class="color-picker-title" id="colorPickerTitle">🎨 Choose a color</div>
+      <div class="color-picker-title" id="colorPickerTitle"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#palette"/></svg> Choose a color</div>
       <div id="colorPickerGrid" class="color-picker-grid"></div>
       <button class="ctx-cancel-btn" onclick="hideColorPicker()" data-i18n="dlg_cancel">Cancel</button>
     </div>
@@ -1136,8 +1137,8 @@
 <div id="feedbackModal" class="feedback-modal-overlay" style="display:none" onclick="if(event.target===this)closeFeedbackModal()">
   <div class="feedback-modal-box">
     <div class="feedback-modal-header">
-      <span class="feedback-modal-title" data-i18n="fb_modal_title">🐛 Feedback &amp; Bug Report</span>
-      <button class="feedback-modal-close" onclick="closeFeedbackModal()">✕</button>
+      <span class="feedback-modal-title"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#bug"/></svg> <span data-i18n="fb_modal_title">Feedback &amp; Bug Report</span></span>
+      <button class="feedback-modal-close" onclick="closeFeedbackModal()"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#x"/></svg></button>
     </div>
 
     <!-- Form state -->
@@ -1146,10 +1147,10 @@
       <div class="feedback-field">
         <label for="fbType" data-i18n="fb_type_lbl">TYPE</label>
         <select id="fbType">
-          <option value="bug" data-i18n="fb_type_bug">🐛 Bug Report</option>
-          <option value="feedback" data-i18n="fb_type_feedback">💬 Feedback</option>
-          <option value="suggestion" data-i18n="fb_type_suggestion">💡 Suggestion</option>
-          <option value="other" data-i18n="fb_type_other">📝 Other</option>
+          <option value="bug" data-i18n="fb_type_bug">Bug Report</option>
+          <option value="feedback" data-i18n="fb_type_feedback">Feedback</option>
+          <option value="suggestion" data-i18n="fb_type_suggestion">Suggestion</option>
+          <option value="other" data-i18n="fb_type_other">Other</option>
         </select>
       </div>
       <div class="feedback-field">
@@ -1165,15 +1166,15 @@
 
     <!-- Sign-in required state (shown when logged out) -->
     <div id="feedbackSignin" style="display:none" class="feedback-signin">
-      <div class="feedback-signin-icon">🔐</div>
+      <div class="feedback-signin-icon"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#lock"/></svg></div>
       <div class="feedback-signin-title" data-i18n="fb_signin_title">Sign in to send feedback</div>
       <div class="feedback-signin-body" data-i18n="fb_signin_body">You need an account to submit a ticket, so I can reply to you directly.</div>
-      <button class="btn btn-primary" onclick="feedbackGoSignIn()" data-i18n="fb_signin_btn">🔐 Sign In</button>
+      <button class="btn btn-primary" onclick="feedbackGoSignIn()"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#lock"/></svg> <span data-i18n="fb_signin_btn">Sign In</span></button>
     </div>
 
     <!-- Success state -->
     <div id="feedbackSuccess" style="display:none" class="feedback-success">
-      <div class="feedback-success-icon">✅</div>
+      <div class="feedback-success-icon"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#circle-check"/></svg></div>
       <div class="feedback-success-title" data-i18n="fb_thanks_title">Thank you!</div>
       <div class="feedback-success-body" data-i18n="fb_thanks_body">Your message was sent. I'll get back to you if you left an email.</div>
       <button class="btn btn-primary" onclick="closeFeedbackModal()" data-i18n="fb_close">Close</button>
@@ -1205,9 +1206,9 @@
         <span class="status-text" data-ble-text>Not connected</span>
       </div>
       <div class="info-row" data-ble-info style="display:none;margin:0;justify-content:center">
-        <div class="info-item"><span data-i18n="ctrl_battery">🔋 Battery</span>: <span class="info-val" data-ble-battery>--</span></div>
+        <div class="info-item"><span><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#battery-full"/></svg> <span data-i18n="ctrl_battery">Battery</span></span>: <span class="info-val" data-ble-battery>--</span></div>
       </div>
-      <button class="btn btn-primary ctrl-hero-btn" onclick="openManager()" data-i18n="btn_manager">⚡ Lightstick Manager</button>
+      <button class="btn btn-primary ctrl-hero-btn" onclick="openManager()"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#zap"/></svg> <span data-i18n="btn_manager">Lightstick Manager</span></button>
     </div>
   </div>
 
@@ -1215,7 +1216,7 @@
 
   <!-- Color + Brightness -->
   <div class="card ctrl-grid-full" style="animation-delay:0.06s">
-    <div class="card-title"><span class="card-icon">🎨</span> <span data-i18n="ctrl_color_title">Select Color</span></div>
+    <div class="card-title"><span class="card-icon"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#palette"/></svg></span> <span data-i18n="ctrl_color_title">Select Color</span></div>
     <div id="colorSegments" class="ctrl-color-bar" style="margin-bottom:0.5rem"></div>
     <div style="font-size:0.75rem;color:var(--muted);text-align:center;margin-bottom:1.1rem">
       <span data-i18n="ctrl_mode_lbl">Mode</span> <span id="hueMode">--</span> &nbsp;·&nbsp; <span id="selectedColorName" style="color:var(--text)">–</span>
@@ -1236,30 +1237,30 @@
 
   <!-- Auto modes -->
   <div class="card" style="animation-delay:0.10s">
-    <div class="card-title"><span class="card-icon">🎵</span> <span data-i18n="ctrl_auto_title">Auto Modes</span></div>
+    <div class="card-title"><span class="card-icon"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#music"/></svg></span> <span data-i18n="ctrl_auto_title">Auto Modes</span></div>
     <div style="display:flex;flex-wrap:wrap;gap:0.5rem">
       <button class="ctrl-mode-btn" onclick="sendAutoMode(0x01)">
-        <span class="mode-icon">🎉</span>Party
+        <span class="mode-icon"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#party-popper"/></svg></span>Party
       </button>
       <button class="ctrl-mode-btn" onclick="sendAutoMode(0x02)">
-        <span class="mode-icon">🌿</span>Therapy
+        <span class="mode-icon"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#leaf"/></svg></span>Therapy
       </button>
       <button class="ctrl-mode-btn" onclick="sendAutoMode(0x04)">
-        <span class="mode-icon">🕯️</span>Candle
+        <span class="mode-icon"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#flame"/></svg></span>Candle
       </button>
       <button class="ctrl-mode-btn" onclick="sendAutoMode(0x06)">
-        <span class="mode-icon">🌈</span>Colory
+        <span class="mode-icon"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#rainbow"/></svg></span>Colory
       </button>
     </div>
     <div style="display:flex;gap:0.5rem;margin-top:0.5rem">
-      <button class="btn btn-ghost" style="flex:1" onclick="sendAlways()" data-i18n="ctrl_always_on">💡 Always On</button>
-      <button class="btn btn-danger" style="flex:1" onclick="sendLightOff()" data-i18n="ctrl_light_off">⚫ Off</button>
+      <button class="btn btn-ghost" style="flex:1" onclick="sendAlways()"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#lightbulb"/></svg> <span data-i18n="ctrl_always_on">Always On</span></button>
+      <button class="btn btn-danger" style="flex:1" onclick="sendLightOff()"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#power"/></svg> <span data-i18n="ctrl_light_off">Off</span></button>
     </div>
   </div>
 
   <!-- Beat Detection -->
   <div class="card" id="bdCard" style="animation-delay:0.14s">
-    <div class="card-title"><span class="card-icon">🎤</span> <span data-i18n="ctrl_beat_title">Beat Detection</span></div>
+    <div class="card-title"><span class="card-icon"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#mic"/></svg></span> <span data-i18n="ctrl_beat_title">Beat Detection</span></div>
     <p style="font-size:0.78rem;color:var(--muted);margin:0 0 0.8rem" data-i18n="ctrl_beat_desc">
       Opens your microphone and flashes the lightstick on every beat.
     </p>
@@ -1267,16 +1268,16 @@
     <!-- Modo -->
     <div style="display:flex;gap:0.5rem;margin-bottom:0.8rem">
       <button id="bdModeFlash" class="ctrl-mode-btn bd-mode-active" onclick="bdSetMode('flash')" style="flex:1">
-        <span class="mode-icon">💡</span><span data-i18n="ctrl_beat_flash">Brightness Flash</span>
+        <span class="mode-icon"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#lightbulb"/></svg></span><span data-i18n="ctrl_beat_flash">Brightness Flash</span>
       </button>
       <button id="bdModeColor" class="ctrl-mode-btn" onclick="bdSetMode('color')" style="flex:1">
-        <span class="mode-icon">🎨</span><span data-i18n="ctrl_beat_color">Random Colors</span>
+        <span class="mode-icon"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#palette"/></svg></span><span data-i18n="ctrl_beat_color">Random Colors</span>
       </button>
     </div>
 
     <!-- Toggle + BPM -->
     <div style="display:flex;align-items:center;gap:0.75rem">
-      <button id="bdToggleBtn" class="btn btn-ghost" style="min-width:120px" onclick="bdToggle()" data-i18n="bd_listen">🎤 Listen</button>
+      <button id="bdToggleBtn" class="btn btn-ghost" style="min-width:120px" onclick="bdToggle()"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#mic"/></svg> <span data-i18n="bd_listen">Listen</span></button>
       <div style="display:flex;align-items:center;gap:0.4rem;font-size:0.82rem;color:var(--muted)">
         <div id="bdBeatDot" class="bd-beat-dot"></div>
         <span id="bdBpmVal" style="font-weight:700;color:var(--text);min-width:2em">-</span>
@@ -1341,7 +1342,7 @@
           Auto-scan - cycles through all modes automatically
         </div>
         <div style="display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap">
-          <button class="btn btn-primary" id="scanBtn" style="font-size:0.8rem" onclick="toggleScan()" data-i18n="ctrl_scan_start">▶ Start Scan</button>
+          <button class="btn btn-primary" id="scanBtn" style="font-size:0.8rem" onclick="toggleScan()"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#play"/></svg> <span data-i18n="ctrl_scan_start">Start Scan</span></button>
           <label style="font-size:0.78rem;color:var(--muted)" data-i18n="ctrl_interval">Interval:</label>
           <input type="number" id="scanInterval" value="3" min="1" max="30"
             style="width:55px;background:var(--card);border:1px solid var(--border);border-radius:6px;color:var(--text);padding:0.3rem;font-size:0.85rem">
@@ -1351,7 +1352,7 @@
       </div>
 
       <div style="margin-bottom:1rem;padding:0.6rem 0.75rem;background:color-mix(in srgb,var(--warn) 12%,var(--bg));border:1px solid color-mix(in srgb,var(--warn) 35%,transparent);border-radius:8px;font-size:0.78rem;color:color-mix(in srgb,var(--warn) 70%,var(--text))">
-        <span data-i18n-html="ctrl_white_note_html">⚠️ Modes 29–31 (0x1D–0x1F) and above always produce <strong>white</strong> - not included in the main buttons.</span>
+        <svg class="icon" aria-hidden="true"><use href="/img/icons.svg#triangle-alert"/></svg> <span data-i18n-html="ctrl_white_note_html">Modes 29–31 (0x1D–0x1F) and above always produce <strong>white</strong> - not included in the main buttons.</span>
         <div style="margin-top:0.4rem;display:flex;gap:0.4rem;flex-wrap:wrap">
           <button class="btn btn-ghost" style="font-size:0.75rem;padding:0.25rem 0.6rem" onclick="sendPacket(0x15,[29,1])"><span data-i18n="ctrl_white">White</span> 0x1D</button>
           <button class="btn btn-ghost" style="font-size:0.75rem;padding:0.25rem 0.6rem" onclick="sendPacket(0x15,[30,1])"><span data-i18n="ctrl_white">White</span> 0x1E</button>
@@ -1362,11 +1363,11 @@
       <div>
         <div style="font-size:0.75rem;color:var(--muted);margin-bottom:0.5rem" data-i18n="ctrl_quick_queries">Quick queries</div>
         <div style="display:flex;gap:0.4rem;flex-wrap:wrap">
-          <button class="btn btn-ghost" style="font-size:0.75rem;padding:0.3rem 0.6rem" onclick="sendPacket(0x16,[])" data-i18n="ctrl_battery">🔋 Battery</button>
+          <button class="btn btn-ghost" style="font-size:0.75rem;padding:0.3rem 0.6rem" onclick="sendPacket(0x16,[])"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#battery-full"/></svg> <span data-i18n="ctrl_battery">Battery</span></button>
           <button class="btn btn-ghost" style="font-size:0.75rem;padding:0.3rem 0.6rem" onclick="sendPacket(0xC6,[])">LED C6</button>
           <button class="btn btn-ghost" style="font-size:0.75rem;padding:0.3rem 0.6rem" onclick="sendPacket(0xC8,[])">LED C8</button>
           <button class="btn btn-ghost" style="font-size:0.75rem;padding:0.3rem 0.6rem" onclick="sendPacket(0xCA,[])">LED CA</button>
-          <button class="btn btn-ghost" style="font-size:0.75rem;padding:0.3rem 0.6rem" onclick="queryLEDState()">🔄 Refresh LEDs</button>
+          <button class="btn btn-ghost" style="font-size:0.75rem;padding:0.3rem 0.6rem" onclick="queryLEDState()"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#refresh-cw"/></svg> Refresh LEDs</button>
         </div>
       </div>
 
@@ -1404,24 +1405,24 @@
 
   <!-- Estado: a carregar -->
   <div id="commLoading" class="comm-state">
-    <div class="comm-state-icon">⏳</div>
+    <div class="comm-state-icon"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#hourglass"/></svg></div>
     <div data-i18n="comm_loading">Loading…</div>
   </div>
 
   <!-- Estado: sem posts -->
   <div id="commEmpty" class="comm-state" style="display:none">
-    <div class="comm-state-icon">🎵</div>
+    <div class="comm-state-icon"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#music"/></svg></div>
     <div class="comm-state-title" data-i18n="comm_empty_title">No lightshows yet</div>
     <div class="comm-state-body" data-i18n="comm_empty_body">Be the first to share your lightshow!</div>
-    <button class="btn btn-primary" onclick="SPA.navigate('lightshows')" data-i18n="hero_my_lightshows">💾 My Lightshows</button>
+    <button class="btn btn-primary" onclick="SPA.navigate('lightshows')"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#save"/></svg> <span data-i18n="hero_my_lightshows">My Lightshows</span></button>
   </div>
 
   <!-- Estado: erro -->
   <div id="commError" class="comm-state" style="display:none">
-    <div class="comm-state-icon">⚠️</div>
+    <div class="comm-state-icon"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#triangle-alert"/></svg></div>
     <div class="comm-state-title" data-i18n="comm_error">Error loading</div>
     <div id="commErrorMsg" style="font-size:0.8rem;color:var(--muted);margin-top:0.25rem"></div>
-    <button class="btn btn-ghost" onclick="loadCommunityFeed()" data-i18n="comm_retry">↩ Try again</button>
+    <button class="btn btn-ghost" onclick="loadCommunityFeed()"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#undo-2"/></svg> <span data-i18n="comm_retry">Try again</span></button>
   </div>
 
   <!-- Grelha de cards -->
@@ -1437,7 +1438,7 @@
   <div class="about-page">
 
     <div class="about-hero">
-      <div class="about-hero-icon">🌊</div>
+      <div class="about-hero-icon"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#waves"/></svg></div>
       <h1 class="about-title">LightStickWaves</h1>
       <p class="about-subtitle" data-i18n="about_subtitle">A fan-made lightstick controller for TAEMIN &amp; SHINee fans</p>
     </div>
@@ -1445,25 +1446,25 @@
     <div class="about-cards">
 
       <div class="about-card">
-        <div class="about-card-icon">💡</div>
+        <div class="about-card-icon"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#lightbulb"/></svg></div>
         <h2 class="about-card-title" data-i18n="about_what_title">What is this?</h2>
         <p class="about-card-body" data-i18n="about_what_body">LightStickWaves is a free web app that lets you control your TAEMIN lightstick wirelessly via Bluetooth, directly from your browser - no app install needed. You can create custom lightshows synced to YouTube videos and share them with other fans.</p>
       </div>
 
       <div class="about-card">
-        <div class="about-card-icon">🎤</div>
+        <div class="about-card-icon"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#mic"/></svg></div>
         <h2 class="about-card-title" data-i18n="about_why_title">Why was it created?</h2>
         <p class="about-card-body" data-i18n="about_why_body">As a fan attending concerts and fan events, I wanted a way to coordinate lightstick colours with the music - something that felt magical and connected fans together. This project started as a personal experiment and grew into something I wanted to share with the whole fandom.</p>
       </div>
 
       <div class="about-card">
-        <div class="about-card-icon">🛠️</div>
+        <div class="about-card-icon"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#wrench"/></svg></div>
         <h2 class="about-card-title" data-i18n="about_how_title">How does it work?</h2>
         <p class="about-card-body" data-i18n="about_how_body">The app uses the Web Bluetooth API (available in Chrome, Edge, and Bluefy on iOS) to connect to your lightstick. You can control brightness, colours and effects in real time, or build a full lightshow tied to a YouTube video and share it with the community.</p>
       </div>
 
       <div class="about-card">
-        <div class="about-card-icon">💜</div>
+        <div class="about-card-icon"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#heart"/></svg></div>
         <h2 class="about-card-title" data-i18n="about_free_title">Fan-made &amp; free</h2>
         <p class="about-card-body" data-i18n="about_free_body">This site is completely free and made with love by a fan. It is not affiliated with TAEMIN, SHINee, or any agency, label or company. All trademarks belong to their respective owners. Running costs are covered by voluntary donations - never by ads or paid features.</p>
       </div>
@@ -1482,52 +1483,52 @@
   <div class="about-page">
 
     <div class="about-hero">
-      <div class="about-hero-icon">📖</div>
+      <div class="about-hero-icon"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#book-open"/></svg></div>
       <h1 class="about-title" data-i18n="help_title">Help &amp; FAQ</h1>
       <p class="about-subtitle" data-i18n="help_subtitle">Everything you need to know to get started</p>
     </div>
 
     <!-- Browser compatibility -->
     <div class="help-section">
-      <h2 class="help-section-title" data-i18n="help_compat_title">🌐 Browser Compatibility</h2>
+      <h2 class="help-section-title"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#globe"/></svg> <span data-i18n="help_compat_title">Browser Compatibility</span></h2>
       <div class="help-compat-grid">
         <div class="help-compat-row compat-yes">
-          <span class="compat-icon">✅</span>
+          <span class="compat-icon"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#circle-check"/></svg></span>
           <div>
             <strong>Google Chrome</strong>
             <span class="compat-note" data-i18n="help_chrome_note">Fully supported - recommended</span>
           </div>
         </div>
         <div class="help-compat-row compat-yes">
-          <span class="compat-icon">✅</span>
+          <span class="compat-icon"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#circle-check"/></svg></span>
           <div>
             <strong>Microsoft Edge</strong>
             <span class="compat-note" data-i18n="help_edge_note">Fully supported</span>
           </div>
         </div>
         <div class="help-compat-row compat-no">
-          <span class="compat-icon">❌</span>
+          <span class="compat-icon"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#circle-x"/></svg></span>
           <div>
             <strong>Firefox</strong>
             <span class="compat-note" data-i18n="help_firefox_note">Web Bluetooth not supported</span>
           </div>
         </div>
         <div class="help-compat-row compat-no">
-          <span class="compat-icon">❌</span>
+          <span class="compat-icon"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#circle-x"/></svg></span>
           <div>
             <strong>Safari</strong>
             <span class="compat-note" data-i18n="help_safari_note">Web Bluetooth not supported</span>
           </div>
         </div>
         <div class="help-compat-row compat-partial">
-          <span class="compat-icon">⚠️</span>
+          <span class="compat-icon"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#triangle-alert"/></svg></span>
           <div>
             <strong data-i18n="help_chrome_android">Chrome on Android</strong>
             <span class="compat-note" data-i18n="help_android_note">Supported, but Bluetooth pairing may vary by device</span>
           </div>
         </div>
         <div class="help-compat-row compat-partial">
-          <span class="compat-icon">⚠️</span>
+          <span class="compat-icon"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#triangle-alert"/></svg></span>
           <div>
             <strong data-i18n="help_ios_bluefy">iOS - Bluefy browser</strong>
             <span class="compat-note" data-i18n-html="help_ios_note">Supported via the <a href="https://apps.apple.com/app/bluefy-web-ble-browser/id1492822055" target="_blank" rel="noopener" style="color:var(--accent)">Bluefy app</a> (free on App Store) - Safari and Chrome on iOS not supported</span>
@@ -1538,12 +1539,12 @@
 
     <!-- FAQ items -->
     <div class="help-section">
-      <h2 class="help-section-title" data-i18n="help_faq_title">❓ Frequently Asked Questions</h2>
+      <h2 class="help-section-title"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#circle-help"/></svg> <span data-i18n="help_faq_title">Frequently Asked Questions</span></h2>
       <div class="help-faqs">
 
         <div class="help-faq">
           <div class="help-faq-q" data-i18n="help_faq1_q">How do I connect my lightstick?</div>
-          <div class="help-faq-a" data-i18n-html="help_faq1_a">Click the ⚡ button in the bottom-right corner to open the Lightstick Manager. Make sure your lightstick is turned on, then click <strong>Connect</strong>. Your browser will show a Bluetooth popup - select <strong>TAEMIN LIGHTSTICK</strong> from the list and confirm.</div>
+          <div class="help-faq-a" data-i18n-html="help_faq1_a">Click the <svg class="icon" aria-hidden="true"><use href="/img/icons.svg#zap"/></svg> button in the bottom-right corner to open the Lightstick Manager. Make sure your lightstick is turned on, then click <strong>Connect</strong>. Your browser will show a Bluetooth popup - select <strong>TAEMIN LIGHTSTICK</strong> from the list and confirm.</div>
         </div>
 
         <div class="help-faq">
@@ -1606,7 +1607,7 @@
   <div class="about-page">
 
     <div class="about-hero">
-      <div class="about-hero-icon">📄</div>
+      <div class="about-hero-icon"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#file-text"/></svg></div>
       <h1 class="about-title" data-i18n="terms_title">Terms of Service</h1>
       <p class="about-subtitle" data-i18n="terms_updated">Last updated: June 2026</p>
     </div>
@@ -1678,10 +1679,10 @@
           </div>
           <div class="sg-bar-times"><span id="sgElapsed">0:00</span><span>0:16</span></div>
           <div class="sg-play-row">
-            <button class="sg-play" id="sgPlayBtn" onclick="sgTogglePlay()" disabled aria-label="Play">▶</button>
+            <button class="sg-play" id="sgPlayBtn" onclick="sgTogglePlay()" disabled aria-label="Play"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#play"/></svg></button>
             <span class="sg-play-hint" id="sgPlayHint"></span>
             <label class="sg-vol">
-              <span id="sgVolIcon" aria-hidden="true">🔊</span>
+              <span id="sgVolIcon" aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#volume-2"/></svg></span>
               <input type="range" id="sgVol" min="0" max="100" step="1" value="100" oninput="sgSetVolume(this.value)" aria-label="Volume">
             </label>
           </div>
@@ -1759,7 +1760,7 @@
         <h1 class="lab-title">Lightstick Lab</h1>
         <p class="lab-sub">Try every colour and effect on one or several lightsticks at once, and compare how each model reacts.</p>
       </div>
-      <button class="btn btn-primary btn-sm" onclick="openManager()">⚡ Lightstick Manager</button>
+      <button class="btn btn-primary btn-sm" onclick="openManager()"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#zap"/></svg> Lightstick Manager</button>
     </div>
 
     <!-- Which lightsticks receive the commands -->
@@ -1777,16 +1778,16 @@
     <section class="lab-panel">
       <h2 class="lab-h">Colours <span class="lab-count">28 modes</span></h2>
       <div class="lab-stepper">
-        <button class="btn btn-ghost lab-step-btn" onclick="labStep(-1)" aria-label="Previous colour">◀</button>
+        <button class="btn btn-ghost lab-step-btn" onclick="labStep(-1)" aria-label="Previous colour"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#chevron-left"/></svg></button>
         <div class="lab-step-now" id="labNow" aria-live="polite">Pick a colour to send it</div>
-        <button class="btn btn-ghost lab-step-btn" onclick="labStep(1)" aria-label="Next colour">▶</button>
+        <button class="btn btn-ghost lab-step-btn" onclick="labStep(1)" aria-label="Next colour"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#play"/></svg></button>
         <select id="labAutoSecs" class="lab-select" aria-label="Auto-step interval">
           <option value="1">1 s</option>
           <option value="2" selected>2 s</option>
           <option value="3">3 s</option>
           <option value="5">5 s</option>
         </select>
-        <button class="btn btn-ghost" id="labAutoBtn" onclick="labToggleAuto()">▶ Auto-step</button>
+        <button class="btn btn-ghost" id="labAutoBtn" onclick="labToggleAuto()"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#play"/></svg> Auto-step</button>
       </div>
       <div id="labColors" class="lab-colors"></div>
     </section>
@@ -1796,7 +1797,7 @@
       <h2 class="lab-h">Brightness</h2>
       <div id="labBright" class="lab-bright"></div>
       <div class="lab-row">
-        <button class="btn btn-ghost btn-sm" onclick="labLightOff()">⚫ Light off</button>
+        <button class="btn btn-ghost btn-sm" onclick="labLightOff()"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#power"/></svg> Light off</button>
       </div>
     </section>
 
@@ -1805,16 +1806,16 @@
       <h2 class="lab-h">Effects <span class="lab-count">run by the site, like in the Studio</span></h2>
       <p class="lab-hint">Uses the colour and brightness selected above.</p>
       <div class="lab-row">
-        <button class="btn btn-ghost lab-fx-btn" data-fx="flicker"  onclick="labStartFx('flicker')">⚡ Flicker</button>
-        <button class="btn btn-ghost lab-fx-btn" data-fx="wave"     onclick="labStartFx('wave')">🌊 Wave</button>
-        <button class="btn btn-ghost lab-fx-btn" data-fx="fade-in"  onclick="labStartFx('fade-in')">🌄 Fade in</button>
-        <button class="btn btn-ghost lab-fx-btn" data-fx="fade-out" onclick="labStartFx('fade-out')">🌅 Fade out</button>
+        <button class="btn btn-ghost lab-fx-btn" data-fx="flicker"  onclick="labStartFx('flicker')"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#zap"/></svg> Flicker</button>
+        <button class="btn btn-ghost lab-fx-btn" data-fx="wave"     onclick="labStartFx('wave')"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#waves"/></svg> Wave</button>
+        <button class="btn btn-ghost lab-fx-btn" data-fx="fade-in"  onclick="labStartFx('fade-in')"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#sunrise"/></svg> Fade in</button>
+        <button class="btn btn-ghost lab-fx-btn" data-fx="fade-out" onclick="labStartFx('fade-out')"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#sunset"/></svg> Fade out</button>
         <select id="labFadeSecs" class="lab-select" aria-label="Fade duration">
           <option value="2">2 s</option>
           <option value="3" selected>3 s</option>
           <option value="5">5 s</option>
         </select>
-        <button class="btn btn-danger btn-sm" onclick="labStopFx(true)">⏹ Stop</button>
+        <button class="btn btn-danger btn-sm" onclick="labStopFx(true)"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#square"/></svg> Stop</button>
       </div>
     </section>
 
@@ -1822,10 +1823,10 @@
     <section class="lab-panel">
       <h2 class="lab-h">Built-in modes <span class="lab-count">run by the lightstick itself</span></h2>
       <div class="lab-row">
-        <button class="btn btn-ghost" onclick="labAutoMode(0x01)">🎉 Party</button>
-        <button class="btn btn-ghost" onclick="labAutoMode(0x02)">🌿 Therapy</button>
-        <button class="btn btn-ghost" onclick="labAutoMode(0x04)">🕯️ Candle</button>
-        <button class="btn btn-ghost" onclick="labAutoMode(0x06)">🌈 Colory</button>
+        <button class="btn btn-ghost" onclick="labAutoMode(0x01)"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#party-popper"/></svg> Party</button>
+        <button class="btn btn-ghost" onclick="labAutoMode(0x02)"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#leaf"/></svg> Therapy</button>
+        <button class="btn btn-ghost" onclick="labAutoMode(0x04)"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#flame"/></svg> Candle</button>
+        <button class="btn btn-ghost" onclick="labAutoMode(0x06)"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#rainbow"/></svg> Colory</button>
       </div>
       <div class="lab-row">
         <label class="lab-inline" for="labModeType">Other mode (0-255)</label>
@@ -1844,7 +1845,7 @@
 
     <!-- What each lightstick actually shows -->
     <details class="lab-panel lab-notes-panel">
-      <summary class="lab-summary">📝 Notes: what each lightstick really shows</summary>
+      <summary class="lab-summary"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#notebook-pen"/></svg> Notes: what each lightstick really shows</summary>
       <p class="lab-hint">Write the colour you see for each mode. It is saved in this browser. Use "Copy JSON" to share the result.</p>
       <div class="lab-row">
         <button class="btn btn-ghost btn-sm" onclick="labCopyNotes()">Copy JSON</button>

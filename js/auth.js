@@ -63,7 +63,7 @@ function siShowLogin() {
   if (username)  username.style.display  = 'none';
   if (loginBtns) loginBtns.style.display = '';
   if (regBtns)   regBtns.style.display   = 'none';
-  if (title)     title.innerHTML = '🔐 ' + t('sign_in_title');
+  if (title)     title.innerHTML = iconText('lock', t('sign_in_title'));
   document.getElementById('siPassword')?.setAttribute('autocomplete', 'current-password');
   siClearError();
 }
@@ -77,7 +77,7 @@ function siShowRegister() {
   if (username)  username.style.display  = '';
   if (loginBtns) loginBtns.style.display = 'none';
   if (regBtns)   regBtns.style.display   = '';
-  if (title)     title.innerHTML = '✨ ' + t('signin_create');
+  if (title)     title.innerHTML = iconText('sparkles', t('signin_create'));
   document.getElementById('siPassword')?.setAttribute('autocomplete', 'new-password');
   siClearError();
   setTimeout(() => {
@@ -183,7 +183,7 @@ async function siForgotPassword() {
   siSetLoading(true);
   try {
     await firebase.auth().sendPasswordResetEmail(email);
-    siShowError('✅ ' + t('signin_reset_sent'));
+    siShowError(t('signin_reset_sent'));
   } catch(e) {
     siShowError(e.code === 'auth/user-not-found'
       ? t('signin_wrong_creds')
@@ -267,13 +267,13 @@ function _renderSidebarAuth(user) {
           : ''}
         <div class="nav-avatar-placeholder" style="width:28px;height:28px;min-width:28px;font-size:0.78rem${photo ? ';display:none' : ''}">${escapeHtml(initial)}</div>
         <span class="sb-user-name">${escapeHtml(name)}</span>
-        <button class="sb-signout-btn" onclick="event.stopPropagation();signOutUser()" title="${t('sign_out')}">⇥</button>
+        <button class="sb-signout-btn" onclick="event.stopPropagation();signOutUser()" title="${t('sign_out')}" aria-label="${t('sign_out')}">${icon('log-out')}</button>
       </div>`;
   } else {
     el.innerHTML = `
       <button class="sb-signin-btn" onclick="openSignInModal()">
-        <span class="sb-icon">🔐</span>
-        <span class="sb-label">${t('sign_in').replace('🔐 ','')}</span>
+        <span class="sb-icon">${icon('log-in')}</span>
+        <span class="sb-label">${t('sign_in')}</span>
       </button>`;
   }
 }

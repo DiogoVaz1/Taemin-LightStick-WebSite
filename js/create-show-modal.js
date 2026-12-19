@@ -22,7 +22,7 @@
 
         <!-- Step 1: not signed in -->
         <div id="csmStepAuth" style="display:none;text-align:center;padding:1rem 0 0.5rem">
-          <div style="font-size:2.5rem;margin-bottom:0.75rem">🔐</div>
+          <div style="font-size:2.5rem;margin-bottom:0.75rem">${icon('lock')}</div>
           <p id="csmSigninDesc" style="color:var(--muted);font-size:0.9rem;margin-bottom:1.25rem;line-height:1.6"></p>
           <button class="btn btn-primary" id="csmSignInBtn" style="width:100%"></button>
         </div>
@@ -75,14 +75,15 @@
   // ── Apply translated strings to modal ────────────────────
   function _applyModalStrings() {
     const safe = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+    const icn  = (id, name, val) => { const el = document.getElementById(id); if (el) el.innerHTML = iconText(name, val); };
     const ph   = (id, val) => { const el = document.getElementById(id); if (el) el.placeholder  = val; };
 
-    safe('csmTitle',      t('csm_title'));
+    icn ('csmTitle',      'clapperboard', t('csm_title'));
     safe('csmSigninDesc', t('csm_signin_desc'));
     safe('csmSignInBtn',  t('csm_signin_btn'));
     safe('csmNameLabel',  t('csm_name_label'));
     safe('csmUrlLabel',   t('csm_url_label'));
-    safe('csmCreateBtn',  t('csm_create_btn'));
+    icn ('csmCreateBtn',  'clapperboard', t('csm_create_btn'));
     ph  ('csmName',       t('csm_name_ph'));
     ph  ('csmUrl',        t('csm_url_ph'));
   }
@@ -135,7 +136,7 @@
     const btn = document.getElementById('csmCreateBtn');
     if (!btn) return;
     btn.disabled = loading;
-    btn.textContent = loading ? t('csm_creating') : t('csm_create_btn');
+    btn.innerHTML = loading ? iconText('hourglass', t('csm_creating')) : iconText('clapperboard', t('csm_create_btn'));
   }
 
   // ── Handlers ──────────────────────────────────────────────

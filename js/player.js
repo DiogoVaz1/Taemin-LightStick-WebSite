@@ -60,7 +60,7 @@ function onPlayerReady(e) {
 
 function onPlayerStateChange(e) {
   const playing = e.data === YT.PlayerState.PLAYING;
-  document.getElementById('playPauseBtn').textContent = playing ? '⏸' : '▶';
+  document.getElementById('playPauseBtn').innerHTML = icon(playing ? 'pause' : 'play');
   if (playing) { startSyncTick(); startCursorRaf(); }
   else          { stopSyncTick();  stopCursorRaf();  }
 }
@@ -95,7 +95,7 @@ function toggleVideoPlay() {
       stopSyncTick();
       stopCursorRaf();
       const btn = document.getElementById('playPauseBtn');
-      if (btn) btn.textContent = '▶';
+      if (btn) btn.innerHTML = icon('play');
     } else {
       const dur = parseFloat(document.getElementById('playerDuration')?.value) || 60;
       if (_standaloneTime >= dur) _standaloneTime = 0;
@@ -104,7 +104,7 @@ function toggleVideoPlay() {
       startSyncTick();
       startCursorRaf();
       const btn = document.getElementById('playPauseBtn');
-      if (btn) btn.textContent = '⏸';
+      if (btn) btn.innerHTML = icon('pause');
     }
   }
 }
@@ -247,6 +247,11 @@ function _animLabel(a) {
   return t(a === 'flicker' ? 'anim_flicker' : a === 'wave' ? 'anim_wave' : a === 'fade-out' ? 'anim_fade_out' : a === 'fade-in' ? 'anim_fade_in' : 'anim_solid');
 }
 
+// Icon of an animation (Solid / Flicker / Wave / Fade Out / Fade In)
+function _animIconName(a) {
+  return a === 'flicker' ? 'zap' : a === 'wave' ? 'waves' : a === 'fade-out' ? 'sunset' : a === 'fade-in' ? 'sunrise' : 'square';
+}
+
 function updateSelectionHint() {
   const hint = document.getElementById('playerColorName');
   if (!hint) return;
@@ -258,9 +263,9 @@ function updateSelectionHint() {
     const kf    = playerKeyframes[selectedKfIdx];
     const ef    = EFFECTS[kf?.effectId ?? 0];
     const dur   = (kf?.duration ?? 2).toFixed(1);
-    const bText = kf?.brightness !== undefined ? ` · 💡${kf.brightness}` : '';
-    const aIcon = kf?.animation ? ' · ' + _animLabel(kf.animation) : '';
-    hint.textContent = `✏️ ${t('studio_seg')} #${selectedKfIdx + 1} · ${effectName(kf?.effectId ?? 0)} · ${dur}s${bText}${aIcon}${t('studio_hint_edit')}`;
+    const bText = kf?.brightness !== undefined ? ` · ${icon('lightbulb')}${escapeHtml(String(kf.brightness))}` : '';
+    const aIcon = kf?.animation ? ' · ' + escapeHtml(_animLabel(kf.animation)) : '';
+    hint.innerHTML = `${icon('pencil')} ${escapeHtml(t('studio_seg'))} #${selectedKfIdx + 1} · ${escapeHtml(effectName(kf?.effectId ?? 0))} · ${dur}s${bText}${aIcon}${escapeHtml(t('studio_hint_edit'))}`;
     hint.style.color = 'var(--accent)';
   }
   // Mobile kf bar
@@ -270,7 +275,7 @@ function updateSelectionHint() {
       mobileKfBar.style.display = '';  // let CSS media query decide (flex on mobile)
       const kf = playerKeyframes[selectedKfIdx];
       const animBtn = document.getElementById('mobileKfAnimBtn');
-      if (animBtn) animBtn.textContent = _animLabel(kf?.animation);
+      if (animBtn) animBtn.innerHTML = iconText(_animIconName(kf?.animation), _animLabel(kf?.animation));
       const lbl = document.getElementById('mobileKfLabel');
       if (lbl) lbl.innerHTML = `<span class="mobile-bar-word">${escapeHtml(t('studio_seg'))}</span><span class="mobile-bar-num">&nbsp;#${selectedKfIdx + 1}</span>`;
     } else {
@@ -375,16 +380,16 @@ function _fmtSpeed(s) {
   return s.toLocaleString(loc) + '×';
 }
 
-// Badge on a segment: animation icon (+ speed if not 1×) and light level(s)
+// Badge on a segment: animation icon (+ speed if not 1×) and light level(s). Returns HTML (icons), use innerHTML.
 function bandBadgeText(kf) {
   const a    = kf.animation;
-  const icon = a === 'flicker' ? '⚡' : a === 'wave' ? '🌊' : a === 'fade-out' ? '🌅' : a === 'fade-in' ? '🌄' : '';
+  const aic  = a ? icon(_animIconName(a)) : '';
   const adj  = animIsAdjustable(kf);
   const speed = adj && (kf.animSpeed ?? 1) !== 1 ? _fmtSpeed(kf.animSpeed) : '';
   let light = '';
-  if (adj && (kf.animMin ?? 0) > 0) light = '💡' + kf.animMin + '–' + (kf.brightness ?? 10);
-  else if (kf.brightness !== undefined) light = '💡' + kf.brightness;
-  return [icon + speed, light].filter(Boolean).join(' ');
+  if (adj && (kf.animMin ?? 0) > 0) light = icon('lightbulb') + escapeHtml(String(kf.animMin)) + '–' + escapeHtml(String(kf.brightness ?? 10));
+  else if (kf.brightness !== undefined) light = icon('lightbulb') + escapeHtml(String(kf.brightness));
+  return [aic + speed, light].filter(Boolean).join(' ');
 }
 
 function renderPlayerTimeline() {
@@ -424,7 +429,7 @@ function renderPlayerTimeline() {
       if (label) {
         const badge = document.createElement('span');
         badge.className   = 'band-brightness-badge';
-        badge.textContent = label;
+        badge.innerHTML   = label;
         band.appendChild(badge);
       }
     }
@@ -754,7 +759,7 @@ async function syncTick() {
     _standalonePlaying = false;
     stopSyncTick(); stopCursorRaf();
     const btn = document.getElementById('playPauseBtn');
-    if (btn) btn.textContent = '▶';
+    if (btn) btn.innerHTML = icon('play');
     updateCursor(0);
     return;
   }
@@ -795,7 +800,7 @@ async function syncTick() {
       }
       updateEffectHighlight(kf.effectId);
     } else {
-      log(`⚫ ${formatTime(t)} → light off (gap)`, 'info');
+      log(`${formatTime(t)} → light off (gap)`, 'info');
       await sendPacket(0x12, []);
     }
   }
@@ -1363,7 +1368,7 @@ function showColorPicker(editExisting = false) {
   if (!grid) return;
   grid.innerHTML = '';
   const title = document.getElementById('colorPickerTitle');
-  if (title) title.textContent = t(editExisting ? 'ctx_change_color' : 'cp_choose');
+  if (title) title.innerHTML = iconText('palette', t(editExisting ? 'ctx_change_color' : 'cp_choose'));
   EFFECTS_BY_HUE.forEach(ef => {
     const i = ef.id;
     const sw = document.createElement('button');

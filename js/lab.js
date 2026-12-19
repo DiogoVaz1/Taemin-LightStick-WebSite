@@ -67,7 +67,7 @@ function labRenderDevices() {
   box.dataset.sig = sig;
 
   if (!devs.length) {
-    box.innerHTML = '<div class="lab-empty">No lightstick connected. Use ⚡ Lightstick Manager to pair one or two.</div>';
+    box.innerHTML = '<div class="lab-empty">No lightstick connected. Use ' + icon('zap') + ' Lightstick Manager to pair one or two.</div>';
     return;
   }
   box.innerHTML = devs.map(d => {
@@ -156,7 +156,7 @@ function labToggleAuto() {
   labStopFx(false);
   const secs = parseFloat(document.getElementById('labAutoSecs').value) || 2;
   const btn  = document.getElementById('labAutoBtn');
-  if (btn) btn.textContent = '⏹ Stop';
+  if (btn) btn.innerHTML = iconText('square', 'Stop');
   labStep(1, true);   // start immediately
   _labAutoTimer = setInterval(() => labStep(1, true), secs * 1000);
 }
@@ -164,7 +164,7 @@ function labToggleAuto() {
 function _labStopAuto() {
   if (_labAutoTimer) { clearInterval(_labAutoTimer); _labAutoTimer = null; }
   const btn = document.getElementById('labAutoBtn');
-  if (btn) btn.textContent = '▶ Auto-step';
+  if (btn) btn.innerHTML = iconText('play', 'Auto-step');
 }
 
 function _labHighlight() {

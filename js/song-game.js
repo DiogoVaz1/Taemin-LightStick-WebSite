@@ -239,8 +239,8 @@ function sgSetVolume(raw) {
   const store = _sgLoadStore();
   store.vol = v;
   _sgSaveStore(store);
-  const icon = document.getElementById('sgVolIcon');
-  if (icon) icon.textContent = v === 0 ? '🔇' : v < 0.5 ? '🔉' : '🔊';
+  const volEl = document.getElementById('sgVolIcon');
+  if (volEl) volEl.innerHTML = icon(v === 0 ? 'volume-x' : v < 0.5 ? 'volume-1' : 'volume-2');
   _sgApplyVolume();
 }
 
@@ -888,7 +888,7 @@ function _sgRenderGuesses() {
     } else {
       const s = _sgById[g];
       const ok = g === _sgSong.id;
-      html += `<li class="sg-guess ${ok ? 'sg-guess-ok' : 'sg-guess-bad'}"><span class="sg-guess-mark" aria-hidden="true">${ok ? '✓' : '✕'}</span>${escapeHtml(s ? s.title : g)}</li>`;
+      html += `<li class="sg-guess ${ok ? 'sg-guess-ok' : 'sg-guess-bad'}"><span class="sg-guess-mark" aria-hidden="true">${icon(ok ? 'check' : 'x')}</span>${escapeHtml(s ? s.title : g)}</li>`;
     }
   }
   ol.innerHTML = html;
@@ -909,7 +909,7 @@ function _sgRenderPlayer() {
   const btn = document.getElementById('sgPlayBtn');
   if (btn) {
     btn.disabled = !_sgReady;
-    btn.textContent = _sgPlaying ? '■' : '▶';
+    btn.innerHTML   = icon(_sgPlaying ? 'square' : 'play');
     btn.setAttribute('aria-label', t(_sgPlaying ? 'sg_stop' : 'sg_play'));
     btn.classList.toggle('sg-play-on', _sgPlaying);
   }
@@ -919,8 +919,8 @@ function _sgRenderPlayer() {
     if (vol.value !== pct) vol.value = pct;
     vol.setAttribute('aria-label', t('sg_volume'));
     vol.title = t('sg_volume');
-    const icon = document.getElementById('sgVolIcon');
-    if (icon) icon.textContent = _sgVolume() === 0 ? '🔇' : _sgVolume() < 0.5 ? '🔉' : '🔊';
+    const volEl = document.getElementById('sgVolIcon');
+    if (volEl) volEl.innerHTML = icon(_sgVolume() === 0 ? 'volume-x' : _sgVolume() < 0.5 ? 'volume-1' : 'volume-2');
   }
   const hint = document.getElementById('sgPlayHint');
   if (hint) hint.textContent = _sgReady ? t('sg_clip_len').replace('{s}', unlocked) : t('sg_loading');
@@ -987,7 +987,7 @@ function _sgRenderHome() {
     btn.textContent  = t('home_game_continue');
   } else {
     main.textContent = state === 'won' ? t('home_game_won').replace('{n}', tries) : t('home_game_lost');
-    sub.textContent  = state === 'won' ? (streak ? t('home_game_streak').replace('{n}', streak) : '') : t('home_game_tomorrow');
+    sub.innerHTML    = state === 'won' ? (streak ? escapeHtml(t('home_game_streak').replace('{n}', streak)) + ' ' + icon('flame') : '') : escapeHtml(t('home_game_tomorrow'));
     btn.textContent  = t('home_game_result');
   }
   sub.hidden = !sub.textContent;

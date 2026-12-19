@@ -146,7 +146,7 @@ function buildCommCard(post) {
   const playBtn = document.createElement('button');
   playBtn.className = 'btn btn-success btn-sm';
   playBtn.style.flex = '1';
-  playBtn.textContent = t('btn_play');
+  playBtn.innerHTML = iconText('play', t('btn_play'));
   playBtn.addEventListener('click', (e) => {
     e.stopPropagation();
     SPA.navigate('viewer', { post: post.id });
@@ -191,7 +191,7 @@ function _commSetLikeBtn(btn, liked, count) {
   btn.className     = 'btn btn-ghost btn-sm comm-like-btn' + (liked ? ' liked' : '');
   btn.dataset.liked = liked ? '1' : '0';
   btn.dataset.count = count;
-  btn.textContent   = (liked ? '❤️' : '♡') + ' ' + count;
+  btn.innerHTML     = icon('heart') + ' ' + count;
   btn.title         = liked ? t('viewer_liked') : t('viewer_like');
 }
 
@@ -206,7 +206,7 @@ function _commSetLikeAll(postId, liked, count) {
 async function toggleCommLike(postId, btn) {
   const user = firebase.auth().currentUser;
   if (!user) {
-    if (await siteConfirm(t('comm_like_signin'), { okText: t('sign_in').replace('🔐 ', '') })) openSignInModal();
+    if (await siteConfirm(t('comm_like_signin'), { okText: t('sign_in') })) openSignInModal();
     return;
   }
 
@@ -264,7 +264,7 @@ async function publishToCommunity(tl, shareBtn) {
   if (!user) { siteAlert(t('viewer_login_req')); return; }
 
   shareBtn.disabled    = true;
-  shareBtn.textContent = '⏳';
+  shareBtn.innerHTML   = icon('hourglass');
 
   try {
     const postData = {
@@ -312,7 +312,7 @@ async function unpublishFromCommunity(postId, tlId, shareBtn) {
   if (!user) return;
 
   shareBtn.disabled    = true;
-  shareBtn.textContent = '⏳';
+  shareBtn.innerHTML   = icon('hourglass');
 
   try {
     // Apaga o post da comunidade
@@ -340,7 +340,7 @@ async function unpublishFromCommunity(postId, tlId, shareBtn) {
 
 // Estado: publicado (verde com ícone 🌐)
 function _setShareBtnPublished(btn, postId, tlId) {
-  btn.textContent   = t('comm_published_btn');
+  btn.innerHTML     = iconText('globe', t('comm_published_btn'));
   btn.title         = t('comm_unpublish_confirm');
   btn.className     = 'btn btn-sm comm-share-btn comm-share-published';
   btn.dataset.post  = postId;
@@ -350,7 +350,7 @@ function _setShareBtnPublished(btn, postId, tlId) {
 
 // Estado: não publicado (ghost com ícone 🌐)
 function _setShareBtnUnpublished(btn, tl) {
-  btn.textContent   = t('comm_publish_btn');
+  btn.innerHTML     = iconText('globe', t('comm_publish_btn'));
   btn.title         = t('comm_publish_confirm');
   btn.className     = 'btn btn-ghost btn-sm comm-share-btn';
   btn.dataset.post  = '';
@@ -428,7 +428,7 @@ function buildCommHomeCard(post) {
   const playBtn = document.createElement('button');
   playBtn.className = 'btn btn-success btn-sm';
   playBtn.style.flex = '1';
-  playBtn.textContent = t('btn_play');
+  playBtn.innerHTML = iconText('play', t('btn_play'));
   playBtn.addEventListener('click', (e) => { e.stopPropagation(); SPA.navigate('viewer', { post: post.id }); });
   actions.appendChild(playBtn);
 

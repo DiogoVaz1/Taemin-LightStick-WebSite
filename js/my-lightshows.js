@@ -101,7 +101,7 @@ function buildCard(tl, idx) {
   const playBtn = document.createElement('button');
   playBtn.className = 'btn btn-success btn-sm';
   playBtn.style.flex = '1';
-  playBtn.textContent = t('btn_play');
+  playBtn.innerHTML = iconText('play', t('btn_play'));
   playBtn.addEventListener('click', (e) => { e.stopPropagation(); SPA.navigate('viewer', { tl: tl.id }); });
   actions.appendChild(playBtn);
 
@@ -109,7 +109,7 @@ function buildCard(tl, idx) {
   const editBtn = document.createElement('button');
   editBtn.className = 'btn btn-primary btn-sm';
   editBtn.style.flex = '1';
-  editBtn.textContent = t('btn_edit');
+  editBtn.innerHTML = iconText('pencil', t('btn_edit'));
   editBtn.addEventListener('click', (e) => { e.stopPropagation(); SPA.navigate('studio', { tl: tl.id }); });
   actions.appendChild(editBtn);
 
@@ -131,7 +131,7 @@ function buildCard(tl, idx) {
   // Delete → confirma e apaga (incluindo post de comunidade se existir)
   const delBtn = document.createElement('button');
   delBtn.className = 'btn btn-ghost btn-sm';
-  delBtn.textContent = '🗑️';
+  delBtn.innerHTML = icon('trash-2');
   delBtn.title = t('btn_delete_title');
   delBtn.addEventListener('click', (e) => { e.stopPropagation(); deleteShow(tl.id, card, tl.communityPostId); });
   actions.appendChild(delBtn);

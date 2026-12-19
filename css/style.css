@@ -4789,3 +4789,14 @@ body.sb-collapsed #mainWrapper { margin-left: 56px; }
   .cc-filters::-webkit-scrollbar { display: none; }
   .cc-chip { flex-shrink: 0; padding: 0 0.9rem; }
 }
+
+/* ── Icons (img/icons.svg, Lucide): inline SVG that follows the text colour ── */
+.icon {
+  width: 1.15em; height: 1.15em;
+  flex-shrink: 0;
+  vertical-align: -0.2em;
+  fill: none; stroke: currentColor; stroke-width: 2;
+  stroke-linecap: round; stroke-linejoin: round;
+}
+/* the big decorative ones (empty states, About cards) look better with a thinner line */
+.ls-state-icon .icon, .comm-state-icon .icon, .about-hero-icon .icon, .about-card-icon .icon, .feedback-signin-icon .icon, .feedback-success-icon .icon { stroke-width: 1.5; }

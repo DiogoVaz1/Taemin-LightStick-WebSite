@@ -55,7 +55,7 @@ async function startPlayback() {
   if (keyframes.length === 0) { log('No keyframes', 'info'); return; }
   const tlPlayBtn = document.getElementById('tlPlayBtn');
   tlPlaying = true;
-  tlPlayBtn.textContent = '⏹ Stop';
+  tlPlayBtn.innerHTML = iconText('square', 'Stop');
   tlStartTime = performance.now();
   const dur = getDuration() * 1000;
   let kfIdx = 0;
@@ -92,7 +92,7 @@ function stopPlayback() {
   const tlPlayBtn = document.getElementById('tlPlayBtn');
   tlPlaying = false;
   if (tlTimer) cancelAnimationFrame(tlTimer);
-  tlPlayBtn.textContent = '▶ Play';
+  tlPlayBtn.innerHTML = iconText('play', 'Play');
 }
 
 function clearTimeline() {

@@ -142,7 +142,7 @@ async function saveProfileInfo() {
     if (typeof renderNavAuth === 'function') renderNavAuth(user);
 
     _renderProfilePage();
-    _profileMsg('Info', '✅ ' + t('profile_saved'), 'success');
+    _profileMsg('Info', t('profile_saved'), 'success');
   } catch(e) {
     _profileMsg('Info', e.message, 'error');
   } finally {
@@ -183,7 +183,7 @@ async function saveProfilePassword() {
     document.getElementById('profileNewPass').value     = '';
     document.getElementById('profileConfirmPass').value = '';
 
-    _profileMsg('Pass', '✅ ' + t('profile_pass_changed'), 'success');
+    _profileMsg('Pass', t('profile_pass_changed'), 'success');
   } catch(e) {
     switch (e.code) {
       case 'auth/wrong-password':

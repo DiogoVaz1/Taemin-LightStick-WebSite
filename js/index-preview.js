@@ -95,7 +95,7 @@ async function _renderCommunityPreviewNow(grid) {
   // Skeleton enquanto carrega
   grid.innerHTML = `
     <div style="grid-column:1/-1;text-align:center;padding:2rem;color:var(--muted);font-size:0.85rem;opacity:0.5">
-      ⏳
+      ${icon('hourglass')}
     </div>`;
 
   try {
@@ -117,7 +117,7 @@ async function _renderCommunityPreviewNow(grid) {
     if (snap.empty) {
       grid.innerHTML = `
         <div style="grid-column:1/-1;text-align:center;padding:2.5rem 1rem;color:var(--muted)">
-          <div style="font-size:2rem;margin-bottom:0.5rem">🌐</div>
+          <div style="font-size:2rem;margin-bottom:0.5rem">${icon('globe')}</div>
           <div style="font-size:0.88rem">${t('comm_empty_body')}</div>
         </div>`;
       grid.dataset.built = 'done';
@@ -138,7 +138,7 @@ async function _renderCommunityPreviewNow(grid) {
     console.warn('[index-preview] community load error:', e.message);
     grid.innerHTML = `
       <div style="grid-column:1/-1;text-align:center;padding:2rem;color:var(--muted);font-size:0.85rem">
-        🌐 ${t('comm_page_title')}
+        ${icon('globe')} ${t('comm_page_title')}
       </div>`;
   }
 }
@@ -187,7 +187,7 @@ function buildPreviewCard(tl, idx) {
   const playBtn = document.createElement('button');
   playBtn.className = 'btn btn-success btn-sm';
   playBtn.style.cssText = 'flex:1;';
-  playBtn.textContent = t('btn_play');
+  playBtn.innerHTML = iconText('play', t('btn_play'));
   playBtn.onclick = (e) => { e.stopPropagation(); SPA.navigate('viewer', { tl: tl.id }); };
   actions.appendChild(playBtn);
 
@@ -195,7 +195,7 @@ function buildPreviewCard(tl, idx) {
   const editBtn = document.createElement('button');
   editBtn.className = 'btn btn-primary btn-sm';
   editBtn.style.cssText = 'flex:1;';
-  editBtn.textContent = t('btn_edit');
+  editBtn.innerHTML = iconText('pencil', t('btn_edit'));
   editBtn.onclick = (e) => { e.stopPropagation(); SPA.navigate('studio', { tl: tl.id }); };
   actions.appendChild(editBtn);
 

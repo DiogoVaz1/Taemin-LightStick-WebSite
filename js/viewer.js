@@ -85,7 +85,7 @@ async function loadViewerShow(user, id) {
     document.title = `${data.title || 'LightShow'} - LightStickWaves`;
     document.getElementById('vpTotalTime').textContent = formatTime(viewerDuration);
     document.getElementById('vpCurrentTime').textContent = formatTime(0);
-    document.getElementById('vpPlayBtn').textContent = '▶';
+    document.getElementById('vpPlayBtn').innerHTML = icon('play');
 
     // ── Barra de metadados ────────────────────────────────────
     // Mostra criador, duração, número de cues e data de actualização
@@ -188,7 +188,7 @@ function renderViewerTrack() {
     if (label) {
       const badge = document.createElement('span');
       badge.className   = 'band-brightness-badge';
-      badge.textContent = label;
+      badge.innerHTML   = label;
       band.appendChild(badge);
     }
 
@@ -389,7 +389,7 @@ function initViewerYT(url) {
         onStateChange: (e) => {
           // Detecta play/pause/stop e inicia/para a sincronização BLE
           viewerPlaying = e.data === YT.PlayerState.PLAYING;
-          document.getElementById('vpPlayBtn').textContent = viewerPlaying ? '⏸' : '▶';
+          document.getElementById('vpPlayBtn').innerHTML = icon(viewerPlaying ? 'pause' : 'play');
           if (viewerPlaying) { startViewerSync(); startViewerRAF(); }
           else               { stopViewerSync();  stopViewerRAF();  }
         }
@@ -422,7 +422,7 @@ function vpStop() {
   renderVpRuler();
   updateScrubberThumb();
   movePlayhead(0);
-  document.getElementById('vpPlayBtn').textContent = '▶';
+  document.getElementById('vpPlayBtn').innerHTML = icon('play');
   document.getElementById('vpCurrentTime').textContent = formatTime(0);
 }
 
@@ -575,7 +575,7 @@ function movePlayhead(t) {
 function _viewerSetVisibilityBtn(isPublic) {
   const btn = document.getElementById('viewerVisibilityBtn');
   if (!btn) return;
-  btn.textContent = t(isPublic ? 'vis_public' : 'vis_private');
+  btn.innerHTML   = iconText(isPublic ? 'globe' : 'lock', t(isPublic ? 'vis_public' : 'vis_private'));
   btn.title       = isPublic
     ? (typeof t === 'function' ? t('vis_public_tip')  : 'Public - click to make private')
     : (typeof t === 'function' ? t('vis_private_tip') : 'Private - click to make public');
@@ -676,7 +676,7 @@ async function loadCommunityViewerPost(postId) {
     document.title                                          = `${data.title || 'LightShow'} - LightStickWaves`;
     document.getElementById('vpTotalTime').textContent      = formatTime(viewerDuration);
     document.getElementById('vpCurrentTime').textContent    = formatTime(0);
-    document.getElementById('vpPlayBtn').textContent        = '▶';
+    document.getElementById('vpPlayBtn').innerHTML        = icon('play');
 
     // Barra de metadados
     const creator = data.authorName || '-';
@@ -740,7 +740,7 @@ async function loadCommunityViewerPost(postId) {
 function _viewerSetLikeBtn(btn, liked, count) {
   btn.dataset.liked = liked ? '1' : '0';
   btn.dataset.count = count;
-  btn.textContent   = (liked ? '❤️' : '♡') + ' ' + count;
+  btn.innerHTML     = icon('heart') + ' ' + count;
   btn.className     = 'btn btn-ghost btn-sm comm-like-btn viewer-like-btn' + (liked ? ' liked' : '');
   btn.title         = liked ? t('viewer_liked') : t('viewer_like');
 }
@@ -797,7 +797,7 @@ async function viewerToggleLike() {
   let _cu = null;
   try { _cu = firebase.auth().currentUser; } catch(e) {}
   if (!_cu) {
-    if (await siteConfirm(t('comm_like_signin'), { okText: t('sign_in').replace('🔐 ', '') })) openSignInModal();
+    if (await siteConfirm(t('comm_like_signin'), { okText: t('sign_in') })) openSignInModal();
     return;
   }
 

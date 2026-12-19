@@ -111,7 +111,7 @@ function renderThemePanel() {
     <div class="theme-option ${key === currentTheme ? 'active' : ''}" onclick="applyTheme('${key}');document.getElementById('themePanel').classList.add('hidden')">
       <div class="theme-swatch" style="background:${t.vars['--bg']}"><i style="background:${t.vars['--accent']}"></i></div>
       <div style="font-weight:600">${_themeLabel(key, t)}</div>
-      ${key === currentTheme ? '<span style="margin-left:auto;color:var(--accent)">✓</span>' : ''}
+      ${key === currentTheme ? '<span style="margin-left:auto;color:var(--accent)"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#check"/></svg></span>' : ''}
     </div>
   `).join('');
 }

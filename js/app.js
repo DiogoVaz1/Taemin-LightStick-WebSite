@@ -165,7 +165,7 @@ async function startScan() {
   if (!rxChar) { log('Conecta primeiro o lightstick', 'err'); return; }
   scanRunning = true;
   scanIdx = 0;
-  document.getElementById('scanBtn').textContent = t('ctrl_scan_stop');
+  document.getElementById('scanBtn').innerHTML = iconText('square', t('ctrl_scan_stop'));
   await runScanStep();
 }
 
@@ -188,7 +188,7 @@ async function runScanStep() {
 function stopScan() {
   scanRunning = false;
   if (scanTimer) clearTimeout(scanTimer);
-  document.getElementById('scanBtn').textContent = t('ctrl_scan_start');
+  document.getElementById('scanBtn').innerHTML = iconText('play', t('ctrl_scan_start'));
   document.getElementById('scanStatus').textContent = '';
 }
 

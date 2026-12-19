@@ -146,7 +146,7 @@ function updateManagerUI() {
         <div class="connected-device-info">
           <div class="connected-dot"></div>
           <span>${escapeHtml(d.name || 'TAEMIN LIGHTSTICK')}${all.length > 1 ? ` #${i + 1}` : ''}</span>
-          ${isPrimary && all.length === 1 && batt !== '--' ? `<span style="color:var(--muted);font-size:0.75rem">🔋 ${escapeHtml(batt)}</span>` : ''}
+          ${isPrimary && all.length === 1 && batt !== '--' ? `<span style="color:var(--muted);font-size:0.75rem">${icon('battery-full')} ${escapeHtml(batt)}</span>` : ''}
         </div>
         <button class="btn btn-danger connected-device-btn">${t('viewer_disconnect')}</button>
       `;
@@ -156,11 +156,11 @@ function updateManagerUI() {
       row.querySelector('button').addEventListener('click', () => isPrimary ? doDisconnect() : _disconnectExtra(key));
       connectedDevices.appendChild(row);
     });
-    pairBtn.textContent = t('mgr_pair_another');
+    pairBtn.innerHTML = iconText('zap', t('mgr_pair_another'));
     pairBtn.disabled = false;
   } else {
     noDevicesMsg.style.display = 'block';
-    pairBtn.textContent = t('mgr_pair_new');
+    pairBtn.innerHTML = iconText('zap', t('mgr_pair_new'));
     pairBtn.disabled = connecting;
   }
 }
